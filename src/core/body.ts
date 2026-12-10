@@ -99,7 +99,7 @@ export function anthropometricIndicators(m: Measurement): Indicator[] {
     out.push({
       label: "Cintura / talla",
       value: ict.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-      note: ict < 0.5 ? "Bajo 0,5, la referencia general más usada." : "Sobre 0,5, la referencia general más usada. Coméntalo con tu nutricionista.",
+      note: ict < 0.5 ? "Bajo 0,5, la referencia general más usada." : "En 0,5 o más (la referencia general más usada es quedar bajo 0,5). Coméntalo con tu nutricionista.",
       tone: ict < 0.5 ? "bien" : "atencion",
     });
   }

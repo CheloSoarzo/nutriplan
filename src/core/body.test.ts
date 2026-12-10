@@ -39,6 +39,7 @@ describe("anthropometricIndicators", () => {
     expect(r[0].value).toBe("25,6");
     expect(r[1].value).toBe("0,50");
     expect(r[1].tone).toBe("atencion");
+    expect(r[1].note).toMatch(/0,5 o más/);
     expect(r[2].value).toBe("0,89");
   });
 
