@@ -41,6 +41,8 @@ export class ProviderError extends Error {
     message: string,
     /** Vale la pena reintentar una vez (respuesta del modelo mal formada). */
     public retryable = false,
+    /** Cuánto pide esperar el proveedor antes de reintentar (cabecera retry-after). */
+    public retryAfterMs?: number,
   ) {
     super(message);
   }

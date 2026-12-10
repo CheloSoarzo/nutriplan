@@ -36,7 +36,15 @@ export function pickTools(text: string, previousSlot?: string): ToolCall[] {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
   const slot = SLOT_WORDS.find(([re]) => re.test(m))?.[1];
-  if (/cambi|reemplaz|no tengo|no me gusta|otra opci/.test(m)) {
+  // Cambio de comida: "cámbiame la cena", "otra opción", o una comida con condición ("cena sin carne roja",
+  // "quiero otro almuerzo", "propón un desayuno").
+  const wantsSwap =
+    /cambi|reemplaz|no tengo|otra opci|otra alternativa/.test(m) ||
+    (!!slot &&
+      /no me gusta|\bsin\b|\botr[oa]\b|quiero|dame|prop[oó]n|sugi[eé]r|recomi[eé]nd|alternativ|que no (tenga|lleve)/.test(
+        m,
+      ));
+  if (wantsSwap) {
     return [
       call("proponer_cambio_comida", {
         momento: slot ?? previousSlot ?? "Cena",
@@ -95,6 +103,19 @@ export function pickTools(text: string, previousSlot?: string): ToolCall[] {
   return [];
 }
 
+/** Momento del día del que se venía hablando ("otra opción" se refiere a esa comida). */
+export function previousSlot(
+  messages: { role: string; content: string }[],
+): string | undefined {
+  return messages
+    .filter((x) => x.role === "user")
+    .map((x) => x.content.toLowerCase())
+    .reverse()
+    .slice(1)
+    .map((t) => SLOT_WORDS.find(([re]) => re.test(t))?.[1])
+    .find(Boolean);
+}
+
 const lastUser = (msgs: ChatMessage[]) =>
   [...msgs].reverse().find((x) => x.role === "user")?.content ?? "";
 
@@ -134,15 +155,7 @@ export const mockProvider: ChatProvider = {
       return { content: parts.filter(Boolean).join(" "), toolCalls: [] };
     }
     // "Otra opción" se refiere a la comida de la que se venía hablando.
-    const earlier = messages
-      .filter((x) => x.role === "user")
-      .map((x) => x.content.toLowerCase())
-      .reverse();
-    const prevSlot = earlier
-      .slice(1)
-      .map((t) => SLOT_WORDS.find(([re]) => re.test(t))?.[1])
-      .find(Boolean);
-    const tools = pickTools(lastUser(messages), prevSlot);
+    const tools = pickTools(lastUser(messages), previousSlot(messages));
     if (tools.length) return { content: "", toolCalls: tools };
     return {
       content:

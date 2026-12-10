@@ -46,122 +46,97 @@ const figs = (
   [`${prefix}_grasas`]: g(x.fat),
 });
 
-const DATE = {
-  type: "string",
-  description: "Fecha AAAA-MM-DD. Si no se indica, hoy.",
-};
-const SLOTS = [
-  "Desayuno",
-  "Colación",
-  "Almuerzo",
-  "Pre-entreno",
-  "Once",
-  "Cena",
-];
+// Esquemas cortos (cada llamada los envía y cuentan para el límite de tokens del plan gratis) y tolerantes:
+// sin "enum" ni tipos numéricos estrictos, porque Groq rechaza con error 400 la llamada que no calza con el
+// esquema (por ejemplo "cena" en minúscula). El sistema normaliza y valida los valores al ejecutar.
+const DATE = { type: "string", description: "AAAA-MM-DD; vacío = hoy" };
+const str = (description: string) => ({ type: "string", description });
 
 export const TOOL_SPECS: ToolSpec[] = [
   {
     name: "resumen_del_dia",
     description:
-      "Objetivo, consumido y restante del día (kcal y macros), tipo de día, comidas y entrenamientos. Úsala antes de hablar de números.",
+      "Objetivo, consumido y restante del día; comidas y entrenamientos.",
     parameters: { type: "object", properties: { fecha: DATE } },
   },
   {
     name: "estrategia_entrenamiento",
     description:
-      "Qué comer antes, durante y después de cada entrenamiento del día, y la preparación para la próxima competencia.",
+      "Qué comer antes, durante y después de los entrenamientos, y para la competencia.",
     parameters: { type: "object", properties: { fecha: DATE } },
   },
   {
     name: "progreso_corporal",
-    description:
-      "Última evaluación de bioimpedancia comparada con la anterior, y últimas medidas con IMC y cintura/talla.",
+    description: "Última bioimpedancia vs la anterior y últimas medidas.",
     parameters: { type: "object", properties: {} },
   },
   {
     name: "proponer_cambio_comida",
     description:
-      "Propone otra comida para un momento del día, con porciones ajustadas por el sistema para mantener los macros. La persona confirma.",
+      "Propone otra comida con porciones ajustadas por el motor. La persona confirma con un botón.",
     parameters: {
       type: "object",
       properties: {
         fecha: DATE,
-        momento: { type: "string", enum: SLOTS },
-        preferencia: {
-          type: "string",
-          description:
-            "Lo que quiere o no quiere comer. Escribe «otra» para la siguiente alternativa.",
-        },
+        momento: str("desayuno, colación, almuerzo, once o cena"),
+        preferencia: str(
+          "lo que quiere o no quiere, p. ej. «sin carne roja»; «otra» = siguiente alternativa",
+        ),
       },
-      required: ["momento"],
     },
   },
   {
     name: "estimar_comida_texto",
-    description:
-      "Estima kcal y macros de una comida descrita en texto libre, con el catálogo del sistema.",
-    parameters: {
-      type: "object",
-      properties: { texto: { type: "string" } },
-      required: ["texto"],
-    },
+    description: "Estima kcal y macros de una comida descrita en texto.",
+    parameters: { type: "object", properties: { texto: str("lo que comió") } },
   },
   {
     name: "proponer_entrenamiento",
     description:
-      "Propone agregar un entrenamiento y calcula cómo cambia el objetivo del día. La persona confirma.",
+      "Calcula cómo cambia el objetivo al agregar un entrenamiento. La persona confirma.",
     parameters: {
       type: "object",
       properties: {
         fecha: DATE,
-        deporte: { type: "string", enum: SPORTS.map((s) => s.name) },
-        hora: { type: "string", description: "HH:MM" },
-        minutos: { type: "number" },
-        esfuerzo: { type: "number", description: "1 a 10" },
+        deporte: str("p. ej. running, ciclismo, pesas, natación"),
+        hora: str("HH:MM"),
+        minutos: str("duración"),
+        esfuerzo: str("1 a 10"),
       },
-      required: ["deporte", "minutos"],
     },
   },
-  {
+  RECORDAR_SPEC(),
+];
+
+function RECORDAR_SPEC(): ToolSpec {
+  return {
     name: "recordar",
     description:
-      "Guarda algo que la persona dijo de sí misma y sirve para próximas conversaciones: comidas que prefiere o evita, objetivos, horarios, contexto. Nunca datos de salud (enfermedades, medicamentos, alergias): esos van en la anamnesis.",
+      "Guarda algo útil a futuro que la persona dijo de sí misma (gustos, lo que evita, objetivos). Nunca datos de salud.",
     parameters: {
       type: "object",
       properties: {
-        tipo: {
-          type: "string",
-          enum: ["preferencia", "evita", "objetivo", "contexto"],
-        },
-        texto: {
-          type: "string",
-          description:
-            "Frase corta, por ejemplo «salmón» o «bajar 3 kg antes de marzo»",
-        },
+        tipo: str("preferencia, evita, objetivo o contexto"),
+        texto: str("frase corta"),
       },
-      required: ["tipo", "texto"],
     },
-  },
-];
+  };
+}
+export const RECORDAR = RECORDAR_SPEC();
 
 /** Herramienta final obligatoria: la respuesta estructurada que ve la persona. */
 export const RESPOND_SPEC: ToolSpec = {
   name: "responder",
   description:
-    "Entrega la respuesta final a la persona. Escribe las cifras como {clave} usando las claves de CIFRAS o de las herramientas (por ejemplo {restante_kcal}); el sistema pone el valor. No escribas números de nutrición a mano.",
+    "Respuesta final. Cada cifra como {clave}; la clave ya trae la unidad. Sin cuentas ni números a mano.",
   parameters: {
     type: "object",
     properties: {
-      mensaje: {
-        type: "string",
-        description:
-          "1 a 4 frases, en español de Chile, con {clave} para cada cifra",
-      },
+      mensaje: str("1 a 4 frases con {clave} para cada cifra"),
       sugerencias: {
         type: "array",
         items: { type: "string" },
-        description:
-          "Hasta 3 preguntas cortas que la persona podría hacer después",
+        description: "hasta 3 preguntas cortas",
       },
     },
     required: ["mensaje"],
@@ -336,10 +311,17 @@ export function runTool(
     case "proponer_cambio_comida": {
       const date = dateOf(args, s);
       const day = buildDay(date, s.trainings, s.overrides);
-      const slot = String(args.momento ?? "");
+      const slot = norm(String(args.momento ?? "cena")).replace(
+        /^(el|la) /,
+        "",
+      );
       const meal =
-        day.meals.find((x) => x.slot === slot) ??
-        day.meals.find((x) => x.slot.toLowerCase() === slot.toLowerCase());
+        day.meals.find((x) => norm(x.slot) === slot) ??
+        day.meals.find(
+          (x) =>
+            slot.includes(norm(x.slot)) ||
+            norm(x.slot).startsWith(slot.slice(0, 4)),
+        );
       if (!meal || meal.free)
         return {
           data: {
@@ -348,23 +330,17 @@ export function runTool(
           summary: "No encontré esa comida en tu plan de ese día.",
           figures: {},
         };
-      const pref = String(args.preferencia ?? "").toLowerCase();
-      const dislikes = avoidedFoods(s.memory);
+      const pref = norm(String(args.preferencia ?? ""));
       const options = (SWAPS[meal.slot] ?? []).filter(
         (o) => o.title !== meal.title,
       );
-      // Se evita lo que la persona pidió sacar ahora y lo que la memoria dice que no le gusta.
+      // Se evita lo que la persona pide sacar ahora («sin carne roja») y lo que la memoria dice que no le gusta.
+      const banned = new Set([
+        ...excludedFoods(pref),
+        ...avoidedFoods(s.memory).flatMap((d) => excludedFoods(`sin ${d}`)),
+      ]);
       const avoid = (o: (typeof options)[number]) =>
-        o.items.some((it) => {
-          const name = norm(food(it.foodId).name);
-          const first = name.split(" ")[0];
-          return (
-            (pref.includes(first) && /sin|no /.test(pref)) ||
-            dislikes.some((d) =>
-              d.split(" ").some((w) => w.length > 3 && name.includes(w)),
-            )
-          );
-        });
+        o.items.some((it) => banned.has(it.foodId));
       const target = mealMacros(meal);
       // El motor ajusta las porciones de cada alternativa y las ordena por cuánto se parecen a la original.
       const fitted = options
@@ -431,6 +407,8 @@ export function runTool(
           comparacion: cmp.text,
         },
         figures: {
+          propuesta_plato: newMeal.title.toLowerCase(),
+          original_plato: meal.title.toLowerCase(),
           ...figs("propuesta", nm),
           ...figs("original", target),
           diferencia_kcal: `${cmp.dKcal > 0 ? "+" : ""}${formatNumber(cmp.dKcal)} kcal`,
@@ -468,11 +446,23 @@ export function runTool(
     }
     case "proponer_entrenamiento": {
       const date = dateOf(args, s);
+      const asked = norm(String(args.deporte ?? ""));
       const sport =
+        SPORTS.find((x) => norm(x.name) === asked)?.name ??
         SPORTS.find(
           (x) =>
-            x.name.toLowerCase() === String(args.deporte ?? "").toLowerCase(),
-        )?.name ?? "Running";
+            asked &&
+            (norm(x.name).includes(asked) || asked.includes(norm(x.name))),
+        )?.name ??
+        (/corr|trot/.test(asked)
+          ? "Running"
+          : /bici|pedal/.test(asked)
+            ? "Ciclismo"
+            : /nad/.test(asked)
+              ? "Natación"
+              : /gim|fuerza/.test(asked)
+                ? "Pesas"
+                : "Running");
       const minutes = Math.max(10, Math.min(600, Number(args.minutos) || 60));
       const time =
         typeof args.hora === "string" && /^\d{1,2}:\d{2}$/.test(args.hora)
@@ -533,6 +523,39 @@ export function runTool(
         figures: {},
       };
   }
+}
+
+/** Grupos que la persona puede pedir sacar, con los alimentos del catálogo que incluyen. */
+const FOOD_GROUPS: [RegExp, string[]][] = [
+  [/carne roja|vacuno|carne de res|\bres\b|posta|carne/, ["carne"]],
+  [/pescado|salmon|marisco/, ["salmon"]],
+  [/pollo|ave\b/, ["pollo"]],
+  [/pavo/, ["pavo"]],
+  [/lacteo|leche|yogu?r|queso/, ["yogur", "leche", "queso"]],
+  [/huevo/, ["huevo"]],
+  [
+    /gluten|trigo|\bpan\b|marraqueta|fideo|pasta/,
+    ["pan_integral", "marraqueta", "fideos"],
+  ],
+  [/legumbre|poroto|lenteja/, ["porotos", "lentejas"]],
+  [/arroz/, ["arroz"]],
+  [/papa/, ["papa"]],
+  [/palta/, ["palta"]],
+  [/nuez|nueces|fruto seco/, ["nueces"]],
+  [/platano/, ["platano"]],
+];
+
+/** Alimentos excluidos por frases como «sin carne roja», «no quiero pescado» o «nada de lácteos». */
+export function excludedFoods(text: string): string[] {
+  const t = norm(text);
+  const out: string[] = [];
+  for (const m of t.matchAll(
+    /(?:\bsin\b|\bno (?:quiero|como|me gusta[n]?)|\bnada de\b|\bevita[r]?\b)\s+([a-z ]{3,40}?)(?=$|[,.!?]| y | con | pero | que | para )/g,
+  )) {
+    const what = m[1];
+    for (const [re, ids] of FOOD_GROUPS) if (re.test(what)) out.push(...ids);
+  }
+  return out;
 }
 
 /** Comparación de una comida nueva con la original, calculada por el motor (la IA no la juzga). */

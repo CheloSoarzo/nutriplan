@@ -19,6 +19,10 @@ type Config = {
   timeoutMs?: number;
   toolChoice?: "auto" | "required";
   extraBody?: Record<string, unknown>;
+  /** Tokens por minuto que nos damos (bajo el límite del proveedor). */
+  tokensPerMinute?: number;
+  /** Máxima espera para no chocar con el límite; si hay que esperar más, se usa el respaldo. */
+  maxWaitMs?: number;
 };
 
 function toOpenAI(messages: ChatMessage[]) {
@@ -48,17 +52,106 @@ export function stripThinking(s: string) {
   return s.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
 }
 
-/** Proveedor con un reintento si el modelo arma mal una llamada a herramienta (Groq: 400 "tool_use_failed"). */
+// ---- Control de ritmo (plan gratis) ----
+// Groq gratis limita tokens por minuto (gpt-oss-20b: 8.000). Antes de cada llamada se estima su tamaño y,
+// si no cabe en la ventana del último minuto, se espera un poco; si la espera sería larga, se responde con
+// el respaldo en vez de chocar con el límite.
+const windowByProvider = new Map<string, { at: number; tokens: number }[]>();
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export function estimateTokens(
+  messages: ChatMessage[],
+  tools: ToolSpec[],
+): number {
+  // ~3,2 caracteres por token en español, más la respuesta y el razonamiento corto.
+  return (
+    Math.ceil(
+      JSON.stringify(messages).length / 3.2 +
+        JSON.stringify(tools).length / 3.2,
+    ) + 400
+  );
+}
+
+export async function waitForBudget(
+  id: string,
+  need: number,
+  perMinute: number,
+  maxWaitMs: number,
+  now = Date.now,
+): Promise<void> {
+  const list = (windowByProvider.get(id) ?? []).filter(
+    (x) => now() - x.at < 60_000,
+  );
+  windowByProvider.set(id, list);
+  let used = list.reduce((a, x) => a + x.tokens, 0);
+  if (used + need <= perMinute) return;
+  // Cuándo se libera lo suficiente.
+  let wait = 0;
+  for (const x of list) {
+    used -= x.tokens;
+    wait = 60_000 - (now() - x.at);
+    if (used + need <= perMinute) break;
+  }
+  if (wait > maxWaitMs)
+    throw new ProviderError(
+      "rate_limited",
+      `${id}: se alcanzó el ritmo del plan gratis`,
+      false,
+      wait,
+    );
+  await sleep(Math.max(0, wait));
+}
+
+export function recordTokens(id: string, tokens: number, now = Date.now()) {
+  const list = windowByProvider.get(id) ?? [];
+  list.push({ at: now, tokens });
+  windowByProvider.set(id, list);
+}
+
+export function resetRate() {
+  windowByProvider.clear();
+}
+
+/**
+ * Proveedor con control de ritmo y reintentos acotados: una vez si el modelo arma mal una llamada a herramienta
+ * (Groq: 400 "tool_use_failed") y una vez tras un 429 si el proveedor pide esperar poco.
+ */
 export function openAICompatible(c: Config): ChatProvider {
   const p = rawProvider(c);
+  const perMinute = c.tokensPerMinute ?? Infinity;
+  const maxWait = c.maxWaitMs ?? 10_000;
+  const call = async (messages: ChatMessage[], tools: ToolSpec[]) => {
+    const need = estimateTokens(messages, tools);
+    if (Number.isFinite(perMinute))
+      await waitForBudget(c.id, need, perMinute, maxWait);
+    try {
+      const r = await p.chat(messages, tools);
+      recordTokens(
+        c.id,
+        r.usage ? r.usage.promptTokens + r.usage.completionTokens : need,
+      );
+      return r;
+    } catch (e) {
+      recordTokens(c.id, need);
+      throw e;
+    }
+  };
   return {
     ...p,
     async chat(messages, tools) {
       try {
-        return await p.chat(messages, tools);
+        return await call(messages, tools);
       } catch (e) {
-        if (e instanceof ProviderError && e.retryable)
-          return p.chat(messages, tools);
+        if (!(e instanceof ProviderError)) throw e;
+        if (e.retryable) return call(messages, tools);
+        if (
+          e.kind === "rate_limited" &&
+          e.retryAfterMs != null &&
+          e.retryAfterMs <= maxWait
+        ) {
+          await sleep(e.retryAfterMs);
+          return call(messages, tools);
+        }
         throw e;
       }
     },
@@ -117,11 +210,15 @@ function rawProvider(c: Config): ChatProvider {
           throw new ProviderError("timeout", `${c.id} no respondió a tiempo`);
         throw new ProviderError("unavailable", `${c.id} no está disponible`);
       }
-      if (res.status === 429)
+      if (res.status === 429) {
+        const ra = Number(res.headers.get("retry-after"));
         throw new ProviderError(
           "rate_limited",
           `${c.id}: límite de uso alcanzado`,
+          false,
+          Number.isFinite(ra) && ra > 0 ? ra * 1000 : undefined,
         );
+      }
       if (res.status === 401 || res.status === 403)
         throw new ProviderError("auth", `${c.id}: clave inválida`);
       if (res.status === 400) {
@@ -223,6 +320,9 @@ export async function getProvider(
       external: true,
       timeoutMs,
       toolChoice: env.AI_TOOL_CHOICE === "auto" ? "auto" : "required",
+      // Groq gratis, gpt-oss-20b: 8.000 tokens por minuto. Nos damos 6.500 para tener margen.
+      tokensPerMinute: Number(env.AI_TOKENS_PER_MINUTE) || 6_500,
+      maxWaitMs: Number(env.AI_MAX_WAIT_MS) || 10_000,
       // gpt-oss razona antes de responder; "low" gasta menos tokens del cupo gratis y responde más rápido.
       ...((env.GROQ_MODEL ?? "openai/gpt-oss").startsWith("openai/gpt-oss")
         ? {

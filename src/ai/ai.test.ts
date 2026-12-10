@@ -17,7 +17,7 @@ import {
   externalAllowed,
 } from "./orchestrator";
 import { pickTools } from "./mock-provider";
-import { runTool } from "./tools";
+import { TOOL_SPECS, excludedFoods, runTool } from "./tools";
 import { getProvider } from "./providers";
 import {
   ProviderError,
@@ -456,15 +456,18 @@ describe("formato compatible con OpenAI (Ollama, Groq, Gemini, Cloudflare)", () 
       expect(r.text).toBe(
         `Tu objetivo es ${buildDay(TODAY, SEED_TRAININGS).target.kcal.toLocaleString("es-CL")} kcal.`,
       );
-      expect(stats.calls).toBe(2);
-      expect(stats.promptTokens).toBe(2400);
+      // El sistema adelantó resumen_del_dia: una sola llamada al modelo.
+      expect(stats.calls).toBe(1);
+      expect(stats.promptTokens).toBe(1200);
       expect(bodies[0].model).toBe("qwen3:8b");
-      expect(bodies[0].tools?.length).toBeGreaterThan(0);
+      // Con datos adelantados solo se ofrecen responder y recordar (menos tokens).
+      expect(bodies[0].tools?.length).toBe(2);
       expect(bodies[0].messages[0].content).toContain("/no_think");
       expect(JSON.stringify(bodies[0].tools)).toContain("responder");
-      expect(bodies[1].messages.some((m) => m.role === "tool")).toBe(true);
+      expect(bodies).toHaveLength(1);
+      expect(bodies[0].messages.some((m) => m.role === "tool")).toBe(true);
       expect(
-        bodies[1].messages.some(
+        bodies[0].messages.some(
           (m) => m.role === "assistant" && m.tool_calls?.length,
         ),
       ).toBe(true);
@@ -811,5 +814,163 @@ describe("errores vistos con Groq real (10/12)", () => {
     expect(full.reply.mode).toBe("respaldo");
     expect(full.stats.fallback).toBe("validacion");
     expect(full.reply.notice).toMatch(/validación de cifras/);
+  });
+});
+
+describe("segunda prueba con Groq real (10/12)", () => {
+  it("1) «{a}- {b}» lo resta el sistema y una cuenta a la vista se rechaza", () => {
+    const f = {
+      objetivo_carbohidratos: "212 g",
+      restante_carbohidratos: "124 g",
+    };
+    expect(
+      fillFigures(
+        "Llevas {objetivo_carbohidratos}- {restante_carbohidratos}.",
+        f,
+      ).text,
+    ).toBe("Llevas 88 g.");
+    expect(
+      fillFigures(
+        "Llevas {objetivo_carbohidratos} − {restante_carbohidratos}.",
+        f,
+      ).text,
+    ).toBe("Llevas 88 g.");
+    expect(
+      validateFinal({ mensaje: "Llevas 212- 124 g." }, f, ['{"a":212,"b":124}'])
+        .ok,
+    ).toBe(false);
+    expect(
+      validateFinal({ mensaje: "Come 1-2 h antes, 30-60 g/h no." }, f, [
+        "30 60",
+      ]).ok,
+    ).toBe(true);
+  });
+
+  it("2) «cena sin carne roja» propone una cena sin carne, también en el respaldo", async () => {
+    expect(excludedFoods("cena sin carne roja")).toContain("carne");
+    expect(excludedFoods("sin carne roja y con arroz")).not.toContain("arroz");
+    const r = await respond(ask("cena sin carne roja"), MOCK);
+    expect(r.actions[0]?.kind).toBe("swap");
+    if (r.actions[0]?.kind === "swap")
+      expect(r.actions[0].meal.items.some((i) => i.foodId === "carne")).toBe(
+        false,
+      );
+    expect(r.text).toMatch(/en vez de/);
+    // Los esquemas ya no tienen "enum" (Groq rechaza con 400 un valor que no calza, como "cena" en minúscula).
+    expect(JSON.stringify(TOOL_SPECS)).not.toContain("enum");
+    expect(
+      runTool(
+        "proponer_cambio_comida",
+        { momento: "cena", preferencia: "sin carne roja" },
+        snap,
+      ).actions?.[0].kind,
+    ).toBe("swap");
+  });
+
+  it("3) preguntas comunes usan una sola llamada al modelo", async () => {
+    for (const q of [
+      "¿Cuánto me queda hoy?",
+      "Cámbiame la cena",
+      "cena sin carne roja",
+      "¿Qué como antes de pedalear?",
+      "¿Cómo va mi progreso?",
+    ]) {
+      const p = scripted([
+        () => ({
+          content: "",
+          toolCalls: [
+            {
+              id: "r",
+              name: "responder",
+              args: { mensaje: "Listo, te quedan {restante_kcal}." },
+            },
+          ],
+        }),
+      ]);
+      const full = await respondFull(ask(q), { provider: p });
+      expect(full.stats.calls, q).toBe(1);
+      expect(
+        p.calls[0].some((m) => m.role === "tool"),
+        q,
+      ).toBe(true);
+    }
+  });
+
+  it("3b) control de ritmo: espera si cabe en la ventana, si no usa el respaldo", async () => {
+    const { waitForBudget, recordTokens, resetRate } =
+      await import("./providers");
+    resetRate();
+    let t = 1_000_000;
+    recordTokens("g", 6000, t);
+    await expect(
+      waitForBudget("g", 1000, 6500, 10_000, () => t),
+    ).rejects.toMatchObject({ kind: "rate_limited" });
+    t += 55_000; // a 5 s de liberarse
+    const start = Date.now();
+    await waitForBudget("g", 1000, 6500, 10_000, () => t);
+    expect(Date.now() - start).toBeGreaterThanOrEqual(4_000);
+    resetRate();
+  }, 15_000);
+
+  it("3c) un 429 con retry-after corto se reintenta una vez", async () => {
+    const original = globalThis.fetch;
+    let n = 0;
+    globalThis.fetch = (async () => {
+      n++;
+      if (n === 1)
+        return new Response("{}", {
+          status: 429,
+          headers: { "retry-after": "1" },
+        });
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: null,
+                tool_calls: [
+                  {
+                    id: "a",
+                    type: "function",
+                    function: {
+                      name: "responder",
+                      arguments: '{"mensaje":"Ok."}',
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      );
+    }) as unknown as typeof fetch;
+    try {
+      const p = await getProvider({ GROQ_API_KEY: "x" });
+      await p.chat([{ role: "user", content: "hola" }], []);
+      expect(n).toBe(2);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it("4) al proponer un cambio el texto dice qué plato propone, aunque la IA no lo nombre", async () => {
+    const p = scripted([
+      () => ({
+        content: "",
+        toolCalls: [
+          {
+            id: "r",
+            name: "responder",
+            args: { mensaje: "¿Quieres que confirmes la propuesta?" },
+          },
+        ],
+      }),
+    ]);
+    const r = await respond(ask("Cámbiame la cena"), { provider: p });
+    const a = r.actions[0];
+    expect(a?.kind).toBe("swap");
+    if (a?.kind === "swap")
+      expect(r.text.toLowerCase()).toContain(a.meal.title.toLowerCase());
+    expect(r.text).not.toMatch(/confirm/);
   });
 });

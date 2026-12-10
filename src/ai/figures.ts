@@ -6,7 +6,10 @@ import { numbersIn } from "./guard";
 
 const TOKEN = /\{([^{}]{1,80})\}/g;
 const KEY = /^[a-z0-9_]+$/;
-const EXPR = /^([a-z0-9_]+)\s*([-+])\s*([a-z0-9_]+)$/;
+/** Operación entre dos claves escrita fuera de las llaves: "{a} - {b}", "{a}-{b}", "{a} − {b}". */
+const SPLIT_EXPR =
+  /\{\s*([a-z0-9_]+)\s*\}\s*([-−–+])\s*\{\s*([a-z0-9_]+)\s*\}/g;
+const EXPR = /^([a-z0-9_]+)\s*([-−–+])\s*([a-z0-9_]+)$/;
 
 /** Unidades equivalentes: si la IA escribe la unidad después de la clave, no se duplica. */
 const UNIT_WORDS: Record<string, RegExp> = {
@@ -38,15 +41,21 @@ function evaluate(
   const a = figures[m[1]] && parseFigure(figures[m[1]]);
   const b = figures[m[3]] && parseFigure(figures[m[3]]);
   if (!a || !b || a.unit !== b.unit) return null;
-  const r = m[2] === "-" ? a.n - b.n : a.n + b.n;
+  const r = m[2] === "+" ? a.n + b.n : a.n - b.n;
   return `${formatNumber(Math.round(r * 10) / 10)}${a.unit ? ` ${a.unit}` : ""}`;
 }
 
 /** Reemplaza cada {…} por la cifra del motor. Devuelve las expresiones que no se pudieron resolver. */
 export function fillFigures(
-  template: string,
+  raw: string,
   figures: Record<string, string>,
 ): { text: string; unknown: string[] } {
+  // "{a} - {b}" se convierte en "{a - b}" para que la resta la haga el sistema.
+  const template = raw.replace(
+    SPLIT_EXPR,
+    (_, a: string, op: string, b: string) =>
+      `{${a} ${op === "+" ? "+" : "-"} ${b}}`,
+  );
   const unknown: string[] = [];
   let out = "";
   let last = 0;
@@ -73,3 +82,13 @@ export function fillFigures(
 /** Quita las {…} de un texto (para revisar números escritos a mano). */
 export const withoutTokens = (s: string) => s.replace(TOKEN, " ");
 export const hasTokens = (s: string) => /\{[^{}]*\}/.test(s);
+
+/**
+ * Cuentas que quedaron a la vista después de rellenar ("212- 124 g", "1.930 - 745"): la IA intentó operar
+ * con cifras. Se rechazan. Los rangos sin espacios ("1-2 h", "30-60 g/h") no cuentan.
+ */
+export function hasArithmetic(text: string): boolean {
+  return /\d\s*[×*/+−–]\s*\d|\d\s+-\s*\d|\d\s*-\s+\d|\d\s*=\s*\d/.test(
+    text.replace(/\b\d{1,2}:\d{2}\b/g, "h"),
+  );
+}

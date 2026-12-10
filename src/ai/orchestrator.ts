@@ -5,7 +5,12 @@
 //    citadas como {clave}: el sistema pone los valores del motor y rechaza claves o números inventados.
 // 4. Si algo falla: 1 reintento; si no, respuesta de respaldo escrita por el motor, marcada como tal.
 import type { CommunicationProfile } from "@/core/personality";
-import { fillFigures, hasTokens, withoutTokens } from "./figures";
+import {
+  fillFigures,
+  hasArithmetic,
+  hasTokens,
+  withoutTokens,
+} from "./figures";
 import {
   RISK_REPLY,
   allowedNumbers,
@@ -14,15 +19,17 @@ import {
   isRisk,
 } from "./guard";
 import {
+  norm,
   addMemory,
   detectMemory,
   memoryForPrompt,
   type MemoryInput,
 } from "./memory";
-import { mockProvider } from "./mock-provider";
+import { mockProvider, pickTools, previousSlot } from "./mock-provider";
 import { getProvider } from "./providers";
 import { systemPrompt } from "./prompt";
 import {
+  RECORDAR,
   RESPOND_SPEC,
   TOOL_SPECS,
   contextFigures,
@@ -37,6 +44,7 @@ import {
   type ChatProvider,
   type MemoryItem,
   type ProviderErrorKind,
+  type ToolCall,
   type UserSnapshot,
 } from "./types";
 
@@ -68,7 +76,7 @@ export type CallStats = {
 };
 
 const MAX_ROUNDS = 4;
-const HISTORY = 10;
+const HISTORY = 6;
 type Env = Record<string, string | undefined>;
 
 /** ¿Se puede mandar esta conversación a un proveedor externo? (D17, requisito 10 de Chelo) */
@@ -275,14 +283,72 @@ async function run(
     return r;
   };
 
+  let proposal: { title: string; summary: string } | null = null;
+  const done = new Set<string>();
+  const execTool = (tc: ToolCall) => {
+    // Si el modelo pide algo que el sistema ya le entregó, no se repite (ahorra tokens).
+    const key = `${tc.name}:${JSON.stringify(tc.args ?? {})}`;
+    if (
+      done.has(key) ||
+      (tc.name !== "proponer_cambio_comida" &&
+        tc.name !== "recordar" &&
+        [...done].some((k) => k.startsWith(`${tc.name}:`)))
+    ) {
+      msgs.push({
+        role: "tool",
+        toolCallId: tc.id,
+        name: tc.name,
+        content: '{"nota":"ya entregado arriba"}',
+      });
+      return;
+    }
+    done.add(key);
+    const r = runTool(tc.name, tc.args ?? {}, s);
+    used.push(tc.name);
+    if (r.summary) summaries.push(r.summary);
+    if (r.actions) actions.push(...r.actions);
+    if (r.actions?.some((a) => a.kind === "swap"))
+      proposal = {
+        title: String(r.figures.propuesta_plato ?? ""),
+        summary: r.summary,
+      };
+    if (r.remember) toRemember.push(r.remember);
+    Object.assign(figures, r.figures);
+    // Al modelo va lo justo: el resumen, las cifras citables y los datos (sin repetir lo que ya está en cifras).
+    const content = JSON.stringify({
+      resumen: r.summary,
+      cifras: r.figures,
+      datos: r.data,
+    });
+    sources.push(content);
+    msgs.push({ role: "tool", toolCallId: tc.id, name: tc.name, content });
+  };
+
+  // El sistema adelanta las herramientas que la pregunta claramente necesita. Así casi siempre basta una
+  // llamada al modelo (solo `responder`), lo que cuida el límite de tokens por minuto del plan gratis.
+  const userText =
+    [...input.messages].reverse().find((m) => m.role === "user")?.content ?? "";
+  const pre = pickTools(userText, previousSlot(input.messages)).map((t, i) => ({
+    ...t,
+    id: `pre_${i}`,
+  }));
+  if (pre.length) {
+    msgs.push({ role: "assistant", content: "", toolCalls: pre });
+    pre.forEach(execTool);
+  }
+
   let final: { mensaje: string; sugerencias?: string[] } | null = null;
   let plain = "";
   let retried = false;
   let invalidFinal = false;
   for (let round = 0; round < MAX_ROUNDS && !final; round++) {
-    const reply = await chat(
-      round === MAX_ROUNDS - 1 ? [RESPOND_SPEC] : undefined,
-    );
+    const tools =
+      round === MAX_ROUNDS - 1 || retried
+        ? [RESPOND_SPEC]
+        : round === 0 && pre.length
+          ? [RESPOND_SPEC, RECORDAR]
+          : [...TOOL_SPECS, RESPOND_SPEC];
+    const reply = await chat(tools);
     if (!reply.toolCalls.length) {
       plain = reply.content.trim();
       break;
@@ -296,49 +362,37 @@ async function run(
     for (const tc of [...reply.toolCalls].sort(
       (a, b) => Number(a.name === "responder") - Number(b.name === "responder"),
     )) {
-      if (tc.name === "responder") {
-        const check = validateFinal(tc.args, figures, sources);
-        if (check.ok) {
-          final = check.value;
-          msgs.push({
-            role: "tool",
-            toolCallId: tc.id,
-            name: tc.name,
-            content: '{"ok":true}',
-          });
-        } else if (!retried) {
-          retried = true;
-          msgs.push({
-            role: "tool",
-            toolCallId: tc.id,
-            name: tc.name,
-            content: JSON.stringify({ ok: false, error: check.error }),
-          });
-        } else {
-          msgs.push({
-            role: "tool",
-            toolCallId: tc.id,
-            name: tc.name,
-            content: '{"ok":false}',
-          });
-          invalidFinal = true;
-          round = MAX_ROUNDS; // se usa el respaldo
-        }
+      if (tc.name !== "responder") {
+        execTool(tc);
         continue;
       }
-      const r = runTool(tc.name, tc.args ?? {}, s);
-      used.push(tc.name);
-      if (r.summary) summaries.push(r.summary);
-      if (r.actions) actions.push(...r.actions);
-      if (r.remember) toRemember.push(r.remember);
-      Object.assign(figures, r.figures);
-      const content = JSON.stringify({
-        resumen: r.summary,
-        cifras: r.figures,
-        datos: r.data,
-      });
-      sources.push(content);
-      msgs.push({ role: "tool", toolCallId: tc.id, name: tc.name, content });
+      const check = validateFinal(tc.args, figures, sources);
+      if (check.ok) {
+        final = check.value;
+        msgs.push({
+          role: "tool",
+          toolCallId: tc.id,
+          name: tc.name,
+          content: '{"ok":true}',
+        });
+      } else if (!retried) {
+        retried = true;
+        msgs.push({
+          role: "tool",
+          toolCallId: tc.id,
+          name: tc.name,
+          content: JSON.stringify({ ok: false, error: check.error }),
+        });
+      } else {
+        msgs.push({
+          role: "tool",
+          toolCallId: tc.id,
+          name: tc.name,
+          content: '{"ok":false}',
+        });
+        invalidFinal = true;
+        round = MAX_ROUNDS; // se usa el respaldo
+      }
     }
   }
 
@@ -355,7 +409,8 @@ async function run(
     // Respuesta sin estructura: se acepta solo si sus cifras se resuelven y vienen del sistema.
     const filled = fillFigures(plain, figures);
     const allowed = allowedNumbers([...sources, ...Object.values(figures)]);
-    if (filled.unknown.length) fallback = "expresion_invalida";
+    if (filled.unknown.length || hasArithmetic(filled.text))
+      fallback = "expresion_invalida";
     else if (unverifiedNutritionNumbers(withoutTokens(plain), allowed).length)
       fallback = "cifras_a_mano";
     else text = filled.text;
@@ -372,6 +427,17 @@ async function run(
   const usedFallback = !!fallback;
 
   text = stripGreeting(text, started);
+  // Si hay una propuesta de cambio, el texto tiene que decir qué se propone; el botón confirma, no el chat.
+  const prop = proposal as { title: string; summary: string } | null; // se asigna dentro de execTool
+  if (prop && !usedFallback) {
+    text = text
+      .replace(/[^.!?]*\b(confirm[ae]s?|confirmar)\b[^.!?]*\?/gi, "")
+      .trim();
+    const key = norm(prop.title).split(" ").slice(0, 2).join(" ");
+    if (key && !norm(text).includes(key))
+      text = `${prop.summary} ${text}`.trim();
+    text ||= prop.summary;
+  }
   const vocab = enforceVocabulary(text, input.profile);
   if (vocab.changed) verified = false;
 
@@ -441,6 +507,12 @@ export function validateFinal(
     return {
       ok: false,
       error: `No pude resolver: ${unknown.map((u) => `{${u}}`).join(", ")}. Dentro de {} va solo una clave, o una resta o suma de dos claves de la misma unidad. Claves disponibles: ${Object.keys(figures).join(", ")}.`,
+    };
+  if (hasArithmetic(fillFigures(mensaje, figures).text))
+    return {
+      ok: false,
+      error:
+        "No hagas cuentas con cifras (ni restas ni sumas): usa la clave que ya trae el resultado, por ejemplo {restante_carbohidratos} o {consumido_carbohidratos}.",
     };
   const handWritten = unverifiedNutritionNumbers(
     withoutTokens(mensaje),

@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 0.3.2 — 10/12/2026 · Segunda ronda con Groq real
+
+- **Sin cuentas a medias:** "{a} - {b}" lo resta el sistema; cualquier cuenta que quede a la vista ("212- 124 g") se rechaza. La IA tiene las claves consumido_* y restante_* para no tener que operar.
+- **"Cena sin carne roja":** los esquemas de herramientas ya no usan listas cerradas (Groq rechazaba con error 400 un "cena" en minúscula); el sistema normaliza momento y deporte. El motor entiende exclusiones ("sin carne roja", "nada de lácteos", "no quiero pescado") y el respaldo propone una cena de verdad en vez del resumen del día.
+- **Menos llamadas y tokens:** el sistema adelanta los datos que la pregunta claramente necesita y la IA responde en una sola llamada en las preguntas comunes; esquemas más cortos, historial de 6 mensajes y sin repetir herramientas ya entregadas. Control de ritmo bajo el límite de tokens por minuto del plan gratis (espera unos segundos o usa el respaldo) y un reintento tras un 429 con espera corta.
+- **Propuestas que se explican:** al proponer un cambio, la respuesta dice qué plato propone, en vez de cuál y cómo se compara. Si la IA no lo nombra, el sistema lo agrega; se quitan las preguntas de "¿confirmas?" porque se confirma con el botón.
+- Pruebas: 91 unitarias y 54 de navegador.
+
 ## 0.3.1 — 10/12/2026 · Correcciones tras probar con Groq real
 
 - Las unidades ya no se duplican ("745 kcal kcal"): cada clave trae su unidad y se quita la que la IA escriba después.
