@@ -1502,7 +1502,9 @@ describe("cuarta prueba con Gemini real (10/12)", () => {
     expect(r.figures.tendencia_peso).toMatch(/^bajó 1,0 kg/);
     expect(r.figures.grasa_pct).toBe("21,2 %");
     expect(r.summary).not.toMatch(/masa grasa estimada cambió/);
-    expect(r.summary).toMatch(/no se puede atribuir ese cambio a grasa/);
+    expect(r.summary).toMatch(/grasa corporal se mantiene estable/);
+    expect(r.summary).toMatch(/Tu peso bajó 1,0 kg\./);
+    expect(r.figures.tendencia_grasa).toBe("estable");
   });
   it("3) reconoce brócoli (con o sin tilde) y otros alimentos del catálogo en la foto", () => {
     const r = runTool(
@@ -1567,5 +1569,47 @@ describe("cuarta prueba con Gemini real (10/12)", () => {
     } finally {
       globalThis.fetch = original;
     }
+  });
+  it("cena ya cambiada a salmón + «sin carne roja»: hay otras opciones y la original vuelve a estar disponible", () => {
+    const day = buildDay(TODAY, SEED_TRAININGS);
+    const dinner = day.meals.find((m) => m.slot === "Cena")!;
+    const salmon = {
+      ...dinner,
+      title: "Salmón con arroz y brócoli",
+      items: [
+        { foodId: "salmon", grams: 130 },
+        { foodId: "arroz", grams: 180 },
+        { foodId: "brocoli", grams: 120 },
+      ],
+    };
+    const s2 = { ...snap, overrides: { [dinner.id]: salmon } };
+    const r = runTool(
+      "proponer_cambio_comida",
+      { momento: "cena", preferencia: "otra idea, sin carne roja" },
+      s2,
+    );
+    const swap = r.actions?.find((a) => a.kind === "swap");
+    expect(swap?.kind).toBe("swap");
+    if (swap?.kind === "swap") {
+      expect(swap.meal.title).not.toBe("Salmón con arroz y brócoli");
+      expect(swap.meal.items.some((i) => i.foodId === "carne")).toBe(false);
+    }
+    const original = runTool(
+      "proponer_cambio_comida",
+      { momento: "cena", preferencia: dinner.title },
+      s2,
+    ).actions?.find((a) => a.kind === "swap");
+    if (
+      original?.kind === "swap" &&
+      !dinner.items.some((i) => i.foodId === "carne")
+    )
+      expect(original.meal.title).toBe(dinner.title);
+  });
+  it("hay al menos 4 cenas sin carne roja", async () => {
+    const { SWAPS } = await import("./swaps");
+    expect(
+      SWAPS.Cena.filter((o) => !o.items.some((i) => i.foodId === "carne"))
+        .length,
+    ).toBeGreaterThanOrEqual(4);
   });
 });

@@ -51,6 +51,14 @@ export const SWAPS: Record<PlannedMeal["slot"], Option[]> = {
       ],
     },
     {
+      title: "Salmón con papas y brócoli",
+      items: [
+        { foodId: "salmon", grams: 130 },
+        { foodId: "papa", grams: 220 },
+        { foodId: "brocoli", grams: 120 },
+      ],
+    },
+    {
       title: "Pollo con quinoa y brócoli",
       items: [
         { foodId: "pollo", grams: 160 },
@@ -94,6 +102,41 @@ export const SWAPS: Record<PlannedMeal["slot"], Option[]> = {
         { foodId: "salmon", grams: 130 },
         { foodId: "arroz", grams: 180 },
         { foodId: "brocoli", grams: 120 },
+      ],
+    },
+    {
+      title: "Pollo con quinoa y brócoli",
+      items: [
+        { foodId: "pollo", grams: 150 },
+        { foodId: "quinoa", grams: 160 },
+        { foodId: "brocoli", grams: 150 },
+        { foodId: "aceite", grams: 8 },
+      ],
+    },
+    {
+      title: "Pollo al horno con papas y ensalada chilena",
+      items: [
+        { foodId: "pollo", grams: 150 },
+        { foodId: "papa", grams: 220 },
+        { foodId: "ensalada", grams: 150 },
+        { foodId: "aceite", grams: 5 },
+      ],
+    },
+    {
+      title: "Tortilla de huevos con ensalada y pan integral",
+      items: [
+        { foodId: "huevo", grams: 165 },
+        { foodId: "ensalada", grams: 150 },
+        { foodId: "pan_integral", grams: 60 },
+        { foodId: "aceite", grams: 5 },
+      ],
+    },
+    {
+      title: "Lentejas con huevo y ensalada",
+      items: [
+        { foodId: "lentejas", grams: 300 },
+        { foodId: "huevo", grams: 55 },
+        { foodId: "ensalada", grams: 150 },
       ],
     },
   ],

@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## 0.4.4 — 10/12/2026 · Más cenas y progreso en frases simples
+
+- **Más alternativas sin carne roja:** la cena suma pollo con quinoa y brócoli, pollo al horno con papas y ensalada, tortilla de huevos con ensalada y pan integral, y lentejas con huevo y ensalada (todas con receta). El almuerzo suma salmón con papas y brócoli.
+- **Si la comida ya fue cambiada, la original vuelve a ser una opción**, y si no queda ninguna alternativa, el asistente indica cómo volver a la original.
+- **Progreso en frases simples:** "Tu grasa corporal se mantiene estable." y "Tu peso bajó 1,0 kg."; las claves de tendencia dicen solo "estable", "bajó…" o "subió…".
+- Pruebas: 124 unitarias y 55 de navegador.
+
 ## 0.4.3 — 10/12/2026 · Cuarta ronda con Gemini real
 
 - **"Otra idea para la cena, sin carne roja" ya no cae al respaldo:** si la IA devuelve una respuesta vacía se reintenta una vez pidiendo solo `responder`, y Gemini 3 tiene un tope de salida de 1.500 tokens (su razonamiento cuenta dentro del tope; con 700 a veces no alcanzaba a responder).

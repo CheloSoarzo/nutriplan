@@ -4,7 +4,7 @@
 
 Plataforma de nutrición adaptada al entrenamiento, para Templo M y otros gimnasios.
 
-**Estado: Fase 1 — prototipo navegable con asistente de IA (0.4.3).** Datos ficticios. La IA es una API externa de pago por consumo (Gemini 3.1 Flash-Lite) llamada solo desde el servidor.
+**Estado: Fase 1 — prototipo navegable con asistente de IA (0.4.4).** Datos ficticios. La IA es una API externa de pago por consumo (Gemini 3.1 Flash-Lite) llamada solo desde el servidor.
 Arquitectura aprobada: propuesta v0.3 + registro de decisiones en [`docs/adr`](docs/adr/README.md). Plan de trabajo en [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Lector de informes (OCR local)

@@ -85,7 +85,7 @@ export function interpretEval(curr: BodyEval, prev?: BodyEval): Insight[] {
   if (Math.abs(dFat) < NOISE.fatPct) {
     out.push({
       tone: "neutro",
-      text: `Grasa corporal estable (${dFat >= 0 ? "+" : "−"}${n1(Math.abs(dFat))} puntos), dentro de la variación normal del equipo.`,
+      text: "Tu grasa corporal se mantiene estable.",
     });
   } else if (dFat < 0) {
     out.push({
@@ -126,7 +126,7 @@ export function interpretEval(curr: BodyEval, prev?: BodyEval): Insight[] {
       text:
         Math.abs(dFat) >= NOISE.fatPct
           ? `Peso ${dW < 0 ? "−" : "+"}${n1(Math.abs(dW))} kg; de eso, la masa grasa estimada cambió ${fatKg < 0 ? "−" : "+"}${n1(Math.abs(fatKg))} kg.`
-          : `Peso ${dW < 0 ? "−" : "+"}${n1(Math.abs(dW))} kg; con la grasa estable, no se puede atribuir ese cambio a grasa.`,
+          : `Tu peso ${dW < 0 ? "bajó" : "subió"} ${n1(Math.abs(dW))} kg.`,
     });
   }
 
@@ -161,8 +161,9 @@ export function bodyTrend(curr: BodyEval, prev?: BodyEval) {
     up: string,
     down: string,
   ) =>
+    // Frases cortas para citar tal cual: «tu grasa está {tendencia_grasa}».
     Math.abs(d) < noise
-      ? `estable (${d >= 0 ? "+" : "−"}${n1(Math.abs(d))} ${unit}, dentro de la variación normal del equipo)`
+      ? "estable"
       : `${d < 0 ? down : up} ${n1(Math.abs(d))} ${unit}`;
   return {
     peso: word(

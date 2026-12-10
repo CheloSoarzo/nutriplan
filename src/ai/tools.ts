@@ -344,8 +344,19 @@ export function runTool(
           figures: {},
         };
       const pref = norm(String(args.preferencia ?? ""));
-      const options = (SWAPS[meal.slot] ?? []).filter(
-        (o) => o.title !== meal.title,
+      // Si la comida ya fue cambiada, la original del plan también es una opción.
+      const original = meal.swapped
+        ? buildDay(date, s.trainings).meals.find((x) => x.id === meal.id)
+        : undefined;
+      const options = [
+        ...(original && !original.free
+          ? [{ title: original.title, items: original.items }]
+          : []),
+        ...(SWAPS[meal.slot] ?? []),
+      ].filter(
+        (o, i, all) =>
+          o.title !== meal.title &&
+          all.findIndex((x) => x.title === o.title) === i,
       );
       // Se evita lo que la persona pide sacar ahora («sin carne roja») y lo que la memoria dice que no le gusta.
       const banned = new Set([
@@ -393,8 +404,9 @@ export function runTool(
       if (!pick)
         return {
           data: { error: "Sin alternativas para ese momento." },
-          summary:
-            "Por ahora no tengo otra opción para esa comida que respete lo que no te gusta.",
+          summary: meal.swapped
+            ? "No tengo otra opción para esa comida que respete lo que pediste. Puedes volver a la comida original desde la comida, con «Volver a la comida original»."
+            : "Por ahora no tengo otra opción para esa comida que respete lo que pediste.",
           figures: {},
         };
       const newMeal: PlannedMeal = {

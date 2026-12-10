@@ -220,6 +220,26 @@ export const RECIPES: Record<string, Recipe> = {
       "Cuece el brócoli al vapor 4 a 5 minutos para que quede verde y firme.",
     ],
   },
+  "Pollo al horno con papas y ensalada chilena": {
+    minutes: 40,
+    difficulty: "Fácil",
+    steps: [
+      "Precalienta el horno a 200 °C.",
+      "Corta las papas en gajos, mézclalas con la mitad del aceite, sal y orégano, y hornéalas 15 minutos.",
+      "Agrega el pollo con sal, pimienta y ajo, y hornea todo 20 a 25 minutos más, hasta que el pollo no quede rosado al centro.",
+      "Corta tomate y cebolla en pluma; pasa la cebolla por agua fría y aliña con el resto del aceite, sal y limón.",
+    ],
+  },
+  "Tortilla de huevos con ensalada y pan integral": {
+    minutes: 12,
+    difficulty: "Fácil",
+    steps: [
+      "Bate los huevos con sal y pimienta; puedes sumar cebollín o espinaca picada.",
+      "Calienta el aceite en sartén antiadherente a fuego medio y vierte los huevos.",
+      "Cocina 3 a 4 minutos, dala vuelta con un plato y cocina 2 minutos más.",
+      "Sirve con la ensalada aliñada con limón y el pan integral tostado.",
+    ],
+  },
 };
 
 // Preparación básica por ingrediente, para una comida que no tenga receta escrita (por ejemplo, una futura

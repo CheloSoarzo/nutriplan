@@ -136,7 +136,7 @@ test("flujo: leer un informe Fitdays con OCR local, revisar, interpretar y guard
   await expect(page.getByLabel("Músculo esquelético")).toHaveValue("37");
   await expect(page.getByLabel("Grasa visceral")).toHaveValue("8");
   await expect(page.getByLabel("Metabolismo basal")).toHaveValue("1752");
-  await expect(page.getByTestId("insights")).toContainText("Grasa corporal estable (−0,7 puntos)");
+  await expect(page.getByTestId("insights")).toContainText("Tu grasa corporal se mantiene estable");
   await page.getByLabel("Grasa corporal").fill("23,5");
   await expect(page.getByTestId("insights")).toContainText("La grasa corporal subió 2,3 puntos");
   await page.getByLabel("Grasa corporal").fill("20,5");
