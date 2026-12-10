@@ -86,6 +86,8 @@ export type MetricsSummary = {
     costo_promedio_usd: number | null;
   }[];
   duplicadas: number;
+  /** Llamadas al modelo que fallaron; su costo se estima con los tokens de entrada. */
+  llamadas_fallidas: number;
   /** Costo estimado con la tabla de precios (src/ai/pricing.ts) o los de .env.local. */
   costo_estimado_usd: number;
   costo_estimado_clp: number;
@@ -233,6 +235,7 @@ export function summarize(
       .slice(0, 14),
     por_tipo: porTipo,
     duplicadas: lines.filter((l) => l.duplicate).length,
+    llamadas_fallidas: lines.reduce((a, l) => a + (l.failedCalls ?? 0), 0),
     costo_estimado_usd: r4(cost),
     costo_estimado_clp: Math.round(cost * clp * 10) / 10,
     costo_por_usuario_mes_usd: perUserMonth == null ? null : r4(perUserMonth),

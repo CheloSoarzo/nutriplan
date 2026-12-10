@@ -182,6 +182,10 @@ export default function ConsumoIA() {
             rows={[
               ["Solicitudes", formatNumber(m.solicitudes)],
               ["Llamadas al modelo", formatNumber(m.llamadas_al_modelo)],
+              [
+                "Llamadas fallidas (contadas en el costo)",
+                formatNumber(m.llamadas_fallidas),
+              ],
               ["Fotos analizadas", formatNumber(m.fotos)],
               ["Tokens de entrada", formatNumber(m.tokens_entrada)],
               ["Tokens de salida", formatNumber(m.tokens_salida)],

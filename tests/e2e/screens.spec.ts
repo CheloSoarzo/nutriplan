@@ -77,6 +77,8 @@ test("flujo: el asistente propone un cambio de comida y se aplica al confirmar",
   const card = page.locator('a[href^="/comida/"]').filter({ hasText: "Cena" });
   await expect(card).toContainText(new RegExp(title, "i"));
   await card.click();
+  // La comida propuesta trae su preparación, igual que las del plan.
+  await expect(page.getByText("Preparación", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Volver a la comida original" }).click();
   await expect(page.getByRole("button", { name: "Volver a la comida original" })).toHaveCount(0);
 });

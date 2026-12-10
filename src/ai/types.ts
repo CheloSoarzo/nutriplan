@@ -8,6 +8,8 @@ export type ToolCall = {
   id: string;
   name: string;
   args: Record<string, unknown>;
+  /** Datos propios del proveedor que hay que devolver tal cual (Gemini 3: extra_content.google.thought_signature). */
+  extra?: Record<string, unknown>;
 };
 
 export type ChatMessage =
@@ -47,6 +49,8 @@ export class ProviderError extends Error {
     public retryAfterMs?: number,
     /** Código corto para métricas (sin contenido), p. ej. "tool_not_offered". */
     public code?: string,
+    /** Tokens de entrada estimados de los intentos fallidos (para contarlos en el costo). */
+    public estimatedPromptTokens?: number,
   ) {
     super(message);
   }

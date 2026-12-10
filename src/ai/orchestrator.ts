@@ -26,7 +26,7 @@ import {
   type MemoryInput,
 } from "./memory";
 import { mockProvider, pickTools, previousSlot } from "./mock-provider";
-import { getProvider } from "./providers";
+import { estimateTokens, getProvider } from "./providers";
 import { systemPrompt } from "./prompt";
 import {
   RECORDAR,
@@ -78,6 +78,14 @@ export type CallStats = {
   /** Motivo si la respuesta de la IA se reemplazó por la del motor. */
   fallback?: FallbackReason;
   structured: boolean;
+  /** Llamadas al modelo que fallaron (se cuentan en el costo con tokens de entrada estimados). */
+  failedCalls?: number;
+};
+type Counters = {
+  calls: number;
+  promptTokens: number;
+  completionTokens: number;
+  failedCalls?: number;
 };
 
 const MAX_ROUNDS = 4;
@@ -194,7 +202,7 @@ export async function respond(
     return { reply: r, stats: statsOf(r, { model: provider.model }), memory };
   }
 
-  const counters = { calls: 0, promptTokens: 0, completionTokens: 0 };
+  const counters: Counters = { calls: 0, promptTokens: 0, completionTokens: 0 };
   try {
     const out = await run(
       provider,
@@ -274,7 +282,7 @@ async function run(
   provider: ChatProvider,
   input: ChatInput,
   memory: MemoryItem[],
-  counters: { calls: number; promptTokens: number; completionTokens: number },
+  counters: Counters,
   maxCalls = 4,
 ): Promise<{
   reply: AssistantReply;
@@ -326,7 +334,20 @@ async function run(
         "max_llamadas",
       );
     counters.calls++;
-    const r = await provider.chat(msgs, tools);
+    let r: ProviderReply;
+    try {
+      r = await provider.chat(msgs, tools);
+    } catch (e) {
+      // La llamada fallida igual cuenta en el costo: tokens de entrada estimados.
+      counters.failedCalls = (counters.failedCalls ?? 0) + 1;
+      counters.promptTokens +=
+        e instanceof ProviderError && e.estimatedPromptTokens != null
+          ? e.estimatedPromptTokens
+          : provider.external
+            ? estimateTokens(msgs, tools)
+            : 0;
+      throw e;
+    }
     if (r.usage) {
       counters.promptTokens += r.usage.promptTokens;
       counters.completionTokens += r.usage.completionTokens;

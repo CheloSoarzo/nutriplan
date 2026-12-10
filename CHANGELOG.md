@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 0.4.2 — 10/12/2026 · Correcciones tras la prueba real con Gemini
+
+- **Modelo por defecto: Gemini 3.1 Flash-Lite.** 2.5 Flash-Lite ya no se entrega a cuentas nuevas. Precio en la tabla: USD 0,25 / 1,50 por millón.
+- **Firmas de razonamiento de Gemini 3:** se devuelven en cada llamada a herramienta; las llamadas que adelanta el sistema usan la firma comodín de Google. Esto hacía que todas las respuestas cayeran al respaldo.
+- **Las llamadas fallidas cuentan en el costo** (tokens de entrada estimados) y se ven en el panel.
+- **Recetas en las comidas cambiadas:** toda alternativa que propone el asistente trae su preparación paso a paso, igual que las del plan. Si alguna comida futura no tuviera receta escrita, se arma una básica con sus ingredientes.
+- Pruebas: 117 unitarias.
+
 ## 0.4.1 — 10/12/2026 · Control interno de consumo de IA
 
 - **Tope interno mensual de USD 50** (decisión de Chelo; configurable con `AI_BUDGET_USD_MONTH` y `AI_BUDGET_BLOCK_USD`). Al llegar, no se llama a la IA: responde el motor y el plan sigue funcionando. Tope por persona: $300 CLP al mes.

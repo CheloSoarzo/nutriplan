@@ -39,7 +39,7 @@ Clasificación obligatoria de ADR-001. Las cifras de IA vienen de la proyección
 | Categoría | Qué incluye | Hoy (Fase 1–8, desarrollo local) |
 | --- | --- | --- |
 | Desembolsos reales | Pagos efectivamente hechos | **$0**. Todo corre en el computador de desarrollo con herramientas gratuitas |
-| Costos variables por consumo | IA (visión, texto, voz) y comisiones de pago por transacción | Tope: USD 50 al mes (en el backend y en AI Studio). Meta: menos de $300 CLP por usuario al mes; estimación con Gemini 2.5 Flash-Lite ≈ $75 CLP (ADR-012). Estimación v0.3 con modelo económico: ≈ $120 a $479 por usuario al mes según 0 a 5 fotos diarias; se mide en el benchmark (Fase 9) y en el piloto |
+| Costos variables por consumo | IA (visión, texto, voz) y comisiones de pago por transacción | Tope: USD 50 al mes (en el backend y en AI Studio). Meta: menos de $300 CLP por usuario al mes; estimación con Gemini 3.1 Flash-Lite ≈ $275 CLP, justo bajo la meta; se mide en el panel (ADR-012). Estimación v0.3 con modelo económico: ≈ $120 a $479 por usuario al mes según 0 a 5 fotos diarias; se mide en el benchmark (Fase 9) y en el piloto |
 | Costos futuros | Servidor o uso de infraestructura existente, dominio, almacenamiento de respaldos, correo transaccional, emisor de boletas, pasarela de pago (≈ 2,89 % + IVA por cobro en el caso de Flow), cuentas de desarrollador de Apple y Google para la app | Se activan solo con autorización, al acercarse el piloto o el lanzamiento |
 | Validaciones profesionales necesarias | Nutricionista (reglas clínicas, minutas, mensajes), revisión legal y de privacidad (Ley 19.628 y Ley 21.719) | Por cotizar antes del piloto; no se presupuestan como gasto mensual |
 | Valoración del trabajo propio | Horas de desarrollo, administración y soporte del propietario con IA | Se registra como valoración, no como desembolso |
@@ -49,6 +49,6 @@ Clasificación obligatoria de ADR-001. Las cifras de IA vienen de la proyección
 
 Revisión personal de la Fase 1 por Chelo. Con su aprobación (y los ajustes que pida), sigue la Fase 2.
 
-Asistente con IA real (Etapa A, 0.3.0–0.4.0, ADR-010 a ADR-012): Gemini 2.5 Flash-Lite de pago por consumo desde el backend (Groq y GPT-6 Luna como alternativas), respuestas estructuradas, fotos de comida, dictado, memoria por persona, presupuesto en USD con tope por persona, panel de consumo y métricas. Siguen, con aprobación de Chelo, la Etapa B (login con Google y enlace por correo, Apple preparado y apagado, base de datos local) y la Etapa C (PWA instalable y sin conexión), según la decisión de Chelo sobre la propuesta técnica.
+Asistente con IA real (Etapa A, 0.3.0–0.4.0, ADR-010 a ADR-012): Gemini 3.1 Flash-Lite de pago por consumo desde el backend (Groq y GPT-6 Luna como alternativas), respuestas estructuradas, fotos de comida, dictado, memoria por persona, presupuesto en USD con tope por persona, panel de consumo y métricas. Siguen, con aprobación de Chelo, la Etapa B (login con Google y enlace por correo, Apple preparado y apagado, base de datos local) y la Etapa C (PWA instalable y sin conexión), según la decisión de Chelo sobre la propuesta técnica.
 
 Lector de bioimpedancia: Fitdays listo con OCR local (ADR-009). Pendiente: PDF con texto y formato InBody propio cuando haya un ejemplo.

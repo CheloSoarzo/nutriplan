@@ -1122,14 +1122,18 @@ describe("IA de pago: Gemini 2.5 Flash-Lite y alternativas (0.4.0)", () => {
   it("auto elige Gemini si hay clave, antes que Groq", async () => {
     const p = await getProvider({ GEMINI_API_KEY: "k", GROQ_API_KEY: "g" });
     expect(p.id).toBe("gemini");
-    expect(p.model).toBe("gemini-2.5-flash-lite");
+    expect(p.model).toBe("gemini-3.1-flash-lite");
     expect(p.vision).toBe(true);
     expect(p.external).toBe(true);
   });
   it("Gemini: sin razonamiento, tope de salida y la clave solo en la cabecera", async () => {
     const c = capture();
     try {
-      const p = await getProvider({ AI_PROVIDER: "gemini", GEMINI_API_KEY: "AIza_prueba" });
+      const p = await getProvider({
+        AI_PROVIDER: "gemini",
+        GEMINI_API_KEY: "AIza_prueba",
+        GEMINI_MODEL: "gemini-2.5-flash-lite",
+      });
       await p.chat(
         [{ role: "user", content: "hola" }],
         [{ name: "responder", description: "", parameters: {} }],
@@ -1162,7 +1166,10 @@ describe("IA de pago: Gemini 2.5 Flash-Lite y alternativas (0.4.0)", () => {
   it("GPT-6 Luna: razonamiento apagado y max_completion_tokens", async () => {
     const c = capture();
     try {
-      const p = await getProvider({ AI_PROVIDER: "openai", OPENAI_API_KEY: "sk" });
+      const p = await getProvider({
+        AI_PROVIDER: "openai",
+        OPENAI_API_KEY: "sk",
+      });
       expect(p.model).toBe("gpt-6-luna");
       await p.chat([{ role: "user", content: "hola" }], []);
       expect(c.sent[0].url).toBe("https://api.openai.com/v1/chat/completions");
@@ -1199,7 +1206,10 @@ describe("IA de pago: Gemini 2.5 Flash-Lite y alternativas (0.4.0)", () => {
             {
               id: "t2",
               name: "responder",
-              args: { mensaje: "Veo arroz y pollo: son {estimado_kcal}, con porciones estimadas." },
+              args: {
+                mensaje:
+                  "Veo arroz y pollo: son {estimado_kcal}, con porciones estimadas.",
+              },
             },
           ],
           usage: { promptTokens: 1700, completionTokens: 40 },
@@ -1225,7 +1235,9 @@ describe("IA de pago: Gemini 2.5 Flash-Lite y alternativas (0.4.0)", () => {
     expect(users.at(-1)).toMatchObject({ images: [img] });
     expect(users.slice(0, -1).some((m) => "images" in m)).toBe(false);
     // El historial antiguo va recortado.
-    const old = calls[0].find((m) => m.role === "assistant" && m.content.startsWith("xxx"));
+    const old = calls[0].find(
+      (m) => m.role === "assistant" && m.content.startsWith("xxx"),
+    );
     expect(old!.content.length).toBeLessThanOrEqual(400);
     expect(reply.mode).toBe("ia");
     expect(reply.tools).toContain("estimar_comida_texto");
@@ -1233,14 +1245,21 @@ describe("IA de pago: Gemini 2.5 Flash-Lite y alternativas (0.4.0)", () => {
     expect(stats.promptTokens).toBe(3200);
   });
   it("con gramos explícitos el motor usa esos gramos y avisa lo que no conoce", () => {
-    const r = runTool("estimar_comida_texto", { texto: "arroz 150 g, pollo 120 g, salsa rara 20 g" }, snap);
+    const r = runTool(
+      "estimar_comida_texto",
+      { texto: "arroz 150 g, pollo 120 g, salsa rara 20 g" },
+      snap,
+    );
     expect(r.summary).toMatch(/arroz blanco cocido 150 g/i);
     expect(r.summary).toMatch(/pollo.* 120 g/i);
     expect(r.summary).toMatch(/No tengo datos de salsa rara/);
   });
   it("foto sin un modelo que vea: no adivina, pide la descripción", async () => {
     const { reply, stats } = await respondFull(
-      { ...ask("¿Cuánto tiene este plato?"), image: "data:image/jpeg;base64,AAAA" },
+      {
+        ...ask("¿Cuánto tiene este plato?"),
+        image: "data:image/jpeg;base64,AAAA",
+      },
       MOCK,
     );
     expect(reply.mode).toBe("respaldo");
@@ -1252,13 +1271,17 @@ describe("IA de pago: Gemini 2.5 Flash-Lite y alternativas (0.4.0)", () => {
 describe("precios y costo por usuario", () => {
   it("calcula el costo con la tabla y permite reemplazar el precio por .env.local", async () => {
     const { costUsd } = await import("./pricing");
-    expect(costUsd("gemini-2.5-flash-lite", 1_000_000, 1_000_000, {})).toBeCloseTo(0.5);
+    expect(
+      costUsd("gemini-2.5-flash-lite", 1_000_000, 1_000_000, {}),
+    ).toBeCloseTo(0.5);
     expect(costUsd("gpt-6-luna", 2000, 200, {})).toBeCloseTo(0.0003);
     // Modelo nuevo sin precio: estimación alta para que el bloqueo no quede ciego.
     expect(costUsd("gemini-9-nuevo", 1_000_000, 0, {})).toBe(1);
     expect(costUsd(undefined, 1000, 1000, {})).toBe(0);
     expect(
-      costUsd("gemini-2.5-flash-lite", 1_000_000, 0, { AI_PRICE_INPUT_PER_M: "1" }),
+      costUsd("gemini-2.5-flash-lite", 1_000_000, 0, {
+        AI_PRICE_INPUT_PER_M: "1",
+      }),
     ).toBe(1);
   });
 });
@@ -1274,7 +1297,9 @@ describe("reintentos acotados", () => {
         calls++;
         return {
           content: "",
-          toolCalls: [{ id: `t${calls}`, name: "progreso_corporal", args: { n: calls } }],
+          toolCalls: [
+            { id: `t${calls}`, name: "progreso_corporal", args: { n: calls } },
+          ],
         };
       },
     };
@@ -1286,5 +1311,172 @@ describe("reintentos acotados", () => {
     expect(stats.calls).toBeLessThanOrEqual(3);
     expect(reply.mode).toBe("respaldo");
     expect(reply.text.length).toBeGreaterThan(0);
+  });
+});
+
+describe("prueba real con Gemini 3.1 en el Mac (10/12)", () => {
+  it("devuelve la firma de razonamiento que entrega Gemini y usa la comodín en las llamadas adelantadas", async () => {
+    const { toOpenAI, SKIP_SIGNATURE } = await import("./providers");
+    const sig = { google: { thought_signature: "firma-abc" } };
+    const out = toOpenAI(
+      [
+        { role: "user", content: "hola" },
+        {
+          role: "assistant",
+          content: "",
+          toolCalls: [{ id: "pre_0", name: "resumen_del_dia", args: {} }],
+        },
+        {
+          role: "tool",
+          toolCallId: "pre_0",
+          name: "resumen_del_dia",
+          content: "{}",
+        },
+        {
+          role: "assistant",
+          content: "",
+          toolCalls: [
+            { id: "c1", name: "proponer_cambio_comida", args: {}, extra: sig },
+            { id: "c2", name: "recordar", args: {} },
+          ],
+        },
+      ],
+      true,
+    ) as { tool_calls?: { extra_content?: unknown }[] }[];
+    expect(out[1].tool_calls![0].extra_content).toEqual({
+      google: { thought_signature: SKIP_SIGNATURE },
+    });
+    expect(out[3].tool_calls![0].extra_content).toEqual(sig);
+    expect(out[3].tool_calls![1].extra_content).toBeUndefined();
+    // Otros proveedores no reciben campos de Gemini.
+    const plain = toOpenAI(
+      [
+        {
+          role: "assistant",
+          content: "",
+          toolCalls: [{ id: "x", name: "a", args: {} }],
+        },
+      ],
+      false,
+    ) as { tool_calls?: { extra_content?: unknown }[] }[];
+    expect(plain[0].tool_calls![0].extra_content).toBeUndefined();
+  });
+
+  it("lee la firma de la respuesta y la reenvía en la llamada siguiente", async () => {
+    const original = globalThis.fetch;
+    const bodies: {
+      messages: { tool_calls?: { extra_content?: unknown }[] }[];
+    }[] = [];
+    let n = 0;
+    globalThis.fetch = (async (_u: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)));
+      n++;
+      const call =
+        n === 1
+          ? {
+              id: "c1",
+              type: "function",
+              function: { name: "progreso_corporal", arguments: "{}" },
+              extra_content: { google: { thought_signature: "s1" } },
+            }
+          : {
+              id: "c2",
+              type: "function",
+              function: {
+                name: "responder",
+                arguments: '{"mensaje":"Vas bien."}',
+              },
+              extra_content: { google: { thought_signature: "s2" } },
+            };
+      return new Response(
+        JSON.stringify({
+          choices: [{ message: { content: "", tool_calls: [call] } }],
+          usage: { prompt_tokens: 1000, completion_tokens: 50 },
+        }),
+      );
+    }) as typeof fetch;
+    try {
+      const provider = await getProvider({
+        AI_PROVIDER: "gemini",
+        GEMINI_API_KEY: "k",
+      });
+      const { reply } = await respondFull(
+        { ...ask("hmm"), consentExternal: true },
+        { provider, env: {} },
+      );
+      expect(reply.mode).toBe("ia");
+      const sent = bodies[1].messages.flatMap((m) => m.tool_calls ?? []);
+      expect(
+        sent.some(
+          (t) =>
+            JSON.stringify(t.extra_content) ===
+            '{"google":{"thought_signature":"s1"}}',
+        ),
+      ).toBe(true);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it("las llamadas fallidas se cuentan en tokens y costo", async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response('{"error":{"code":400,"message":"x"}}', {
+        status: 400,
+      })) as unknown as typeof fetch;
+    try {
+      const provider = await getProvider({
+        AI_PROVIDER: "gemini",
+        GEMINI_API_KEY: "k",
+      });
+      const { reply, stats } = await respondFull(
+        { ...ask("¿Cómo voy?"), consentExternal: true },
+        { provider, env: {} },
+      );
+      expect(reply.mode).toBe("respaldo");
+      expect(stats.failedCalls).toBeGreaterThan(0);
+      expect(stats.promptTokens).toBeGreaterThan(0);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+});
+
+describe("recetas de las comidas propuestas", () => {
+  it("toda alternativa del asistente y toda comida del plan tiene preparación escrita", async () => {
+    const { SWAPS } = await import("./swaps");
+    const { RECIPES } = await import("@/mocks/recipes");
+    const titles = Object.values(SWAPS)
+      .flat()
+      .map((o) => o.title);
+    const missing = titles.filter((t) => !RECIPES[t]);
+    expect(missing).toEqual([]);
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(`${TODAY}T12:00:00`);
+      d.setDate(d.getDate() + i);
+      return d.toISOString().slice(0, 10);
+    });
+    const planMissing = days
+      .flatMap((d) => buildDay(d, SEED_TRAININGS).meals)
+      .filter((m) => !m.free && m.items.length && !RECIPES[m.title])
+      .map((m) => m.title);
+    expect(planMissing).toEqual([]);
+  });
+  it("una comida cambiada por el asistente llega con su receta", async () => {
+    const { RECIPES } = await import("@/mocks/recipes");
+    for (const momento of ["desayuno", "almuerzo", "once", "cena"]) {
+      const r = runTool("proponer_cambio_comida", { momento }, snap);
+      const swap = r.actions?.find((a) => a.kind === "swap");
+      if (swap?.kind === "swap")
+        expect(RECIPES[swap.meal.title], swap.meal.title).toBeTruthy();
+    }
+  });
+  it("si falta la receta escrita, se arma una básica con los ingredientes", async () => {
+    const { recipeFor } = await import("@/mocks/recipes");
+    const r = recipeFor({
+      title: "Plato nuevo",
+      items: [{ foodId: "pollo" }, { foodId: "arroz" }],
+    });
+    expect(r?.steps.length).toBeGreaterThanOrEqual(3);
   });
 });

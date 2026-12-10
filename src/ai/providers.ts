@@ -21,6 +21,8 @@ type Config = {
   /** Nombre del campo del tope: OpenAI usa max_completion_tokens; Gemini y Groq, max_tokens. */
   maxTokensField?: "max_tokens" | "max_completion_tokens";
   noThink?: boolean;
+  /** Devolver las firmas de razonamiento de las llamadas a herramientas (Gemini 3). */
+  thoughtSignatures?: boolean;
   timeoutMs?: number;
   toolChoice?: "auto" | "required";
   extraBody?: Record<string, unknown>;
@@ -30,7 +32,13 @@ type Config = {
   maxWaitMs?: number;
 };
 
-function toOpenAI(messages: ChatMessage[]) {
+/**
+ * Firma comodín que Gemini acepta para llamadas a herramientas que no generó el modelo (las que adelanta el sistema).
+ * Ver "thought signatures" en la documentación de Gemini 3.
+ */
+export const SKIP_SIGNATURE = "skip_thought_signature_validator";
+
+export function toOpenAI(messages: ChatMessage[], signatures = false) {
   return messages.map((m) => {
     if (m.role === "tool")
       return { role: "tool", tool_call_id: m.toolCallId, content: m.content };
@@ -40,10 +48,21 @@ function toOpenAI(messages: ChatMessage[]) {
         content: m.content || null,
         ...(m.toolCalls?.length
           ? {
-              tool_calls: m.toolCalls.map((t) => ({
+              tool_calls: m.toolCalls.map((t, i, all) => ({
                 id: t.id,
                 type: "function",
                 function: { name: t.name, arguments: JSON.stringify(t.args) },
+                // Gemini 3 exige devolver la firma que entregó con cada llamada. Si el turno no trae ninguna
+                // (llamadas adelantadas por el sistema), la primera lleva la firma comodín.
+                ...(t.extra
+                  ? { extra_content: t.extra }
+                  : signatures && i === 0 && !all.some((x) => x.extra)
+                    ? {
+                        extra_content: {
+                          google: { thought_signature: SKIP_SIGNATURE },
+                        },
+                      }
+                    : {}),
               })),
             }
           : {}),
@@ -188,23 +207,52 @@ export function openAICompatible(c: Config): ChatProvider {
       throw e;
     }
   };
+  // Un intento fallido igual se cuenta en el costo (tokens de entrada estimados): mejor sobrestimar que no ver el gasto.
+  const wasted = (e: unknown, need: number) => {
+    // Un 429 o una clave inválida no procesan el mensaje: no se cuentan.
+    if (e instanceof ProviderError)
+      e.estimatedPromptTokens =
+        (e.estimatedPromptTokens ?? 0) +
+        (e.kind === "rate_limited" || e.kind === "auth" ? 0 : need);
+    return e;
+  };
+  const withWaste = (r: ProviderReply, extra: number): ProviderReply =>
+    extra
+      ? {
+          ...r,
+          usage: {
+            promptTokens: (r.usage?.promptTokens ?? 0) + extra,
+            completionTokens: r.usage?.completionTokens ?? 0,
+          },
+        }
+      : r;
   return {
     ...p,
     async chat(messages, tools) {
+      const need = estimateTokens(messages, tools);
       try {
         return await call(messages, tools);
       } catch (e) {
         if (!(e instanceof ProviderError)) throw e;
-        if (e.retryable) return call(messages, tools);
-        if (
-          e.kind === "rate_limited" &&
-          e.retryAfterMs != null &&
-          e.retryAfterMs <= maxWait
-        ) {
-          await sleep(e.retryAfterMs);
-          return call(messages, tools);
+        // Como mucho un reintento por llamada.
+        const retry =
+          e.retryable ||
+          (e.kind === "rate_limited" &&
+            e.retryAfterMs != null &&
+            e.retryAfterMs <= maxWait);
+        if (!retry) throw wasted(e, need);
+        const lost = e.kind === "rate_limited" ? 0 : need;
+        if (e.kind === "rate_limited") await sleep(e.retryAfterMs!);
+        try {
+          return withWaste(await call(messages, tools), lost);
+        } catch (e2) {
+          if (e2 instanceof ProviderError) {
+            wasted(e2, need);
+            if (lost)
+              e2.estimatedPromptTokens = (e2.estimatedPromptTokens ?? 0) + lost;
+          }
+          throw e2;
         }
-        throw e;
       }
     },
   };
@@ -245,6 +293,7 @@ function rawProvider(c: Config): ChatProvider {
                       : m,
                   )
                 : messages,
+              c.thoughtSignatures,
             ),
             // "required" obliga a terminar con la herramienta `responder` (respuesta estructurada).
             ...(tools.length
@@ -308,6 +357,7 @@ function rawProvider(c: Config): ChatProvider {
             tool_calls?: {
               id?: string;
               function: { name: string; arguments: string | object };
+              extra_content?: Record<string, unknown>;
             }[];
           };
         }[];
@@ -334,6 +384,9 @@ function rawProvider(c: Config): ChatProvider {
           typeof t.function.arguments === "string"
             ? safeJson(t.function.arguments)
             : (t.function.arguments as Record<string, unknown>),
+        ...(t.extra_content && typeof t.extra_content === "object"
+          ? { extra: t.extra_content }
+          : {}),
       }));
       return {
         content: stripThinking(msg.content ?? ""),
@@ -389,7 +442,8 @@ export async function getProvider(
       ? env.AI_TOOL_CHOICE
       : fallback;
   const gemini = () => {
-    const model = env.GEMINI_MODEL ?? "gemini-2.5-flash-lite";
+    // 2.5 Flash-Lite ya no se entrega a cuentas nuevas: 3.1 Flash-Lite por defecto (ADR-012).
+    const model = env.GEMINI_MODEL || "gemini-3.1-flash-lite";
     return openAICompatible({
       id: "gemini",
       baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
@@ -397,6 +451,7 @@ export async function getProvider(
       apiKey: env.GEMINI_API_KEY,
       external: true,
       vision: true,
+      thoughtSignatures: true,
       timeoutMs,
       toolChoice: toolChoice("required"),
       maxOutputTokens,

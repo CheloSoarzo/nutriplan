@@ -4,14 +4,14 @@
 
 Plataforma de nutrición adaptada al entrenamiento, para Templo M y otros gimnasios.
 
-**Estado: Fase 1 — prototipo navegable con asistente de IA (0.4.1).** Datos ficticios. La IA es una API externa de pago por consumo (Gemini 2.5 Flash-Lite) llamada solo desde el servidor.
+**Estado: Fase 1 — prototipo navegable con asistente de IA (0.4.2).** Datos ficticios. La IA es una API externa de pago por consumo (Gemini 3.1 Flash-Lite) llamada solo desde el servidor.
 Arquitectura aprobada: propuesta v0.3 + registro de decisiones en [`docs/adr`](docs/adr/README.md). Plan de trabajo en [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Lector de informes (OCR local)
 
 `npm install` copia los archivos del OCR a `public/ocr` (no se versionan). La lectura de informes de bioimpedancia ocurre en el navegador, sin servicios externos. Ver ADR-009.
 
-## Asistente con IA (Gemini, pago por consumo)
+## Asistente con IA (Gemini 3.1 Flash-Lite, pago por consumo)
 
 La IA se llama **desde el servidor** de eat4fun, nunca desde el teléfono, y ningún modelo corre en tu computador (ADR-011, ADR-012). Sin clave, el asistente funciona igual con el **respaldo del sistema** (sin IA, marcado en cada respuesta).
 
@@ -21,7 +21,7 @@ La IA se llama **desde el servidor** de eat4fun, nunca desde el teléfono, y nin
 4. Alerta: https://console.cloud.google.com/billing → **Budgets & alerts** → USD 50, avisos al 50, 90 y 100 % (solo avisa).
 5. No actives Vertex AI, Grounding ni otras APIs de pago.
 6. En la carpeta del proyecto: `cp .env.example .env.local` (si no lo tienes) y pega la clave en `GEMINI_API_KEY=`.
-7. Reinicia la app (`npm run dev`). En Hoy, el asistente dirá "IA · Gemini". Si responde que no tienes acceso al modelo, prueba `GEMINI_MODEL=gemini-3.1-flash-lite`.
+7. Reinicia la app (`npm run dev`). En Hoy, el asistente dirá "IA · Gemini". El modelo por defecto es `gemini-3.1-flash-lite` (2.5 Flash-Lite ya no se entrega a cuentas nuevas); se cambia con `GEMINI_MODEL`.
 
 Datos: en desarrollo solo datos ficticios (`AI_DATA_MODE=ficticios`). Topes, límites y precios en `.env.local` (ver `.env.example`). Consumo y costo por usuario en Perfil → Consumo de IA. Groq (`GROQ_API_KEY`, plan gratis) y OpenAI (`OPENAI_API_KEY`, GPT-6 Luna) siguen disponibles como alternativas.
 
