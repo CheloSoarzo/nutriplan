@@ -18,19 +18,23 @@ export type ChatMsg = {
   reply?: AssistantReply;
   applied?: number[];
   local?: boolean;
+  /** Miniatura de la foto enviada; solo en memoria, no se guarda. */
+  photo?: string;
 };
 export type ProviderInfo = {
   provider: string;
   external: boolean;
   model?: string | null;
   dataMode?: string;
+  /** El modelo configurado puede leer fotos. */
+  vision?: boolean;
 };
 
 type Ctx = {
   msgs: ChatMsg[];
   busy: boolean;
   info: ProviderInfo | null;
-  send: (text: string) => Promise<void>;
+  send: (text: string, image?: string) => Promise<void>;
   apply: (msgIndex: number, actionIndex: number) => void;
   clear: () => void;
 };
@@ -64,6 +68,7 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
           external: j.external,
           model: j.model,
           dataMode: j.dataMode,
+          vision: j.vision === true,
         });
         if (Array.isArray(j.history) && j.history.length)
           setMsgs((m) => (m.length ? m : j.history));
@@ -72,10 +77,17 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, image?: string) => {
       const q = text.trim();
-      if (!q || busy) return;
-      setMsgs((m) => [...m, { role: "user" as const, text: q }]);
+      if ((!q && !image) || busy) return;
+      setMsgs((m) => [
+        ...m,
+        {
+          role: "user" as const,
+          text: image ? `📷 ${q || "¿Cuánto tiene este plato?"}` : q,
+          ...(image ? { photo: image } : {}),
+        },
+      ]);
       setBusy(true);
       try {
         const res = await fetch("/api/chat", {
@@ -84,6 +96,7 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
           cache: "no-store",
           body: JSON.stringify({
             message: q,
+            ...(image ? { image } : {}),
             snapshot: {
               today: TODAY,
               trainings,
@@ -173,6 +186,8 @@ export function providerLabel(p: string | undefined): string {
       return "IA · Groq";
     case "gemini":
       return "IA · Gemini";
+    case "openai":
+      return "IA · OpenAI";
     case "cloudflare":
       return "IA · Cloudflare";
     case "sistema":

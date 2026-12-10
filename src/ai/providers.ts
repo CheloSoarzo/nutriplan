@@ -15,6 +15,11 @@ type Config = {
   model: string;
   apiKey?: string;
   external: boolean;
+  vision?: boolean;
+  /** Tope de tokens de salida por llamada (acota el costo). */
+  maxOutputTokens?: number;
+  /** Nombre del campo del tope: OpenAI usa max_completion_tokens; Gemini y Groq, max_tokens. */
+  maxTokensField?: "max_tokens" | "max_completion_tokens";
   noThink?: boolean;
   timeoutMs?: number;
   toolChoice?: "auto" | "required";
@@ -42,6 +47,14 @@ function toOpenAI(messages: ChatMessage[]) {
               })),
             }
           : {}),
+      };
+    if (m.role === "user" && m.images?.length)
+      return {
+        role: "user",
+        content: [
+          { type: "text", text: m.content },
+          ...m.images.map((url) => ({ type: "image_url", image_url: { url } })),
+        ],
       };
     return { role: m.role, content: m.content };
   });
@@ -93,11 +106,21 @@ export function estimateTokens(
   tools: ToolSpec[],
 ): number {
   // ~3,2 caracteres por token en español, más la respuesta y el razonamiento corto.
+  // Las fotos no se cuentan por su tamaño en base64: el modelo las cobra como ~260 a 1.000 tokens.
+  let images = 0;
+  const plain = messages.map((m) => {
+    if (m.role === "user" && m.images?.length) {
+      images += m.images.length;
+      return { role: m.role, content: m.content };
+    }
+    return m;
+  });
   return (
     Math.ceil(
-      JSON.stringify(messages).length / 3.2 +
-        JSON.stringify(tools).length / 3.2,
-    ) + 400
+      JSON.stringify(plain).length / 3.2 + JSON.stringify(tools).length / 3.2,
+    ) +
+    400 +
+    images * 800
   );
 }
 
@@ -192,6 +215,7 @@ function rawProvider(c: Config): ChatProvider {
     id: c.id,
     external: c.external,
     model: c.model,
+    vision: c.vision ?? false,
     async chat(
       messages: ChatMessage[],
       tools: ToolSpec[],
@@ -228,6 +252,9 @@ function rawProvider(c: Config): ChatProvider {
                   tools: tools.map((t) => ({ type: "function", function: t })),
                   tool_choice: c.toolChoice ?? "auto",
                 }
+              : {}),
+            ...(c.maxOutputTokens
+              ? { [c.maxTokensField ?? "max_tokens"]: c.maxOutputTokens }
               : {}),
             ...c.extraBody,
           }),
@@ -332,22 +359,70 @@ function safeJson(s: string): Record<string, unknown> {
 
 export type ProviderId =
   | "auto"
+  | "gemini"
+  | "openai"
   | "groq"
   | "cloudflare"
-  | "gemini"
   | "ollama"
   | "mock";
 
+/** Gemini 2.5 permite apagar el razonamiento; los modelos 3.x no, así que ahí se pide el mínimo. */
+export function geminiEffort(model: string, env: Env) {
+  if (env.GEMINI_REASONING_EFFORT) return env.GEMINI_REASONING_EFFORT;
+  return model.startsWith("gemini-2.5") ? "none" : "low";
+}
+type Env = Record<string, string | undefined>;
+
 /**
- * Elige el proveedor según el entorno (solo en el servidor). Arquitectura de producción: la IA es una API
- * externa llamada desde el backend; ningún modelo corre en el computador de Chelo ni en el servidor.
- * "auto" = Groq si hay clave; si no, Cloudflare si hay credenciales; si no, el respaldo del sistema (sin IA).
+ * Elige el proveedor según el entorno (solo en el servidor). Arquitectura: la IA es una API externa
+ * llamada desde el backend; ningún modelo corre en el computador de Chelo ni en el servidor (ADR-011, ADR-012).
+ * "auto" = Gemini si hay clave; si no OpenAI; si no Groq; si no Cloudflare; si no, el respaldo del sistema (sin IA).
  */
 export async function getProvider(
-  env: Record<string, string | undefined> = process.env,
+  env: Env = process.env,
 ): Promise<ChatProvider> {
   const id = (env.AI_PROVIDER ?? "auto") as ProviderId;
   const timeoutMs = Number(env.AI_TIMEOUT_MS) || 25_000;
+  const maxOutputTokens = Number(env.AI_MAX_OUTPUT_TOKENS) || 700;
+  const toolChoice = (fallback: "auto" | "required") =>
+    env.AI_TOOL_CHOICE === "auto" || env.AI_TOOL_CHOICE === "required"
+      ? env.AI_TOOL_CHOICE
+      : fallback;
+  const gemini = () => {
+    const model = env.GEMINI_MODEL ?? "gemini-2.5-flash-lite";
+    return openAICompatible({
+      id: "gemini",
+      baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+      model,
+      apiKey: env.GEMINI_API_KEY,
+      external: true,
+      vision: true,
+      timeoutMs,
+      toolChoice: toolChoice("required"),
+      maxOutputTokens,
+      maxTokensField: "max_tokens",
+      // Sin razonamiento caro para tareas simples (requisito de Chelo).
+      extraBody: { reasoning_effort: geminiEffort(model, env) },
+      tokensPerMinute: Infinity,
+      maxWaitMs: Number(env.AI_MAX_WAIT_MS) || 10_000,
+    });
+  };
+  const openai = () =>
+    openAICompatible({
+      id: "openai",
+      baseUrl: "https://api.openai.com/v1",
+      model: env.OPENAI_MODEL ?? "gpt-6-luna",
+      apiKey: env.OPENAI_API_KEY,
+      external: true,
+      vision: true,
+      timeoutMs,
+      toolChoice: toolChoice("required"),
+      maxOutputTokens,
+      maxTokensField: "max_completion_tokens",
+      extraBody: { reasoning_effort: env.OPENAI_REASONING_EFFORT ?? "none" },
+      tokensPerMinute: Infinity,
+      maxWaitMs: Number(env.AI_MAX_WAIT_MS) || 10_000,
+    });
   const groq = () =>
     openAICompatible({
       id: "groq",
@@ -356,9 +431,10 @@ export async function getProvider(
       apiKey: env.GROQ_API_KEY,
       external: true,
       timeoutMs,
-      toolChoice: env.AI_TOOL_CHOICE === "auto" ? "auto" : "required",
+      toolChoice: toolChoice("required"),
       // Groq gratis, gpt-oss-20b: 8.000 tokens por minuto. Nos damos 6.500 para tener margen.
-      tokensPerMinute: Number(env.AI_TOKENS_PER_MINUTE) || 6_500,
+      tokensPerMinute:
+        Number(env.GROQ_TOKENS_PER_MINUTE ?? env.AI_TOKENS_PER_MINUTE) || 6_500,
       maxWaitMs: Number(env.AI_MAX_WAIT_MS) || 10_000,
       // gpt-oss razona antes de responder; "low" gasta menos tokens del cupo gratis y responde más rápido.
       ...((env.GROQ_MODEL ?? "openai/gpt-oss").startsWith("openai/gpt-oss")
@@ -379,22 +455,16 @@ export async function getProvider(
   switch (id) {
     case "mock":
       return mockProvider;
+    case "gemini":
+      return gemini();
+    case "openai":
+      return openai();
     case "groq":
       return groq();
     case "cloudflare":
       return cloudflare();
-    case "gemini":
-      // Disponible por compatibilidad, no recomendado: el plan gratis puede usar los datos para mejorar sus productos.
-      return openAICompatible({
-        id: "gemini",
-        baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
-        model: env.GEMINI_MODEL ?? "gemini-2.5-flash",
-        apiKey: env.GEMINI_API_KEY,
-        external: true,
-        timeoutMs,
-      });
     case "ollama":
-      // Opcional y solo para quien quiera probar un modelo local. No es parte de la arquitectura.
+      // Opcional y fuera de la arquitectura (Chelo no quiere modelos locales). Se mantiene solo como adaptador.
       return openAICompatible({
         id: "ollama",
         baseUrl: `${env.OLLAMA_URL ?? "http://localhost:11434"}/v1`,
@@ -404,6 +474,8 @@ export async function getProvider(
         timeoutMs: 60_000,
       });
     default:
+      if (env.GEMINI_API_KEY) return gemini();
+      if (env.OPENAI_API_KEY) return openai();
       if (env.GROQ_API_KEY) return groq();
       if (env.CLOUDFLARE_API_TOKEN && env.CLOUDFLARE_ACCOUNT_ID)
         return cloudflare();

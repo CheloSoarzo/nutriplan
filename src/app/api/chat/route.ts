@@ -9,18 +9,30 @@ import { privateJson, session } from "@/server/session";
 import { fileStore, type StoredTurn } from "@/server/store";
 import { budgetLeft, checkUser, spend } from "@/server/rate-limit";
 import { recordMetric } from "@/server/metrics";
+import { addSpend, checkBudget } from "@/server/budget";
 
 type Body = {
   message: string;
   snapshot: Omit<UserSnapshot, "memory">;
   profile: CommunicationProfile;
   consentExternal?: boolean;
+  /** Foto de comida como data URL (el teléfono la achica antes). Se usa y se descarta: no se guarda. */
+  image?: string;
+};
+
+/** Hasta ~1,5 MB en base64: el teléfono la reduce a 1024 px en JPEG, que pesa mucho menos. */
+const MAX_IMAGE_CHARS = 1_500_000;
+const IMAGE_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+const BUDGET_TEXT = {
+  proyecto: "Se alcanzó el presupuesto de IA de este mes.",
+  usuario: "Llegaste al tope de uso de IA de este mes.",
 };
 
 const LIMIT_TEXT = {
   minuto: "Vas muy rápido: espera un minuto y seguimos.",
   dia: "Llegaste al máximo de mensajes de hoy con el asistente. Mañana seguimos; mientras, todo el plan sigue disponible.",
-  presupuesto: "",
+  presupuesto: "Se alcanzó el presupuesto de IA. Mientras, todo el plan sigue disponible.",
 };
 
 export async function POST(request: Request) {
@@ -34,8 +46,16 @@ export async function POST(request: Request) {
       { status: 400, setCookie },
     );
   }
-  const message =
+  const image =
+    typeof body?.image === "string" && body.image ? body.image : undefined;
+  if (image && (image.length > MAX_IMAGE_CHARS || !IMAGE_RE.test(image)))
+    return privateJson(
+      { error: "La foto no es válida o es muy grande" },
+      { status: 413, setCookie },
+    );
+  const typed =
     typeof body?.message === "string" ? body.message.trim().slice(0, 1000) : "";
+  const message = typed || (image ? "¿Cuánto tiene este plato?" : "");
   if (!message || !body.snapshot || !body.profile)
     return privateJson({ error: "Faltan datos" }, { status: 400, setCookie });
 
@@ -81,10 +101,13 @@ export async function POST(request: Request) {
     fileStore.getMemory(userId),
     fileStore.getConversation(userId),
   ]);
+  // En el historial queda solo el texto; la foto nunca se guarda (D28).
+  const stored = image ? `📷 ${message}` : message;
   const turns = [
     ...conversation.map(({ role, content }) => ({ role, content })),
-    { role: "user" as const, content: message },
+    { role: "user" as const, content: stored },
   ];
+  const budget = await checkBudget(userId);
   const inBudget = budgetLeft();
   try {
     const {
@@ -97,26 +120,33 @@ export async function POST(request: Request) {
         snapshot: { ...body.snapshot, memory },
         profile: body.profile,
         consentExternal: body.consentExternal === true,
+        image,
       },
-      inBudget
-        ? {}
-        : {
-            provider: mockProvider,
-            fallbackReason: "Se acabó el cupo de IA del día.",
-          },
+      !budget.ok
+        ? { provider: mockProvider, fallbackReason: BUDGET_TEXT[budget.scope] }
+        : inBudget
+          ? {}
+          : {
+              provider: mockProvider,
+              fallbackReason: "Se acabó el cupo de IA del día.",
+            },
     );
     spend(stats.calls, stats.promptTokens + stats.completionTokens);
     const at = new Date().toISOString();
     const saved: StoredTurn[] = [
       ...conversation,
-      { role: "user", content: message, at },
+      { role: "user", content: stored, at },
       { role: "assistant", content: reply.text, at, meta: { reply } },
     ];
-    await Promise.all([
+    const [, , line] = await Promise.all([
       fileStore.setConversation(userId, saved),
       newMemory !== memory ? fileStore.setMemory(userId, newMemory) : null,
-      recordMetric(userId, stats),
+      recordMetric(userId, stats, {
+        ...(image ? { image: true } : {}),
+        ...(budget.ok ? {} : { overBudget: budget.scope }),
+      }),
     ]);
+    if (line.costUsd) await addSpend(userId, line.costUsd);
     return privateJson({ reply }, { setCookie });
   } catch {
     return privateJson(
@@ -137,6 +167,7 @@ export async function GET(request: Request) {
       provider: p.id,
       model: p.model ?? null,
       external: p.external,
+      vision: !!p.vision,
       dataMode: env.AI_DATA_MODE ?? "ficticios",
       history: turns.map((t) => ({
         role: t.role,

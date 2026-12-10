@@ -4,25 +4,26 @@
 
 Plataforma de nutrición adaptada al entrenamiento, para Templo M y otros gimnasios.
 
-**Estado: Fase 1 — prototipo navegable con asistente de IA (0.3.0).** Datos ficticios. La IA es una API externa (Groq, plan gratis) llamada solo desde el servidor.
+**Estado: Fase 1 — prototipo navegable con asistente de IA (0.4.0).** Datos ficticios. La IA es una API externa de pago por consumo (Gemini 2.5 Flash-Lite) llamada solo desde el servidor.
 Arquitectura aprobada: propuesta v0.3 + registro de decisiones en [`docs/adr`](docs/adr/README.md). Plan de trabajo en [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Lector de informes (OCR local)
 
 `npm install` copia los archivos del OCR a `public/ocr` (no se versionan). La lectura de informes de bioimpedancia ocurre en el navegador, sin servicios externos. Ver ADR-009.
 
-## Asistente con IA (Groq, plan gratis)
+## Asistente con IA (Gemini, pago por consumo)
 
-La IA se llama **desde el servidor** de eat4fun, nunca desde el teléfono, y ningún modelo corre en tu computador (ADR-011). Sin clave, el asistente funciona igual con el **respaldo del sistema** (sin IA, marcado en cada respuesta).
+La IA se llama **desde el servidor** de eat4fun, nunca desde el teléfono, y ningún modelo corre en tu computador (ADR-011, ADR-012). Sin clave, el asistente funciona igual con el **respaldo del sistema** (sin IA, marcado en cada respuesta).
 
-1. Entra a https://console.groq.com e inicia sesión (Google o correo). No pide tarjeta.
-2. Ve a **API Keys → Create API Key**, ponle un nombre (por ejemplo `eat4fun-dev`) y copia la clave (se muestra una sola vez).
-3. En la carpeta del proyecto: `cp .env.example .env.local` y pega la clave en `GROQ_API_KEY=`.
-4. Recomendado: en **Settings → Data Controls** activa la retención cero (Zero Data Retention).
-5. **No** entres a Billing ni actives el plan Developer: así no hay cobros posibles.
-6. Reinicia la app (`npm run dev`). En Hoy, el asistente dirá "IA · Groq".
+1. Entra a https://aistudio.google.com con tu cuenta de Google → **Get API key → Create API key**.
+2. Activa la facturación del proyecto (**Billing / Set up billing**, cuenta de facturación de Google Cloud). Sin ella, la API usa el nivel gratis, que puede usar los datos para mejorar productos de Google.
+3. Tope mensual: https://aistudio.google.com/spend → **Monthly spend cap → USD 5**. Es experimental y se aplica con ~10 min de atraso: el backend corta antes con `AI_BUDGET_USD_MONTH`.
+4. Alerta: https://console.cloud.google.com/billing → **Budgets & alerts** → USD 5, avisos al 50, 90 y 100 % (solo avisa).
+5. No actives Vertex AI, Grounding ni otras APIs de pago.
+6. En la carpeta del proyecto: `cp .env.example .env.local` (si no lo tienes) y pega la clave en `GEMINI_API_KEY=`.
+7. Reinicia la app (`npm run dev`). En Hoy, el asistente dirá "IA · Gemini". Si responde que no tienes acceso al modelo, prueba `GEMINI_MODEL=gemini-3.1-flash-lite`.
 
-Datos: en desarrollo solo datos ficticios (`AI_DATA_MODE=ficticios`). Límites, cupo diario y precios para estimar costos se configuran en `.env.local` (ver `.env.example`). Consumo en Perfil → Consumo de IA.
+Datos: en desarrollo solo datos ficticios (`AI_DATA_MODE=ficticios`). Topes, límites y precios en `.env.local` (ver `.env.example`). Consumo y costo por usuario en Perfil → Consumo de IA. Groq (`GROQ_API_KEY`, plan gratis) y OpenAI (`OPENAI_API_KEY`, GPT-6 Luna) siguen disponibles como alternativas.
 
 ## Ejecutar localmente
 

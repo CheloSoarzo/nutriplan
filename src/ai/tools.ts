@@ -88,7 +88,12 @@ export const TOOL_SPECS: ToolSpec[] = [
   {
     name: "estimar_comida_texto",
     description: "Estima kcal y macros de una comida descrita en texto.",
-    parameters: { type: "object", properties: { texto: str("lo que comió") } },
+    parameters: {
+      type: "object",
+      properties: {
+        texto: str("lo que comió; con gramos si los sabes: «arroz 150 g, pollo 120 g»"),
+      },
+    },
   },
   {
     name: "proponer_entrenamiento",
@@ -426,18 +431,19 @@ export function runTool(
     case "estimar_comida_texto": {
       const items = localParser.parse(String(args.texto ?? ""));
       const known = items.filter((i) => i.foodId);
+      const unknown = items.filter((i) => !i.foodId).map((i) => i.label);
       const total = roundMacros(
         sumMacros(known.map((i) => macrosFor(food(i.foodId!), i.grams))),
       );
       return {
         data: {
           reconocidos: known.map((i) => `${i.label} ${i.grams} g`),
-          no_reconocidos: items.filter((i) => !i.foodId).map((i) => i.label),
+          no_reconocidos: unknown,
           total: m(total),
         },
         figures: known.length ? figs("estimado", total) : {},
         summary: known.length
-          ? `Calculo ${formatNumber(total.kcal)} kcal: ${known.map((i) => `${i.label.toLowerCase()} ${i.grams} g`).join(", ")}. Puedes registrarlo desde el botón +.`
+          ? `Calculo ${formatNumber(total.kcal)} kcal: ${known.map((i) => `${i.label.toLowerCase()} ${i.grams} g`).join(", ")}.${unknown.length ? ` No tengo datos de ${unknown.join(", ")}, así que no lo sumé.` : ""} Puedes registrarlo desde el botón +.`
           : "No reconocí alimentos en ese texto. Prueba con nombres simples, por ejemplo «arroz con pollo».",
       };
     }

@@ -247,4 +247,17 @@ test("flujo: consumo de IA muestra métricas sin contenido", async ({ page }) =>
   await page.goto("/ajustes/ia");
   await expect(page.getByText("Solicitudes", { exact: true })).toBeVisible();
   await expect(page.getByText("Respuestas de respaldo")).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: "Presupuesto usado" })).toBeVisible();
+  await expect(page.getByText("Meta por usuario al mes")).toBeVisible();
+});
+
+test("flujo: foto en el asistente sin modelo que vea pide la descripción", async ({ page }) => {
+  await page.goto("/hoy");
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  await page.getByTestId("assistant-photo").first().setInputFiles({ name: "plato.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByAltText("Foto enviada").first()).toBeVisible();
+  await expect(page.getByText(/Para leer fotos necesito la IA/).first()).toBeVisible();
 });

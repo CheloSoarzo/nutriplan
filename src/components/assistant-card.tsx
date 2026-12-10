@@ -7,6 +7,7 @@ import { providerLabel, useAssistant } from "./assistant-provider";
 import {
   AssistantActions,
   AssistantNotice,
+  ComposerExtras,
   TypingDots,
 } from "./assistant-bits";
 import { Card, cx } from "./ui";
@@ -58,12 +59,19 @@ export function AssistantCard({
           )}
           {recent.map(({ m, i }) =>
             m.role === "user" ? (
-              <p
-                key={i}
-                className="ml-auto w-fit max-w-[85%] rounded-3xl rounded-br-md bg-ink px-4 py-2 text-[14px] text-bg"
-              >
-                {m.text}
-              </p>
+              <div key={i} className="ml-auto w-fit max-w-[85%]">
+                {m.photo && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={m.photo}
+                    alt="Foto enviada"
+                    className="mb-1 ml-auto max-h-40 rounded-2xl"
+                  />
+                )}
+                <p className="rounded-3xl rounded-br-md bg-ink px-4 py-2 text-[14px] text-bg">
+                  {m.text}
+                </p>
+              </div>
             ) : (
               <div key={i}>
                 <p className="rounded-3xl rounded-tl-md bg-surface-2 px-4 py-2.5 text-[15px] leading-snug">
@@ -82,14 +90,23 @@ export function AssistantCard({
             e.preventDefault();
             submit(q);
           }}
-          className="mt-3 flex items-center gap-2 rounded-full border border-line bg-surface p-1 pl-4"
+          className="mt-3 flex items-center gap-1 rounded-full border border-line bg-surface p-1 pl-4"
         >
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Pregúntame lo que quieras…"
+            placeholder="Pregúntame algo…"
             aria-label="Pregúntale a tu asistente"
             className="h-11 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-ink-3"
+          />
+          <ComposerExtras
+            disabled={busy}
+            onDictate={setQ}
+            onPhoto={(img) => {
+              const text = q;
+              setQ("");
+              void send(text, img);
+            }}
           />
           <button
             type="submit"

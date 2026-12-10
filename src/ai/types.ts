@@ -11,7 +11,9 @@ export type ToolCall = {
 };
 
 export type ChatMessage =
-  | { role: "system" | "user"; content: string }
+  | { role: "system"; content: string }
+  /** images: fotos como data URL (solo en el mensaje actual; nunca se guardan). */
+  | { role: "user"; content: string; images?: string[] }
   | { role: "assistant"; content: string; toolCalls?: ToolCall[] }
   | { role: "tool"; toolCallId: string; name: string; content: string };
 
@@ -56,6 +58,8 @@ export interface ChatProvider {
   readonly external: boolean;
   /** Modelo usado (para métricas). */
   readonly model?: string;
+  /** El modelo puede ver fotos. */
+  readonly vision?: boolean;
   chat(messages: ChatMessage[], tools: ToolSpec[]): Promise<ProviderReply>;
 }
 

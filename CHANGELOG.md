@@ -1,5 +1,16 @@
 # Registro de cambios
 
+## 0.4.0 — 10/12/2026 · IA de pago por consumo: Gemini 2.5 Flash-Lite (ADR-012)
+
+- **Gemini 2.5 Flash-Lite como proveedor principal** (Gemini API, nivel pagado), sin razonamiento y con tope de 700 tokens de salida por llamada. GPT-6 Luna (OpenAI) queda listo como alternativa a evaluar; Groq y Cloudflare siguen como adaptadores. `AI_PROVIDER=auto` elige Gemini si hay clave.
+- **Presupuesto en el backend:** tope del proyecto por mes (USD 5 de pruebas) y tope por persona ($300 CLP). Al llegar al tope no se llama al modelo: responde el motor y lo avisa. Sobrevive reinicios.
+- **Costo por usuario:** cada solicitud guarda su costo estimado con la tabla de precios por modelo (`src/ai/pricing.ts`, con fuente y si está verificada).
+- **Panel de consumo de IA** (Perfil → Consumo de IA): presupuesto del mes, costo total, por solicitud, por usuario anónimo y proyectado al mes en USD y CLP frente a la meta, por modelo, por día, fotos, respaldos y errores.
+- **Fotos de comida en el asistente:** botón de cámara en Hoy y en el chat. La foto se achica en el teléfono, la IA identifica alimentos y gramos y el motor calcula kcal y macros. No se guarda. Sin un modelo que vea fotos, pide la descripción.
+- **Dictado por voz** con el reconocimiento del dispositivo (no se envía audio a la IA).
+- **Menos tokens:** mensajes antiguos del historial recortados a 400 caracteres.
+- Pruebas: 105 unitarias.
+
 ## 0.3.3 — 10/12/2026 · Tercera ronda con Groq real
 
 - **"Cámbiame la cena" ya no cae en error:** con datos adelantados solo se ofrecían `responder` y `recordar`, y si el modelo intentaba volver a llamar a `proponer_cambio_comida` Groq respondía 400. Ahora se ofrecen también las herramientas adelantadas y, si igual pide otra, la ronda se repite con todas.

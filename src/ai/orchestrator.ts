@@ -58,6 +58,8 @@ export type ChatInput = {
   profile: CommunicationProfile;
   /** La persona autorizó enviar su conversación a un proveedor en la nube (Perfil → Privacidad). */
   consentExternal: boolean;
+  /** Foto de comida (data URL) que acompaña al último mensaje. Se usa en esta llamada y no se guarda. */
+  image?: string;
 };
 
 /** Datos de la llamada para métricas: sin contenido de la conversación. */
@@ -79,7 +81,11 @@ export type CallStats = {
 };
 
 const MAX_ROUNDS = 4;
+/** Mensajes previos que se envían (no todo el historial) y largo máximo de cada uno: ahorra tokens. */
 const HISTORY = 6;
+const HISTORY_CHARS = 400;
+export const PHOTO_NEEDS_AI =
+  "Para leer fotos necesito la IA en la nube y ahora no está disponible. Cuéntame qué comiste, por ejemplo «arroz con pollo y ensalada», y lo calculo.";
 type Env = Record<string, string | undefined>;
 
 /** ¿Se puede mandar esta conversación a un proveedor externo? (D17, requisito 10 de Chelo) */
@@ -173,6 +179,18 @@ export async function respond(
     notice = `${opts.fallbackReason ?? "No hay un proveedor de IA configurado."} Respondí con el respaldo del sistema, sin IA.`;
   }
 
+  // Foto sin un modelo que pueda verla: el motor no adivina, pide la descripción.
+  if (input.image && !provider.vision) {
+    const r: AssistantReply = {
+      ...sys(PHOTO_NEEDS_AI),
+      provider: provider.id,
+      mode: "respaldo",
+      suggestions: ["Almorcé arroz con pollo y ensalada"],
+      ...(notice ? { notice } : {}),
+    };
+    return { reply: r, stats: statsOf(r, { model: provider.model }), memory };
+  }
+
   const counters = { calls: 0, promptTokens: 0, completionTokens: 0 };
   try {
     const out = await run(provider, input, memory, counters);
@@ -225,6 +243,11 @@ const FAIL_NOTICE: Record<ProviderErrorKind, string> = {
 
 export { fillFigures } from "./figures";
 
+/** Recorta un mensaje antiguo del historial (los recientes y el actual van completos). */
+export function clip(text: string, max: number) {
+  return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
+}
+
 /** Quita saludos al inicio cuando la conversación ya empezó (requisito 2: sin saludos innecesarios). */
 export function stripGreeting(
   text: string,
@@ -251,9 +274,14 @@ async function run(
   const s = input.snapshot;
   const context = dayContext(s);
   const figures: Record<string, string> = { ...contextFigures(s) };
-  const history = input.messages
-    .slice(-HISTORY)
-    .map<ChatMessage>((m) => ({ role: m.role, content: m.content }));
+  const recent = input.messages.slice(-HISTORY);
+  const history = recent.map<ChatMessage>((m, i) => {
+    const last = i === recent.length - 1;
+    const content = last ? m.content : clip(m.content, HISTORY_CHARS);
+    return last && m.role === "user" && input.image
+      ? { role: "user", content, images: [input.image] }
+      : { role: m.role, content };
+  });
   const started = input.messages
     .slice(0, -1)
     .some((m) => m.role === "assistant");
@@ -332,7 +360,10 @@ async function run(
   // llamada al modelo (solo `responder`), lo que cuida el límite de tokens por minuto del plan gratis.
   const userText =
     [...input.messages].reverse().find((m) => m.role === "user")?.content ?? "";
-  const pre = pickTools(userText, previousSlot(input.messages)).map((t, i) => ({
+  // Con foto el sistema no adivina qué hay en el plato: primero la mira el modelo.
+  const pre = (
+    input.image ? [] : pickTools(userText, previousSlot(input.messages))
+  ).map((t, i) => ({
     ...t,
     id: `pre_${i}`,
   }));

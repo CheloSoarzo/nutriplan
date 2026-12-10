@@ -1,6 +1,17 @@
 "use client";
 
-import { BookmarkCheck, Check, Info, ShieldCheck } from "lucide-react";
+import { useRef, useState } from "react";
+import {
+  BookmarkCheck,
+  Camera,
+  Check,
+  Info,
+  Mic,
+  MicOff,
+  ShieldCheck,
+} from "lucide-react";
+import { resizePhoto } from "@/lib/photo-resize";
+import { useDictation } from "@/lib/use-dictation";
 import { useAssistant, type ChatMsg } from "./assistant-provider";
 import { cx } from "./ui";
 
@@ -90,5 +101,72 @@ export function TypingDots() {
         />
       ))}
     </span>
+  );
+}
+
+/** Botones de foto y dictado del asistente. La foto se achica en el teléfono; el dictado usa la voz del dispositivo. */
+export function ComposerExtras({
+  disabled,
+  onPhoto,
+  onDictate,
+}: {
+  disabled?: boolean;
+  onPhoto: (dataUrl: string) => void;
+  onDictate: (text: string) => void;
+}) {
+  const file = useRef<HTMLInputElement>(null);
+  const [reading, setReading] = useState(false);
+  const { supported, listening, toggle } = useDictation(onDictate);
+  const btn =
+    "grid size-11 shrink-0 place-items-center rounded-full text-ink-2 disabled:opacity-40";
+  return (
+    <>
+      {supported && (
+        <button
+          type="button"
+          onClick={toggle}
+          disabled={disabled}
+          aria-label={listening ? "Detener dictado" : "Dictar por voz"}
+          aria-pressed={listening}
+          className={cx(btn, listening && "bg-accent text-accent-ink")}
+        >
+          {listening ? (
+            <MicOff className="size-5" />
+          ) : (
+            <Mic className="size-5" />
+          )}
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => file.current?.click()}
+        disabled={disabled || reading}
+        aria-label="Enviar foto de comida"
+        className={btn}
+      >
+        <Camera className="size-5" />
+      </button>
+      <input
+        ref={file}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        data-testid="assistant-photo"
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (!f) return;
+          setReading(true);
+          try {
+            onPhoto(await resizePhoto(f));
+          } catch {
+            // Archivo que no es imagen: se ignora.
+          } finally {
+            setReading(false);
+          }
+        }}
+      />
+    </>
   );
 }

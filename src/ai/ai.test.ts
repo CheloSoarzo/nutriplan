@@ -1086,3 +1086,177 @@ describe("tercera prueba con Groq real (10/12)", () => {
     void figs;
   });
 });
+
+describe("IA de pago: Gemini 2.5 Flash-Lite y alternativas (0.4.0)", () => {
+  const capture = () => {
+    const original = globalThis.fetch;
+    const sent: { url: string; body: Record<string, unknown> }[] = [];
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      sent.push({ url, body: JSON.parse(String(init.body)) });
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: "",
+                tool_calls: [
+                  {
+                    id: "c1",
+                    type: "function",
+                    function: {
+                      name: "responder",
+                      arguments: '{"mensaje":"Ok."}',
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+          usage: { prompt_tokens: 1000, completion_tokens: 100 },
+        }),
+      );
+    }) as typeof fetch;
+    return { sent, restore: () => (globalThis.fetch = original) };
+  };
+
+  it("auto elige Gemini si hay clave, antes que Groq", async () => {
+    const p = await getProvider({ GEMINI_API_KEY: "k", GROQ_API_KEY: "g" });
+    expect(p.id).toBe("gemini");
+    expect(p.model).toBe("gemini-2.5-flash-lite");
+    expect(p.vision).toBe(true);
+    expect(p.external).toBe(true);
+  });
+  it("Gemini: sin razonamiento, tope de salida y la clave solo en la cabecera", async () => {
+    const c = capture();
+    try {
+      const p = await getProvider({ AI_PROVIDER: "gemini", GEMINI_API_KEY: "AIza_prueba" });
+      await p.chat(
+        [{ role: "user", content: "hola" }],
+        [{ name: "responder", description: "", parameters: {} }],
+      );
+      expect(c.sent[0].url).toBe(
+        "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+      );
+      expect(c.sent[0].body.model).toBe("gemini-2.5-flash-lite");
+      expect(c.sent[0].body.reasoning_effort).toBe("none");
+      expect(c.sent[0].body.max_tokens).toBe(700);
+      expect(JSON.stringify(c.sent[0].body)).not.toContain("AIza_prueba");
+    } finally {
+      c.restore();
+    }
+  });
+  it("Gemini 3.x no permite apagar el razonamiento: se pide el mínimo", async () => {
+    const c = capture();
+    try {
+      const p = await getProvider({
+        AI_PROVIDER: "gemini",
+        GEMINI_API_KEY: "k",
+        GEMINI_MODEL: "gemini-3.1-flash-lite",
+      });
+      await p.chat([{ role: "user", content: "hola" }], []);
+      expect(c.sent[0].body.reasoning_effort).toBe("low");
+    } finally {
+      c.restore();
+    }
+  });
+  it("GPT-6 Luna: razonamiento apagado y max_completion_tokens", async () => {
+    const c = capture();
+    try {
+      const p = await getProvider({ AI_PROVIDER: "openai", OPENAI_API_KEY: "sk" });
+      expect(p.model).toBe("gpt-6-luna");
+      await p.chat([{ role: "user", content: "hola" }], []);
+      expect(c.sent[0].url).toBe("https://api.openai.com/v1/chat/completions");
+      expect(c.sent[0].body.reasoning_effort).toBe("none");
+      expect(c.sent[0].body.max_completion_tokens).toBe(700);
+    } finally {
+      c.restore();
+    }
+  });
+  it("la foto va como image_url solo en el mensaje actual y el motor calcula las kcal", async () => {
+    const calls: ChatMessage[][] = [];
+    const vision: ChatProvider = {
+      id: "gemini",
+      external: true,
+      vision: true,
+      model: "gemini-2.5-flash-lite",
+      async chat(messages): Promise<ProviderReply> {
+        calls.push(messages);
+        if (calls.length === 1)
+          return {
+            content: "",
+            toolCalls: [
+              {
+                id: "t1",
+                name: "estimar_comida_texto",
+                args: { texto: "arroz 150 g, pollo 120 g, salsa rara 20 g" },
+              },
+            ],
+            usage: { promptTokens: 1500, completionTokens: 60 },
+          };
+        return {
+          content: "",
+          toolCalls: [
+            {
+              id: "t2",
+              name: "responder",
+              args: { mensaje: "Veo arroz y pollo: son {estimado_kcal}, con porciones estimadas." },
+            },
+          ],
+          usage: { promptTokens: 1700, completionTokens: 40 },
+        };
+      },
+    };
+    const img = "data:image/jpeg;base64,AAAA";
+    const { reply, stats } = await respondFull(
+      {
+        messages: [
+          { role: "user", content: "antes" },
+          { role: "assistant", content: "x".repeat(900) },
+          { role: "user", content: "¿Cuánto tiene este plato?" },
+        ],
+        snapshot: snap,
+        profile: DEFAULT_PROFILE,
+        consentExternal: true,
+        image: img,
+      },
+      { provider: vision, env: {} },
+    );
+    const users = calls[0].filter((m) => m.role === "user");
+    expect(users.at(-1)).toMatchObject({ images: [img] });
+    expect(users.slice(0, -1).some((m) => "images" in m)).toBe(false);
+    // El historial antiguo va recortado.
+    const old = calls[0].find((m) => m.role === "assistant" && m.content.startsWith("xxx"));
+    expect(old!.content.length).toBeLessThanOrEqual(400);
+    expect(reply.mode).toBe("ia");
+    expect(reply.tools).toContain("estimar_comida_texto");
+    expect(reply.text).toMatch(/\d+ kcal/);
+    expect(stats.promptTokens).toBe(3200);
+  });
+  it("con gramos explícitos el motor usa esos gramos y avisa lo que no conoce", () => {
+    const r = runTool("estimar_comida_texto", { texto: "arroz 150 g, pollo 120 g, salsa rara 20 g" }, snap);
+    expect(r.summary).toMatch(/arroz blanco cocido 150 g/i);
+    expect(r.summary).toMatch(/pollo.* 120 g/i);
+    expect(r.summary).toMatch(/No tengo datos de salsa rara/);
+  });
+  it("foto sin un modelo que vea: no adivina, pide la descripción", async () => {
+    const { reply, stats } = await respondFull(
+      { ...ask("¿Cuánto tiene este plato?"), image: "data:image/jpeg;base64,AAAA" },
+      MOCK,
+    );
+    expect(reply.mode).toBe("respaldo");
+    expect(reply.text).toMatch(/Para leer fotos necesito la IA/);
+    expect(stats.calls).toBe(0);
+  });
+});
+
+describe("precios y costo por usuario", () => {
+  it("calcula el costo con la tabla y permite reemplazar el precio por .env.local", async () => {
+    const { costUsd } = await import("./pricing");
+    expect(costUsd("gemini-2.5-flash-lite", 1_000_000, 1_000_000, {})).toBeCloseTo(0.5);
+    expect(costUsd("gpt-6-luna", 2000, 200, {})).toBeCloseTo(0.0003);
+    expect(costUsd("modelo-desconocido", 1000, 1000, {})).toBe(0);
+    expect(
+      costUsd("gemini-2.5-flash-lite", 1_000_000, 0, { AI_PRICE_INPUT_PER_M: "1" }),
+    ).toBe(1);
+  });
+});

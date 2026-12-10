@@ -158,3 +158,54 @@ describe("cupo diario", () => {
     expect(budgetLeft(Date.now(), env)).toBe(false);
   });
 });
+
+describe("presupuesto de IA en USD (pago por consumo)", () => {
+  it("corta al llegar al tope por persona y al tope del proyecto", async () => {
+    const { addSpend, checkBudget, resetBudget, budgetStatus } = await import("./budget");
+    resetBudget();
+    const env = { AI_BUDGET_USD_MONTH: "0.05", AI_USER_BUDGET_USD_MONTH: "0.01", AI_BUDGET_MARGIN_USD: "0.001" };
+    const a = "a".repeat(32);
+    const b = "b".repeat(32);
+    const now = Date.now();
+    expect(await checkBudget(a, now, env)).toEqual({ ok: true });
+    await addSpend(a, 0.0101, now, env);
+    expect(await checkBudget(a, now, env)).toEqual({ ok: false, scope: "usuario" });
+    expect(await checkBudget(b, now, env)).toEqual({ ok: true });
+    await addSpend(b, 0.045, now, env);
+    expect(await checkBudget(b, now, env)).toEqual({ ok: false, scope: "proyecto" });
+    expect((await budgetStatus(now, env)).usado_pct).toBeGreaterThanOrEqual(100);
+    resetBudget();
+  });
+
+  it("la métrica guarda el costo estimado y el panel lo resume en USD y CLP", async () => {
+    const { recordMetric, summarize, readMetrics } = await import("./metrics");
+    const line = await recordMetric("c".repeat(32), {
+      provider: "gemini",
+      model: "gemini-2.5-flash-lite",
+      mode: "ia",
+      calls: 1,
+      promptTokens: 2500,
+      completionTokens: 200,
+      latencyMs: 900,
+      tools: ["responder"],
+      structured: true,
+    }, { image: true });
+    expect(line.costUsd).toBeCloseTo(0.00033, 6);
+    const s = summarize(await readMetrics(), { AI_USD_CLP: "1000" });
+    expect(s.fotos).toBeGreaterThan(0);
+    expect(s.por_modelo.some((x) => x.modelo === "gemini-2.5-flash-lite")).toBe(true);
+    expect(s.costo_estimado_clp).toBeGreaterThan(0);
+    expect(JSON.stringify(s)).not.toMatch(/c{32}/);
+  });
+
+  it("rechaza fotos que no son imagen", async () => {
+    const chat = await import("@/app/api/chat/route");
+    const r = await chat.POST(
+      req("/api/chat", {
+        method: "POST",
+        body: JSON.stringify({ ...JSON.parse(body("hola")), image: "data:text/html;base64,PGh0bWw+" }),
+      }),
+    );
+    expect(r.status).toBe(413);
+  });
+});
