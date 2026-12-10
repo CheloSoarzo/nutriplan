@@ -3,14 +3,11 @@
 // las mismas interfaces y se elegirán por configuración, sin tocar las pantallas.
 
 import { CATALOG } from "@/mocks/catalog";
-import { formatNumber } from "@/core/nutrition";
-import { dayConsumed } from "@/lib/meals";
-import { TODAY, getDay } from "@/mocks/plan";
+import { DAY_TYPE_LABEL, formatNumber, type DayType, type Macros } from "@/core/nutrition";
+import { TARGETS } from "@/mocks/plan";
 
-function remainingToday(): string {
-  const day = getDay(TODAY);
-  return formatNumber(day.target.kcal - dayConsumed(day).kcal);
-}
+/** Contexto mínimo del día que el servidor entrega al asistente (nunca la anamnesis completa). */
+export type ChatContext = { type: DayType; target: Macros; remainingKcal: number };
 
 export type VisionCandidate = {
   label: string;
@@ -37,7 +34,7 @@ export interface MealTextParser {
 export type ChatReply = { text: string; suggestions?: string[]; action?: { kind: "swap" | "log"; label: string; level: "A" | "B" | "C" | "D" } };
 
 export interface ChatAdapter {
-  reply(message: string): Promise<ChatReply>;
+  reply(message: string, ctx: ChatContext): Promise<ChatReply>;
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -118,18 +115,21 @@ export const localParser: MealTextParser = {
 
 // ---------- Asistente simulado ----------
 export const mockChat: ChatAdapter = {
-  async reply(message) {
+  async reply(message, ctx) {
+    const remainingToday = () => formatNumber(ctx.remainingKcal);
     await wait(700);
     const m = message.toLowerCase();
     if (/(por qu[eé]|porque).*(carbo|arroz)/.test(m) || /carbohidrat/.test(m)) {
-      return {
-        text: "Hoy es día de fuerza: tu objetivo sube a 265 g de carbohidratos (vs 212 g en descanso) para que rindas a las 19:00 y te recuperes. El extra va en el pre-entreno y la cena.",
-        suggestions: ["¿Y si no entreno?", "Cámbiame la cena"],
-      };
+      const rest = TARGETS.descanso.carbs;
+      const text =
+        ctx.type === "descanso"
+          ? `Hoy es día de descanso: tu objetivo es ${ctx.target.carbs} g de carbohidratos. Si agregas un entrenamiento, el día cambia y te sube el objetivo.`
+          : `Hoy es día de ${DAY_TYPE_LABEL[ctx.type].toLowerCase()}: tu objetivo sube a ${ctx.target.carbs} g de carbohidratos (vs ${rest} g en descanso) para que rindas y te recuperes. El extra va alrededor del entrenamiento.`;
+      return { text, suggestions: ["Cámbiame la cena", "Voy a un restaurante"] };
     }
     if (/cambi|reemplaz|no tengo|no me gusta/.test(m)) {
       return {
-        text: "Te propongo cambiar el salmón por posta negra a la plancha (130 g). Calza con tu objetivo: la diferencia es de menos de 30 kcal y mantiene la proteína.",
+        text: "Te propongo una alternativa para la cena: posta negra a la plancha con papas y ensalada. El motor ajusta las porciones para que mantenga tu proteína y quede dentro de tu objetivo de hoy.",
         action: { kind: "swap", label: "Aplicar cambio en la cena", level: "B" },
         suggestions: ["Otra opción", "Déjalo así"],
       };

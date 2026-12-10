@@ -11,7 +11,7 @@ import { DEMO_USER } from "@/mocks/demo";
 
 // Pantalla 14 — Configuración del usuario
 export default function Ajustes() {
-  const { theme, setTheme, setProfile } = usePrototype();
+  const { theme, setTheme, setProfile, resetTrainings } = usePrototype();
   const [keepPhotos, setKeepPhotos] = useState(false);
   const [push, setPush] = useState(true);
 
@@ -101,6 +101,7 @@ export default function Ajustes() {
         onClick={() => {
           setProfile(DEFAULT_PROFILE);
           setTheme("system");
+          resetTrainings();
         }}
         className="mt-6 w-full py-3 text-[13px] font-medium text-ink-3"
       >

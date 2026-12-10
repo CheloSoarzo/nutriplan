@@ -15,6 +15,7 @@ Una decisión no se edita: si cambia, se agrega una entrada nueva que la reempla
 | [002](#adr-002-reglas-de-trabajo) | Reglas de trabajo y autorizaciones | Aceptada |
 | [003](#adr-003-fase-1-prototipo-en-la-misma-base-del-producto) | Fase 1: prototipo en la misma base del producto | Aceptada |
 | [004](#adr-004-repositorio-público-en-github) | Repositorio público en GitHub (modifica D12) | Aceptada |
+| [005](#adr-005-descanso-por-defecto-y-tipo-de-día-según-entrenamientos) | Descanso por defecto; el tipo de día lo definen tus entrenamientos | Aceptada |
 | [D01–D12](#d01d12-decisiones-de-la-v01) | Decisiones de la v0.1 | Aceptadas |
 | [D13–D24](#d13d24-decisiones-de-la-v02) | Decisiones de la v0.2 | Aceptadas con modificaciones |
 | [D25–D34](#d25d34-decisiones-de-la-v03) | Decisiones de la v0.3 | Aceptadas con modificaciones |
@@ -118,3 +119,10 @@ Una decisión no se edita: si cambia, se agrega una entrada nueva que la reempla
 - **Fecha:** 10/12/2026 · **Estado:** Aceptada · **Modifica:** D12 (repositorio privado)
 - **Decisión:** el código se publica en `github.com/CheloSoarzo/nutriplan` como repositorio **público**, por decisión explícita de Chelo.
 - **Consecuencias:** nunca se suben secretos, archivos `.env`, datos reales de alumnos, informes Kinegun reales ni fotos; los datos de `src/mocks` son ficticios. Las credenciales futuras van solo en variables de entorno locales (`.env` está en `.gitignore`). Si el producto lo requiere, el repositorio puede volver a privado.
+
+## ADR-005 Descanso por defecto y tipo de día según entrenamientos
+
+- **Fecha:** 10/12/2026 · **Estado:** Aceptada · **Origen:** revisión de la Fase 1 por Chelo
+- **Decisión:** todos los días parten como **descanso**. No hay patrón semanal fijo ni días de entrenamiento supuestos. Cuando la persona agrega un entrenamiento (planificado o realizado) a un día, el tipo de día se recalcula (`src/core/day-type.ts`) y la minuta de ese día se ajusta sola. Quitarlo devuelve el día a descanso.
+- **Regla (borrador hasta validación nutricional, D9):** fuerza → fuerza; resistencia < 90 min → aeróbico; resistencia ≥ 90 min → prolongado; esfuerzo percibido ≥ 8 → intenso; dos sesiones → doble sesión; caminata y movilidad no cambian el día.
+- **Consecuencias:** el cambio de minuta por agregar un entrenamiento no pide una confirmación aparte, porque agregar el entrenamiento ya es la acción de la persona; se muestra qué cambió y se puede deshacer. Las kcal del reloj siguen sin sumarse.

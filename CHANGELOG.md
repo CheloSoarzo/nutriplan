@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 0.1.1 — 10/12/2026 · Ajuste tras revisión
+
+- Todos los días parten como descanso; agregar un entrenamiento en Hoy, Plan o Calendario cambia el tipo de día y recalcula la minuta al instante, con opción de deshacer (ADR-005).
+- Entrenamientos guardados en el navegador del prototipo; "Restablecer el prototipo" los limpia.
+- La anamnesis ya no pide días fijos de entrenamiento.
+- El asistente responde con el tipo de día real.
+- Pruebas: 21 unitarias y 35 de navegador.
+
 ## 0.1.0 — 10/12/2026 · Fase 1: prototipo navegable
 
 - 15 pantallas mobile-first con modo claro, oscuro y automático.

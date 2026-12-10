@@ -1,15 +1,32 @@
+"use client";
+
 import Link from "next/link";
-import { ChefHat, PartyPopper, RefreshCw, ShoppingCart } from "lucide-react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { usePrototype } from "@/components/prototype-provider";
+import { AddTraining } from "@/components/add-training";
+import { ChefHat, Dumbbell, Moon, PartyPopper, Plus, RefreshCw, ShoppingCart } from "lucide-react";
 import { Card, Chip, DemoBadge, MacroInline, PageHeader, Segmented, cx } from "@/components/ui";
 import { DAY_TYPE_LABEL, formatNumber } from "@/core/nutrition";
 import { dayPlanned, mealMacros } from "@/lib/meals";
-import { TODAY, WEEK, getDay } from "@/mocks/plan";
+import { TODAY, WEEK_DATES, buildDay } from "@/mocks/plan";
 import { foodName } from "@/lib/format";
 
 // Pantalla 5 — Minuta semanal
-export default async function Plan({ searchParams }: { searchParams: Promise<{ dia?: string }> }) {
-  const { dia } = await searchParams;
-  const day = getDay(dia ?? TODAY);
+export default function Plan() {
+  return (
+    <Suspense>
+      <Minuta />
+    </Suspense>
+  );
+}
+
+function Minuta() {
+  const dia = useSearchParams().get("dia");
+  const { trainings } = usePrototype();
+  const [adding, setAdding] = useState(false);
+  const week = WEEK_DATES.map((d) => buildDay(d, trainings));
+  const day = week.find((d) => d.date === dia) ?? week.find((d) => d.date === TODAY)!;
   const planned = dayPlanned(day);
 
   return (
@@ -33,7 +50,7 @@ export default async function Plan({ searchParams }: { searchParams: Promise<{ d
       </div>
 
       <div className="no-scrollbar -mx-5 mt-4 flex gap-2 overflow-x-auto px-5">
-        {WEEK.map((d) => {
+        {week.map((d) => {
           const active = d.date === day.date;
           return (
             <Link
@@ -46,7 +63,7 @@ export default async function Plan({ searchParams }: { searchParams: Promise<{ d
             >
               <span className={cx("text-[11px] font-medium", active ? "opacity-70" : "text-ink-3")}>{d.short}</span>
               <span className="tabular text-[18px] font-semibold">{Number(d.date.slice(8))}</span>
-              <span className={cx("mt-1 size-1.5 rounded-full", d.type === "descanso" ? "bg-ink-3" : "bg-accent")} />
+              {d.type === "descanso" ? <Moon className="mt-1 size-3 opacity-50" /> : <Dumbbell className="mt-1 size-3 text-accent-strong" />}
               {d.date === TODAY && <span className={cx("mt-0.5 text-[9px] font-semibold", active ? "" : "text-accent-strong")}>HOY</span>}
             </Link>
           );
@@ -58,7 +75,12 @@ export default async function Plan({ searchParams }: { searchParams: Promise<{ d
           <div>
             <p className="text-[13px] text-ink-3">{day.weekday}</p>
             <p className="text-[18px] font-semibold">Día de {DAY_TYPE_LABEL[day.type].toLowerCase()}</p>
-            {day.training && <p className="text-[13px] text-ink-2">{day.training.title} · {day.training.time}</p>}
+            {day.trainings.map((t) => (
+              <p key={t.id} className="text-[13px] text-ink-2">
+                {t.sport} · {t.time} · {t.durationMin} min
+              </p>
+            ))}
+            {day.trainings.length === 0 && <p className="text-[13px] text-ink-3">Sin entrenamiento</p>}
           </div>
           <div className="text-right">
             <p className="tabular text-[24px] font-semibold">{formatNumber(day.target.kcal)}</p>
@@ -69,6 +91,19 @@ export default async function Plan({ searchParams }: { searchParams: Promise<{ d
           Minuta: {formatNumber(planned.kcal)} kcal · P {planned.protein} · C {planned.carbs} · G {planned.fat} g
         </p>
       </Card>
+
+      {adding ? (
+        <div className="mt-3">
+          <AddTraining key={day.date} date={day.date} onClose={() => setAdding(false)} />
+        </div>
+      ) : (
+        <button
+          onClick={() => setAdding(true)}
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line py-3 text-[14px] font-semibold text-ink-2"
+        >
+          <Plus className="size-4" /> Agregar entrenamiento a este día
+        </button>
+      )}
 
       <div className="mt-3 space-y-2">
         {day.meals.map((m) => {

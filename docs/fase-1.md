@@ -1,6 +1,6 @@
 # Fase 1 — Diseño y prototipo visual navegable
 
-Fecha de entrega: 10/12/2026 · Estado: **lista para revisión de Chelo**
+Fecha de entrega: 10/12/2026 · Estado: **en revisión de Chelo** · Ajuste 0.1.1: descanso por defecto (ADR-005)
 
 ## 1. Cómo ejecutarlo
 

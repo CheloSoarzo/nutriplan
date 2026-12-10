@@ -59,7 +59,7 @@ test("flujo: el asistente responde con datos del plan", async ({ page }) => {
   await page.goto("/asistente");
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "¿Por qué tantos carbohidratos hoy?" }).click();
-  await expect(page.getByText(/265 g de carbohidratos/)).toBeVisible();
+  await expect(page.getByText(/día de descanso: tu objetivo es 212 g/)).toBeVisible();
 });
 
 test("flujo: cambiar el trato actualiza la vista previa", async ({ page }) => {
@@ -67,4 +67,18 @@ test("flujo: cambiar el trato actualiza la vista previa", async ({ page }) => {
   await page.getByRole("button", { name: /Neutro/ }).click();
   await page.getByRole("button", { name: /Profesional/ }).first().click();
   await expect(page.getByText("Te damos la bienvenida de vuelta. Retomamos el plan desde hoy.")).toBeVisible();
+});
+
+test("flujo: el día parte en descanso y cambia al agregar un entrenamiento", async ({ page }) => {
+  await page.goto("/hoy");
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByText("Hoy es día de descanso")).toBeVisible();
+  await expect(page.getByText("de 1.930 kcal")).toBeVisible();
+  await page.getByRole("button", { name: "Agregar entrenamiento" }).click();
+  await page.getByRole("button", { name: "Agregar al día" }).click();
+  await expect(page.getByText(/Tu objetivo pasa a 2.160 kcal/)).toBeVisible();
+  await page.getByRole("button", { name: "Listo" }).click();
+  await expect(page.getByText("de 2.160 kcal")).toBeVisible();
+  await page.getByRole("button", { name: "Quitar Pesas" }).click();
+  await expect(page.getByText("de 1.930 kcal")).toBeVisible();
 });

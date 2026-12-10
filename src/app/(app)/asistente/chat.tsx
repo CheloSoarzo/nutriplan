@@ -3,19 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowUp, Camera, Check, Mic, Sparkles } from "lucide-react";
-import { usePrototype } from "@/components/prototype-provider";
+import { usePrototype, useDay } from "@/components/prototype-provider";
+import { dayConsumed } from "@/lib/meals";
 import { DemoBadge, PageHeader, cx } from "@/components/ui";
 import { mockChat, type ChatReply } from "@/adapters/ai";
 import { render } from "@/core/personality";
 import { DAY_TYPE_LABEL, formatNumber } from "@/core/nutrition";
-import { TODAY, getDay } from "@/mocks/plan";
+import { TODAY } from "@/mocks/plan";
 
 type Msg = { role: "user" | "assistant"; text: string; reply?: ChatReply; applied?: boolean };
 
 export function AssistantChat() {
   const { profile } = usePrototype();
   const params = useSearchParams();
-  const day = getDay(TODAY);
+  const day = useDay(TODAY);
   const [msgs, setMsgs] = useState<Msg[]>([
     {
       role: "assistant",
@@ -33,7 +34,7 @@ export function AssistantChat() {
     setInput("");
     setMsgs((m) => [...m, { role: "user", text }]);
     setBusy(true);
-    const reply = await mockChat.reply(text);
+    const reply = await mockChat.reply(text, { type: day.type, target: day.target, remainingKcal: day.target.kcal - dayConsumed(day).kcal });
     setMsgs((m) => [...m, { role: "assistant", text: reply.text, reply }]);
     setBusy(false);
   }

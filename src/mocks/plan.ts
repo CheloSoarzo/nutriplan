@@ -1,4 +1,5 @@
 import type { DayType, Macros } from "@/core/nutrition";
+import { dayTypeFor, type Training } from "@/core/day-type";
 
 // DATOS FICTICIOS de demostración. Semana del lunes 7 al domingo 13 de diciembre de 2026.
 
@@ -24,16 +25,21 @@ export type PlanDay = {
   short: string;
   type: DayType;
   target: Macros;
-  training?: { title: string; time: string; sport: string; duration: number; planned: boolean };
+  trainings: Training[];
   meals: PlannedMeal[];
 };
 
 // Objetivos por tipo de día. La suma 4P+4C+9G cuadra con la energía dentro de ±2 % (ver core/nutrition.test.ts).
-export const TARGETS: Record<"descanso" | "fuerza" | "aerobico" | "prolongado", Macros> = {
+// Valores de demostración (borrador hasta validación nutricional, D9). Doble sesión usa el objetivo de día intenso.
+export const TARGETS: Record<DayType, Macros> = {
   descanso: { kcal: 1930, protein: 150, carbs: 212, fat: 54 },
+  recuperacion: { kcal: 1930, protein: 150, carbs: 212, fat: 54 },
   fuerza: { kcal: 2160, protein: 150, carbs: 265, fat: 56 },
   aerobico: { kcal: 2430, protein: 150, carbs: 335, fat: 55 },
+  intenso: { kcal: 2620, protein: 150, carbs: 375, fat: 58 },
+  doble: { kcal: 2620, protein: 150, carbs: 375, fat: 58 },
   prolongado: { kcal: 2900, protein: 150, carbs: 440, fat: 60 },
+  competencia: { kcal: 2900, protein: 150, carbs: 440, fat: 60 },
 };
 
 const breakfastOats = (oats = 70): PlannedMeal => ({
@@ -173,98 +179,79 @@ const dinnerQuinoa = (): PlannedMeal => ({
   ],
 });
 
-function withIds(date: string, meals: PlannedMeal[]): PlannedMeal[] {
-  return meals.map((m, i) => ({ ...m, id: `${date}-${i}` }));
+const postSnack = (): PlannedMeal => ({
+  id: "",
+  slot: "Colación",
+  time: "Post",
+  title: "Recuperación: yogur griego con plátano",
+  items: [
+    { foodId: "yogur", grams: 170 },
+    { foodId: "platano", grams: 120 },
+  ],
+});
+
+const duringRide = (): PlannedMeal => ({
+  id: "",
+  slot: "Durante",
+  time: "En ruta",
+  title: "Hidratación y carbohidratos en ruta",
+  note: "500 ml de bebida isotónica por hora y un gel a los 60 min",
+  items: [
+    { foodId: "bebida_isotonica", grams: 1000 },
+    { foodId: "gel", grams: 40 },
+  ],
+});
+
+// Minutas de demostración por tipo de día. En la Fase 6 las arma el generador heurístico.
+function menuFor(type: DayType, variant: number): PlannedMeal[] {
+  switch (type) {
+    case "fuerza":
+      return [breakfastOats(60), snackYogurt(), lunchChicken(170), preWorkout(), dinnerSalmon(200)];
+    case "aerobico":
+      return variant % 2
+        ? [breakfastOats(90), snackYogurt(), lunchPorotos(), onceSimple(), dinnerPasta(300)]
+        : [breakfastOats(90), snackYogurt(), lunchChicken(200), onceSimple(), dinnerPasta(280)];
+    case "intenso":
+    case "doble":
+      return [breakfastOats(90), snackYogurt(), lunchPorotos(), onceSimple(), postSnack(), dinnerPasta(300)];
+    case "prolongado":
+    case "competencia":
+      return [breakfastOats(120), duringRide(), lunchChicken(280), onceSimple(), dinnerPasta(320)];
+    default:
+      return variant % 2
+        ? [breakfastEggs(), snackYogurt(), lunchLentejas(), dinnerQuinoa()]
+        : [breakfastEggs(), snackYogurt(), lunchPorotos(), dinnerQuinoa()];
+  }
 }
 
 export const TODAY = "2026-12-10";
 
-export const WEEK: PlanDay[] = [
-  {
-    date: "2026-12-07",
-    weekday: "Lunes",
-    short: "Lun",
-    type: "fuerza",
-    target: TARGETS.fuerza,
-    training: { title: "Pesas · tren inferior", time: "19:00", sport: "Pesas", duration: 60, planned: false },
-    meals: withIds("2026-12-07", [breakfastOats(60), snackYogurt(), lunchChicken(170), preWorkout(), dinnerSalmon(200)]),
-  },
-  {
-    date: "2026-12-08",
-    weekday: "Martes",
-    short: "Mar",
-    type: "aerobico",
-    target: TARGETS.aerobico,
-    training: { title: "Natación · 2.000 m", time: "07:00", sport: "Natación", duration: 45, planned: false },
-    meals: withIds("2026-12-08", [breakfastOats(90), snackYogurt(), lunchPorotos(), onceSimple(), dinnerPasta(300)]),
-  },
-  {
-    date: "2026-12-09",
-    weekday: "Miércoles",
-    short: "Mié",
-    type: "descanso",
-    target: TARGETS.descanso,
-    meals: withIds("2026-12-09", [breakfastEggs(), snackYogurt(), lunchLentejas(), dinnerQuinoa()]),
-  },
-  {
-    date: "2026-12-10",
-    weekday: "Jueves",
-    short: "Jue",
-    type: "fuerza",
-    target: TARGETS.fuerza,
-    training: { title: "Pesas · tren superior", time: "19:00", sport: "Pesas", duration: 60, planned: true },
-    meals: withIds("2026-12-10", [
-      { ...breakfastOats(60), status: "registrada", source: "texto" },
-      { ...snackYogurt(), status: "registrada", source: "código" },
-      { ...lunchChicken(170), status: "pendiente" },
-      { ...preWorkout(), status: "proxima" },
-      { ...dinnerSalmon(200), status: "proxima" },
-    ]),
-  },
-  {
-    date: "2026-12-11",
-    weekday: "Viernes",
-    short: "Vie",
-    type: "aerobico",
-    target: TARGETS.aerobico,
-    training: { title: "Trote · 10 km", time: "07:00", sport: "Running", duration: 55, planned: true },
-    meals: withIds("2026-12-11", [breakfastOats(90), snackYogurt(), lunchChicken(200), onceSimple(), dinnerPasta(280)]),
-  },
-  {
-    date: "2026-12-12",
-    weekday: "Sábado",
-    short: "Sáb",
-    type: "prolongado",
-    target: TARGETS.prolongado,
-    training: { title: "Ciclismo · 60 km", time: "08:00", sport: "Ciclismo", duration: 130, planned: true },
-    meals: withIds("2026-12-12", [
-      breakfastOats(120),
-      {
-        id: "",
-        slot: "Durante",
-        time: "09:00",
-        title: "Hidratación y carbohidratos en ruta",
-        note: "500 ml de bebida isotónica por hora y un gel a los 60 min",
-        items: [
-          { foodId: "bebida_isotonica", grams: 1000 },
-          { foodId: "gel", grams: 40 },
-        ],
-      },
-      lunchChicken(280),
-      onceSimple(),
-      { ...dinnerPasta(320), free: true, title: "Comida libre · pizza con amigos" },
-    ]),
-  },
-  {
-    date: "2026-12-13",
-    weekday: "Domingo",
-    short: "Dom",
-    type: "descanso",
-    target: TARGETS.descanso,
-    meals: withIds("2026-12-13", [breakfastEggs(), snackYogurt(), lunchPorotos(), dinnerQuinoa()]),
-  },
-];
+const WEEKDAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
-export function getDay(date: string): PlanDay {
-  return WEEK.find((d) => d.date === date) ?? WEEK[3];
+/** Semana visible en la minuta: lunes 7 a domingo 13 de diciembre de 2026. */
+export const WEEK_DATES = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"];
+
+export function buildDay(date: string, all: Training[]): PlanDay {
+  const trainings = all.filter((t) => t.date === date).sort((a, b) => a.time.localeCompare(b.time));
+  const type = dayTypeFor(trainings);
+  const d = new Date(`${date}T12:00:00Z`);
+  const weekday = WEEKDAYS[d.getUTCDay()];
+  const meals = menuFor(type, d.getUTCDate()).map((m, i) => {
+    const meal: PlannedMeal = { ...m, id: `${date}-${type}-${i}` };
+    // Comida libre fija del sábado en la noche (atributo de la comida planificada, D5).
+    if (d.getUTCDay() === 6 && m.slot === "Cena") Object.assign(meal, { free: true, title: "Comida libre · pizza con amigos" });
+    if (date === TODAY) {
+      if (i < 2) Object.assign(meal, { status: "registrada", source: i === 0 ? "texto" : "código" });
+      else if (m.slot === "Almuerzo") meal.status = "pendiente";
+      else meal.status = "proxima";
+    }
+    return meal;
+  });
+  return { date, weekday, short: weekday.slice(0, 3), type, target: TARGETS[type], trainings, meals };
 }
+
+/** Entrenamientos con los que parte el prototipo: solo los ya realizados esta semana. Todo lo demás es descanso. */
+export const SEED_TRAININGS: Training[] = [
+  { id: "t1", date: "2026-12-07", sport: "Pesas", time: "19:00", durationMin: 62, rpe: 8, done: true, source: "Manual" },
+  { id: "t2", date: "2026-12-08", sport: "Natación", time: "07:00", durationMin: 45, distanceKm: 2, rpe: 6, done: true, source: "Polar (simulado)" },
+];

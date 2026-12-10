@@ -1,16 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { Check, FileUp, Layers, Link2, Watch } from "lucide-react";
-import { usePrototype } from "@/components/prototype-provider";
+import Link from "next/link";
+import { ArrowRight, FileUp, Layers, Link2, Undo2, Watch } from "lucide-react";
+import { usePrototype, useDay } from "@/components/prototype-provider";
+import { SPORTS as SPORT_LIST, dayTypeFor, familyOf } from "@/core/day-type";
+import { DAY_TYPE_LABEL, formatNumber, type DayType } from "@/core/nutrition";
+import { TARGETS, TODAY } from "@/mocks/plan";
 import { Button, Card, Chip, DemoBadge, PageHeader, SectionTitle, cx } from "@/components/ui";
 import { render } from "@/core/personality";
 import { ACTIVITIES } from "@/mocks/demo";
 import { shortDate } from "@/lib/format";
 
 // Pantalla 12 — Registro de entrenamiento
-const SPORTS = ["Pesas", "Funcional", "Running", "Ciclismo", "Natación", "Trail", "Fútbol", "Tenis / pádel", "Yoga / movilidad", "Remo", "Artes marciales", "Caminata"];
-const ENDURANCE = ["Running", "Ciclismo", "Natación", "Trail", "Remo", "Caminata"];
+const SPORTS = SPORT_LIST.map((s) => s.name);
 
 const CONNECTIONS = [
   { name: "Polar", state: "Conectado (simulado)", tone: "ok" },
@@ -21,39 +24,58 @@ const CONNECTIONS = [
 ] as const;
 
 export default function Entrenamiento() {
-  const { profile } = usePrototype();
+  const { profile, addTraining, removeTraining, trainings } = usePrototype();
+  const today = useDay(TODAY);
   const [sport, setSport] = useState("Pesas");
   const [duration, setDuration] = useState(60);
   const [distance, setDistance] = useState(10);
   const [rpe, setRpe] = useState(7);
-  const [saved, setSaved] = useState(false);
-  const [applied, setApplied] = useState(false);
-  const isEndurance = ENDURANCE.includes(sport);
+  const [saved, setSaved] = useState<{ id: string; before: DayType } | null>(null);
+  const isEndurance = familyOf(sport) === "resistencia" || sport === "Caminata";
+  const after = dayTypeFor(trainings.filter((t) => t.date === TODAY));
+
+  const save = () => {
+    const id = addTraining({ date: TODAY, sport, time: "Hoy", durationMin: duration, distanceKm: isEndurance ? distance : undefined, rpe, done: true, source: "Manual" });
+    setSaved({ id, before: today.type });
+  };
 
   if (saved) {
+    const dKcal = TARGETS[after].kcal - TARGETS[saved.before].kcal;
+    const dCarbs = TARGETS[after].carbs - TARGETS[saved.before].carbs;
     return (
       <main>
         <PageHeader title="Entrenamiento listo" back="/hoy" right={<DemoBadge />} />
         <Card className="rise">
-          <p className="text-[18px] font-semibold leading-snug">{render("entreno_completado", profile, { carbs: 60 })}</p>
+          <p className="text-[18px] font-semibold leading-snug">{render("entreno_completado", profile, { carbs: Math.max(dCarbs, 0) })}</p>
           <p className="mt-2 text-[13px] text-ink-3">
             {sport} · {duration} min{isEndurance ? ` · ${distance} km` : ""} · esfuerzo {rpe}/10
           </p>
         </Card>
-        <SectionTitle>Propuesta para tu cena</SectionTitle>
+        <SectionTitle>Tu día cambió</SectionTitle>
         <Card>
-          <p className="text-[15px]">
-            Sumar <b>60 g de carbohidratos</b> a la cena (por ejemplo, +200 g de papas) y <b>500 ml</b> de agua.
+          <div className="flex items-center gap-2 text-[14px]">
+            <Chip>{DAY_TYPE_LABEL[saved.before]}</Chip>
+            <ArrowRight className="size-4 text-ink-3" />
+            <Chip tone="accent">{DAY_TYPE_LABEL[after]}</Chip>
+          </div>
+          <p className="tabular mt-3 text-[15px]">
+            {dKcal === 0
+              ? "El tipo de día no cambió, así que tu objetivo sigue igual."
+              : `Objetivo de hoy: ${formatNumber(TARGETS[after].kcal)} kcal (${dKcal > 0 ? "+" : ""}${formatNumber(dKcal)}) y ${TARGETS[after].carbs} g de carbohidratos (${dCarbs > 0 ? "+" : ""}${dCarbs} g). La minuta de hoy ya se ajustó.`}
           </p>
-          <p className="mt-2 text-[12px] text-ink-3">
-            No cambiamos tu plan sin tu confirmación. Las kcal del reloj no se suman: el ajuste lo calcula el motor según el tipo de día.
-          </p>
+          <p className="mt-2 text-[12px] text-ink-3">Las kcal del reloj no se suman: el ajuste depende del tipo de día.</p>
           <div className="mt-3 flex gap-2">
-            <Button className="flex-1" disabled={applied} onClick={() => setApplied(true)}>
-              {applied ? <><Check className="size-4" /> Aplicado</> : "Aplicar"}
-            </Button>
-            <Button variant="secondary" className="flex-1" onClick={() => history.back()}>
-              Ahora no
+            <Link href="/hoy" className="flex h-12 flex-1 items-center justify-center rounded-2xl bg-accent text-[15px] font-semibold text-accent-ink">
+              Ver mi día
+            </Link>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                removeTraining(saved.id);
+                setSaved(null);
+              }}
+            >
+              <Undo2 className="size-4" /> Deshacer
             </Button>
           </div>
         </Card>
@@ -108,7 +130,7 @@ export default function Entrenamiento() {
         </div>
       </Card>
 
-      <Button className="mt-4 w-full" onClick={() => setSaved(true)}>
+      <Button className="mt-4 w-full" onClick={save}>
         Guardar entrenamiento
       </Button>
       <button className="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line py-3 text-[14px] font-medium text-ink-2">

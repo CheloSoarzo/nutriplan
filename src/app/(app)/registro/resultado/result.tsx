@@ -4,14 +4,14 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AlertCircle, Check, Minus, Plus, Scale, Trash2 } from "lucide-react";
-import { usePrototype } from "@/components/prototype-provider";
+import { usePrototype, useDay } from "@/components/prototype-provider";
 import { PlateArt } from "@/components/plate-art";
 import { Button, Card, Chip, DemoBadge, MacroInline, PageHeader, cx } from "@/components/ui";
 import { localParser, mockVision, type VisionCandidate } from "@/adapters/ai";
 import { formatNumber, macrosFor, roundMacros, sumMacros } from "@/core/nutrition";
 import { render } from "@/core/personality";
 import { food } from "@/mocks/catalog";
-import { TODAY, getDay } from "@/mocks/plan";
+import { TODAY } from "@/mocks/plan";
 import { mealMacros } from "@/lib/meals";
 import { getPhoto, setPhoto } from "@/lib/photo-store";
 
@@ -44,7 +44,8 @@ export function Result() {
     () => roundMacros(sumMacros((rows ?? []).filter((r) => r.foodId).map((r) => macrosFor(food(r.foodId!), r.grams)))),
     [rows],
   );
-  const planned = getDay(TODAY).meals.find((m) => m.slot === "Almuerzo")!;
+  const today = useDay(TODAY);
+  const planned = today.meals.find((m) => m.slot === "Almuerzo")!;
   const plannedM = mealMacros(planned);
   const diff = total.kcal - plannedM.kcal;
 

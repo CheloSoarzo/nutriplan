@@ -1,37 +1,39 @@
+"use client";
+
 import Link from "next/link";
-import { CalendarPlus, ChefHat, Dumbbell, Flag, Ruler, ShoppingCart, UtensilsCrossed } from "lucide-react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { usePrototype } from "@/components/prototype-provider";
+import { AddTraining } from "@/components/add-training";
+import { dayTypeFor, type Training } from "@/core/day-type";
+import { CalendarPlus, ChefHat, Dumbbell, Flag, Plus, Ruler, ShoppingCart, Trash2, UtensilsCrossed } from "lucide-react";
 import { Card, DemoBadge, PageHeader, SectionTitle, Segmented, cx } from "@/components/ui";
 import { DAY_TYPE_LABEL, type DayType } from "@/core/nutrition";
-import { TODAY } from "@/mocks/plan";
+import { TODAY, WEEK_DATES } from "@/mocks/plan";
 import { COMPETITION } from "@/mocks/demo";
 import { longDate } from "@/lib/format";
 
 // Pantalla 6 — Calendario integrado (entrenamientos, tipo de día, evaluaciones, compras, meal prep)
 
-type Ev = { kind: "entreno" | "eval" | "compras" | "prep" | "competencia"; title: string; time?: string; done?: boolean };
+type Ev = { kind: "entreno" | "eval" | "compras" | "prep" | "competencia"; title: string; time?: string; done?: boolean; training?: Training };
 
-// Patrón semanal recurrente de demostración (RRULE en la versión real).
-const PATTERN: { type: DayType; training?: string; time?: string }[] = [
-  { type: "descanso" }, // domingo
-  { type: "fuerza", training: "Pesas · tren inferior", time: "19:00" },
-  { type: "aerobico", training: "Natación · 2.000 m", time: "07:00" },
-  { type: "descanso" },
-  { type: "fuerza", training: "Pesas · tren superior", time: "19:00" },
-  { type: "aerobico", training: "Trote · 10 km", time: "07:00" },
-  { type: "prolongado", training: "Ciclismo · 60 km", time: "08:00" },
-];
-
-function dayInfo(d: number) {
+// Todo día parte como descanso; solo los entrenamientos que agrega la persona cambian el tipo de día.
+function dayInfo(d: number, trainings: Training[]) {
   const date = new Date(Date.UTC(2026, 11, d));
   const iso = date.toISOString().slice(0, 10);
-  const p = PATTERN[date.getUTCDay()];
-  const events: Ev[] = [];
-  if (p.training) events.push({ kind: "entreno", title: p.training, time: p.time, done: iso < TODAY });
+  const own = trainings.filter((t) => t.date === iso).sort((a, b) => a.time.localeCompare(b.time));
+  const events: Ev[] = own.map((t) => ({
+    kind: "entreno",
+    title: `${t.sport} · ${t.durationMin} min`,
+    time: t.time,
+    done: t.done,
+    training: t,
+  }));
   if (d === 1) events.push({ kind: "eval", title: "Evaluación de bioimpedancia · Templo M", time: "10:00", done: true });
   if (date.getUTCDay() === 6 && d > 10) events.push({ kind: "compras", title: "Compras de la semana", time: "11:00" });
   if (date.getUTCDay() === 0) events.push({ kind: "prep", title: "Meal prep (95 min)", time: "17:00", done: iso < TODAY });
   if (d === 29) events.push({ kind: "eval", title: "Evaluación de bioimpedancia · Templo M", time: "10:00" });
-  return { iso, type: p.type, events };
+  return { iso, type: dayTypeFor(own), events };
 }
 
 const ICON = { entreno: Dumbbell, eval: Ruler, compras: ShoppingCart, prep: ChefHat, competencia: Flag } as const;
@@ -46,10 +48,20 @@ const COLOR: Record<DayType, string> = {
   recuperacion: "bg-ink-3",
 };
 
-export default async function Calendario({ searchParams }: { searchParams: Promise<{ dia?: string }> }) {
-  const { dia } = await searchParams;
+export default function Calendario() {
+  return (
+    <Suspense>
+      <Cal />
+    </Suspense>
+  );
+}
+
+function Cal() {
+  const dia = useSearchParams().get("dia");
+  const { trainings, removeTraining } = usePrototype();
+  const [adding, setAdding] = useState(false);
   const selected = Number((dia ?? TODAY).slice(8)) || 10;
-  const info = dayInfo(selected);
+  const info = dayInfo(selected, trainings);
   const offset = 1; // 1 de diciembre de 2026 es martes (semana de lunes a domingo)
 
   return (
@@ -77,7 +89,7 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
           ))}
           {Array.from({ length: 31 }).map((_, i) => {
             const d = i + 1;
-            const di = dayInfo(d);
+            const di = dayInfo(d, trainings);
             const isSel = d === selected;
             const isToday = di.iso === TODAY;
             return (
@@ -91,7 +103,7 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
               >
                 <span className="tabular text-[15px] font-medium">{d}</span>
                 <span className="mt-0.5 flex gap-0.5">
-                  <i className={cx("size-1.5 rounded-full", COLOR[di.type])} />
+                  {di.type !== "descanso" && <i className={cx("size-1.5 rounded-full", COLOR[di.type])} />}
                   {di.events.some((e) => e.kind !== "entreno") && <i className="size-1.5 rounded-full bg-fat" />}
                 </span>
               </Link>
@@ -99,7 +111,8 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
           })}
         </div>
         <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 px-1 text-[11px] text-ink-3">
-          {(["descanso", "fuerza", "aerobico", "prolongado"] as DayType[]).map((t) => (
+          <span className="inline-flex items-center gap-1">Sin punto = descanso</span>
+          {(["fuerza", "aerobico", "intenso", "prolongado"] as DayType[]).map((t) => (
             <span key={t} className="inline-flex items-center gap-1">
               <i className={cx("size-2 rounded-full", COLOR[t])} /> {DAY_TYPE_LABEL[t]}
             </span>
@@ -112,7 +125,7 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
 
       <SectionTitle>{longDate(info.iso)} · {DAY_TYPE_LABEL[info.type]}</SectionTitle>
       <div className="space-y-2">
-        {info.events.length === 0 && <Card className="text-[14px] text-ink-3">Sin entrenamientos ni eventos. Día de descanso.</Card>}
+        {info.events.length === 0 && <Card className="text-[14px] text-ink-3">Sin entrenamientos: día de descanso.</Card>}
         {info.events.map((e, i) => {
           const Icon = ICON[e.kind];
           return (
@@ -126,11 +139,26 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
                   {e.time} {e.done ? "· realizado" : "· planificado"}
                 </p>
               </div>
+              {e.training && (
+                <button aria-label="Quitar entrenamiento" onClick={() => removeTraining(e.training!.id)} className="grid size-8 place-items-center rounded-full text-ink-3">
+                  <Trash2 className="size-4" />
+                </button>
+              )}
             </Card>
           );
         })}
+        {adding ? (
+          <AddTraining key={info.iso} date={info.iso} onClose={() => setAdding(false)} />
+        ) : (
+          <button
+            onClick={() => setAdding(true)}
+            className="flex w-full items-center justify-center gap-2 rounded-3xl border border-dashed border-line py-3 text-[14px] font-semibold text-ink-2"
+          >
+            <Plus className="size-4" /> Agregar entrenamiento
+          </button>
+        )}
         <Link
-          href={`/plan?dia=${info.iso >= "2026-12-07" && info.iso <= "2026-12-13" ? info.iso : TODAY}`}
+          href={`/plan?dia=${WEEK_DATES.includes(info.iso) ? info.iso : TODAY}`}
           className="flex items-center gap-3 rounded-3xl bg-accent p-4 text-accent-ink"
         >
           <UtensilsCrossed className="size-5" />

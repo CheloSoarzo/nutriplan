@@ -38,7 +38,6 @@ export default function Anamnesis() {
   const [step, setStep] = useState(0);
   const [goal, setGoal] = useState("Bajar grasa");
   const [sports, setSports] = useState<string[]>(["Pesas", "Natación", "Ciclismo ruta"]);
-  const [days, setDays] = useState(5);
   const [restr, setRestr] = useState<string[]>(["Ninguna"]);
   const [health, setHealth] = useState<string[]>([]);
   const [competition, setCompetition] = useState(true);
@@ -118,7 +117,7 @@ export default function Anamnesis() {
         {step === 2 && (
           <>
             <h1 className="mt-2 text-[28px] font-semibold leading-tight tracking-tight">¿Qué entrenas?</h1>
-            <p className="mt-2 text-[15px] text-ink-2">Cada día del plan se ajusta a lo que entrenes ese día.</p>
+            <p className="mt-2 text-[15px] text-ink-2">Marca lo que practicas. Lo usamos para sugerirte entrenamientos al agregarlos.</p>
             <div className="mt-5 flex flex-wrap gap-2">
               {SPORTS.map((s) => (
                 <button key={s} onClick={() => toggle(sports, setSports, s)}>
@@ -128,20 +127,12 @@ export default function Anamnesis() {
                 </button>
               ))}
             </div>
-            <Card className="mt-5">
-              <div className="flex items-center justify-between">
-                <span className="text-[15px]">Días de entrenamiento por semana</span>
-                <span className="tabular text-[20px] font-semibold">{days}</span>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={7}
-                value={days}
-                onChange={(e) => setDays(Number(e.target.value))}
-                className="mt-3 w-full accent-[var(--accent)]"
-                aria-label="Días de entrenamiento por semana"
-              />
+            <Card className="mt-5 text-[14px] leading-snug text-ink-2">
+              <p className="font-semibold text-ink">Tú decides tus días de entrenamiento</p>
+              <p className="mt-1">
+                Todos los días parten como descanso. Cuando agregas un entrenamiento en Hoy o en el calendario, ese día cambia y tu alimentación se
+                ajusta sola.
+              </p>
             </Card>
             <button
               onClick={() => setCompetition(!competition)}
@@ -207,7 +198,7 @@ export default function Anamnesis() {
           <>
             <h1 className="mt-2 text-[28px] font-semibold leading-tight tracking-tight">Tu plan está listo</h1>
             <p className="mt-2 text-[15px] text-ink-2">
-              Objetivo: <b className="text-ink">{goal.toLowerCase()}</b>. Tu energía cambia según lo que entrenes cada día:
+              Objetivo: <b className="text-ink">{goal.toLowerCase()}</b>. Cada día parte como descanso y cambia cuando agregas un entrenamiento:
             </p>
             {needsReview && (
               <p className="mt-4 rounded-2xl bg-amber-500/15 p-3 text-[13px] text-amber-800 dark:text-amber-200">

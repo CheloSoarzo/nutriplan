@@ -2,21 +2,23 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Camera, Check, Clock, Droplets, Dumbbell, Flag, Flame, Mic, ScanBarcode, Type } from "lucide-react";
-import { usePrototype } from "@/components/prototype-provider";
+import { Camera, Check, Clock, Droplets, Dumbbell, Flag, Flame, Mic, Moon, Plus, ScanBarcode, Trash2, Type } from "lucide-react";
+import { usePrototype, useDay } from "@/components/prototype-provider";
+import { AddTraining } from "@/components/add-training";
 import { Card, Chip, DemoBadge, MacroBars, MacroInline, Ring, SectionTitle, cx } from "@/components/ui";
 import { DAY_TYPE_LABEL, formatNumber } from "@/core/nutrition";
 import { render } from "@/core/personality";
 import { dayConsumed, mealMacros } from "@/lib/meals";
-import { TARGETS, TODAY, getDay } from "@/mocks/plan";
+import { TARGETS, TODAY } from "@/mocks/plan";
 import { ADHERENCE, COMPETITION } from "@/mocks/demo";
 
 const SOURCE_ICON = { foto: Camera, voz: Mic, texto: Type, "código": ScanBarcode } as const;
 
 // Pantalla 4 — Dashboard diario
 export default function Hoy() {
-  const { profile } = usePrototype();
-  const day = getDay(TODAY);
+  const { profile, removeTraining } = usePrototype();
+  const day = useDay(TODAY);
+  const [adding, setAdding] = useState(false);
   const consumed = dayConsumed(day);
   const left = day.target.kcal - consumed.kcal;
   const extraCarbs = day.target.carbs - TARGETS.descanso.carbs;
@@ -42,7 +44,7 @@ export default function Hoy() {
           </Ring>
           <div className="flex-1 space-y-2">
             <Chip tone="accent">
-              <Dumbbell className="size-3.5" /> Día de {DAY_TYPE_LABEL[day.type].toLowerCase()}
+              {day.type === "descanso" ? <Moon className="size-3.5" /> : <Dumbbell className="size-3.5" />} Día de {DAY_TYPE_LABEL[day.type].toLowerCase()}
             </Chip>
             <p className="tabular text-[14px] text-ink-2">
               <b className="text-ink">{formatNumber(consumed.kcal)}</b> de {formatNumber(day.target.kcal)} kcal
@@ -77,36 +79,64 @@ export default function Hoy() {
         </div>
       </Card>
 
-      {day.training && (
-        <>
-          <SectionTitle action={<Link href="/entrenamiento" className="text-[13px] font-semibold text-accent-strong">Registrar</Link>}>
-            Entrenamiento
-          </SectionTitle>
-          <Card>
-            <div className="flex items-center gap-3">
-              <span className="grid size-11 place-items-center rounded-2xl bg-surface-2">
-                <Dumbbell className="size-5" />
-              </span>
-              <div className="flex-1">
-                <p className="text-[16px] font-semibold">{day.training.title}</p>
-                <p className="text-[13px] text-ink-3">
-                  {day.training.time} · {day.training.duration} min · Templo M · planificado
-                </p>
+      <SectionTitle
+        action={
+          !adding && (
+            <button onClick={() => setAdding(true)} className="inline-flex items-center gap-1 text-[13px] font-semibold text-accent-strong">
+              <Plus className="size-3.5" /> Agregar
+            </button>
+          )
+        }
+      >
+        Entrenamiento
+      </SectionTitle>
+      {adding && <AddTraining date={TODAY} onClose={() => setAdding(false)} />}
+      {!adding && day.trainings.length === 0 && (
+        <Card className="flex items-center gap-3">
+          <span className="grid size-11 place-items-center rounded-2xl bg-surface-2">
+            <Moon className="size-5" />
+          </span>
+          <div className="flex-1">
+            <p className="text-[15px] font-semibold">Hoy es día de descanso</p>
+            <p className="text-[13px] text-ink-3">¿Entrenas hoy? Agrégalo y tu alimentación se ajusta.</p>
+          </div>
+          <button onClick={() => setAdding(true)} aria-label="Agregar entrenamiento" className="grid size-10 place-items-center rounded-full bg-accent text-accent-ink">
+            <Plus className="size-5" />
+          </button>
+        </Card>
+      )}
+      {!adding && day.trainings.length > 0 && (
+        <Card>
+          <div className="space-y-3">
+            {day.trainings.map((t) => (
+              <div key={t.id} className="flex items-center gap-3">
+                <span className="grid size-11 place-items-center rounded-2xl bg-surface-2">
+                  <Dumbbell className="size-5" />
+                </span>
+                <div className="flex-1">
+                  <p className="text-[16px] font-semibold">{t.sport}</p>
+                  <p className="text-[13px] text-ink-3">
+                    {t.time} · {t.durationMin} min · {t.done ? "realizado" : "planificado"}
+                  </p>
+                </div>
+                <button aria-label={`Quitar ${t.sport}`} onClick={() => removeTraining(t.id)} className="grid size-8 place-items-center rounded-full text-ink-3">
+                  <Trash2 className="size-4" />
+                </button>
               </div>
+            ))}
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 text-[13px]">
+            <div className="rounded-2xl bg-surface-2 p-3">
+              <p className="text-ink-3">Ajuste del día</p>
+              <p className="tabular mt-0.5 font-semibold">+{extraCarbs} g de carbohidratos</p>
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-2 text-[13px]">
-              <div className="rounded-2xl bg-surface-2 p-3">
-                <p className="text-ink-3">Ajuste del día</p>
-                <p className="tabular mt-0.5 font-semibold">+{extraCarbs} g de carbohidratos</p>
-              </div>
-              <div className="rounded-2xl bg-surface-2 p-3">
-                <p className="text-ink-3">Hidratación</p>
-                <p className="tabular mt-0.5 font-semibold">+500 ml en la sesión</p>
-              </div>
+            <div className="rounded-2xl bg-surface-2 p-3">
+              <p className="text-ink-3">Hidratación</p>
+              <p className="tabular mt-0.5 font-semibold">+500 ml por sesión</p>
             </div>
-            <p className="mt-2 text-[12px] text-ink-3">Comparado con un día de descanso. Las kcal del reloj no se suman al plan.</p>
-          </Card>
-        </>
+          </div>
+          <p className="mt-2 text-[12px] text-ink-3">Comparado con un día de descanso. Las kcal del reloj no se suman al plan.</p>
+        </Card>
       )}
 
       <SectionTitle action={<Link href="/plan" className="text-[13px] font-semibold text-accent-strong">Ver semana</Link>}>
