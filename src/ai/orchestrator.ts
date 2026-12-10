@@ -81,6 +81,9 @@ export type CallStats = {
 };
 
 const MAX_ROUNDS = 4;
+/** Máximo de llamadas al modelo por mensaje (rondas, reintento de validación y de herramientas incluidos). */
+export const maxCallsPerRequest = (env: Env = process.env) =>
+  Math.min(6, Math.max(1, Number(env.AI_MAX_CALLS_PER_REQUEST) || 4));
 /** Mensajes previos que se envían (no todo el historial) y largo máximo de cada uno: ahorra tokens. */
 const HISTORY = 6;
 const HISTORY_CHARS = 400;
@@ -193,7 +196,13 @@ export async function respond(
 
   const counters = { calls: 0, promptTokens: 0, completionTokens: 0 };
   try {
-    const out = await run(provider, input, memory, counters);
+    const out = await run(
+      provider,
+      input,
+      memory,
+      counters,
+      maxCallsPerRequest(env),
+    );
     if (out.fallback)
       notice = `${FALLBACK_NOTICE[out.fallback]} Respondí con el cálculo del motor, sin IA.`;
     const reply = { ...out.reply, ...(notice ? { notice } : {}) };
@@ -266,6 +275,7 @@ async function run(
   input: ChatInput,
   memory: MemoryItem[],
   counters: { calls: number; promptTokens: number; completionTokens: number },
+  maxCalls = 4,
 ): Promise<{
   reply: AssistantReply;
   memory: MemoryItem[];
@@ -306,6 +316,15 @@ async function run(
   const used: string[] = [];
   const toRemember: MemoryInput[] = [];
   const chat = async (tools = [...TOOL_SPECS, RESPOND_SPEC]) => {
+    // Tope duro de llamadas al modelo por solicitud: nunca hay reintentos ilimitados.
+    if (counters.calls >= maxCalls)
+      throw new ProviderError(
+        "bad_response",
+        "se alcanzó el máximo de llamadas por solicitud",
+        false,
+        undefined,
+        "max_llamadas",
+      );
     counters.calls++;
     const r = await provider.chat(msgs, tools);
     if (r.usage) {

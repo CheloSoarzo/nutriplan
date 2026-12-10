@@ -48,16 +48,27 @@ export const PRICES: Record<string, Price> = {
 
 type Env = Record<string, string | undefined>;
 
-/** Precio que se usa para un modelo: el de .env.local si está, si no el de la tabla, si no 0. */
+/**
+ * Precio para un modelo sin fila en la tabla (por ejemplo, si se cambia GEMINI_MODEL): estimación alta a propósito,
+ * para que el bloqueo de presupuesto nunca quede ciego. Se corrige agregando el modelo a PRICES o con .env.local.
+ */
+export const UNKNOWN_PRICE = { input: 1, output: 5 };
+
+/** Precio que se usa para un modelo: el de .env.local si está, si no el de la tabla, si no uno conservador. */
 export function priceFor(model: string | undefined, env: Env = process.env) {
   const pin = Number(env.AI_PRICE_INPUT_PER_M);
   const pout = Number(env.AI_PRICE_OUTPUT_PER_M);
   if (pin > 0 || pout > 0)
     return { input: pin || 0, output: pout || 0, fuente: ".env.local" };
-  const p = model ? PRICES[model] : undefined;
+  if (!model)
+    return { input: 0, output: 0, fuente: "sin modelo (respaldo sin IA)" };
+  const p = PRICES[model];
   return p
     ? { input: p.input, output: p.output, fuente: p.fuente }
-    : { input: 0, output: 0, fuente: "sin precio" };
+    : {
+        ...UNKNOWN_PRICE,
+        fuente: `${model} no está en la tabla: estimación conservadora`,
+      };
 }
 
 export function costUsd(

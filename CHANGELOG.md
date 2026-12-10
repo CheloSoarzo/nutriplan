@@ -1,9 +1,18 @@
 # Registro de cambios
 
+## 0.4.1 — 10/12/2026 · Control interno de consumo de IA
+
+- **Tope interno mensual de USD 50** (decisión de Chelo; configurable con `AI_BUDGET_USD_MONTH` y `AI_BUDGET_BLOCK_USD`). Al llegar, no se llama a la IA: responde el motor y el plan sigue funcionando. Tope por persona: $300 CLP al mes.
+- **Costo separado** de conversaciones y análisis de fotos en el panel (solicitudes, tokens, costo total y promedio).
+- **Sin duplicados:** la misma solicitud de la misma persona dentro de 20 s devuelve la respuesta anterior, sin llamar ni cobrar de nuevo.
+- **Reintentos acotados:** máximo 4 llamadas al modelo por mensaje (`AI_MAX_CALLS_PER_REQUEST`).
+- **Cambio de modelo sin tocar código** (`GEMINI_MODEL`); si el modelo no tiene precio en la tabla, el costo se estima alto para no dejar ciego el bloqueo.
+- Pruebas: 111 unitarias y 55 de navegador.
+
 ## 0.4.0 — 10/12/2026 · IA de pago por consumo: Gemini 2.5 Flash-Lite (ADR-012)
 
 - **Gemini 2.5 Flash-Lite como proveedor principal** (Gemini API, nivel pagado), sin razonamiento y con tope de 700 tokens de salida por llamada. GPT-6 Luna (OpenAI) queda listo como alternativa a evaluar; Groq y Cloudflare siguen como adaptadores. `AI_PROVIDER=auto` elige Gemini si hay clave.
-- **Presupuesto en el backend:** tope del proyecto por mes (USD 5 de pruebas) y tope por persona ($300 CLP). Al llegar al tope no se llama al modelo: responde el motor y lo avisa. Sobrevive reinicios.
+- **Presupuesto en el backend:** tope del proyecto por mes (USD 5 de pruebas; en 0.4.1 pasa a USD 50) y tope por persona ($300 CLP). Al llegar al tope no se llama al modelo: responde el motor y lo avisa. Sobrevive reinicios.
 - **Costo por usuario:** cada solicitud guarda su costo estimado con la tabla de precios por modelo (`src/ai/pricing.ts`, con fuente y si está verificada).
 - **Panel de consumo de IA** (Perfil → Consumo de IA): presupuesto del mes, costo total, por solicitud, por usuario anónimo y proyectado al mes en USD y CLP frente a la meta, por modelo, por día, fotos, respaldos y errores.
 - **Fotos de comida en el asistente:** botón de cámara en Hoy y en el chat. La foto se achica en el teléfono, la IA identifica alimentos y gramos y el motor calcula kcal y macros. No se guarda. Sin un modelo que vea fotos, pide la descripción.

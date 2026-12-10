@@ -14,6 +14,8 @@ export type MetricLine = Omit<CallStats, "tools"> & {
   costUsd?: number;
   /** La solicitud traía una foto (la foto no se guarda). */
   image?: boolean;
+  /** Solicitud repetida: se devolvió la respuesta anterior sin llamar al modelo. */
+  duplicate?: boolean;
   /** Se respondió sin IA porque se llegó a un tope de presupuesto. */
   overBudget?: "proyecto" | "usuario";
 };
@@ -25,7 +27,10 @@ export const userHash = (userId: string) =>
 export async function recordMetric(
   userId: string,
   stats: CallStats,
-  extra: Pick<MetricLine, "limited" | "image" | "overBudget"> = {},
+  extra: Pick<
+    MetricLine,
+    "limited" | "image" | "overBudget" | "duplicate"
+  > = {},
 ): Promise<MetricLine> {
   const line: MetricLine = {
     ...stats,
@@ -71,6 +76,16 @@ export type MetricsSummary = {
     costo_usd: number;
   }[];
   por_dia: { dia: string; solicitudes: number; costo_usd: number }[];
+  /** Conversaciones de texto frente a análisis de fotos. */
+  por_tipo: {
+    tipo: "conversacion" | "foto";
+    solicitudes: number;
+    tokens_entrada: number;
+    tokens_salida: number;
+    costo_usd: number;
+    costo_promedio_usd: number | null;
+  }[];
+  duplicadas: number;
   /** Costo estimado con la tabla de precios (src/ai/pricing.ts) o los de .env.local. */
   costo_estimado_usd: number;
   costo_estimado_clp: number;
@@ -129,6 +144,23 @@ export function summarize(
     return map;
   };
   const byUser = group((l) => l.user);
+  const kind = (l: MetricLine) =>
+    (l.image ? "foto" : "conversacion") as "foto" | "conversacion";
+  const porTipo = (["conversacion", "foto"] as const).map((tipo) => {
+    const ls = lines.filter((l) => kind(l) === tipo);
+    const c = ls.reduce((a, l) => a + costOf(l), 0);
+    const withModel = ls.filter((l) => l.calls > 0).length;
+    return {
+      tipo,
+      solicitudes: ls.length,
+      tokens_entrada: ls.reduce((a, l) => a + l.promptTokens, 0),
+      tokens_salida: ls.reduce((a, l) => a + l.completionTokens, 0),
+      costo_usd: r4(c),
+      costo_promedio_usd: withModel
+        ? Math.round((c / withModel) * 1e6) / 1e6
+        : null,
+    };
+  });
   const tin = lines.reduce((a, l) => a + l.promptTokens, 0);
   const tout = lines.reduce((a, l) => a + l.completionTokens, 0);
   const cost = lines.reduce((a, l) => a + costOf(l), 0);
@@ -199,6 +231,8 @@ export function summarize(
       }))
       .sort((a, b) => b.dia.localeCompare(a.dia))
       .slice(0, 14),
+    por_tipo: porTipo,
+    duplicadas: lines.filter((l) => l.duplicate).length,
     costo_estimado_usd: r4(cost),
     costo_estimado_clp: Math.round(cost * clp * 10) / 10,
     costo_por_usuario_mes_usd: perUserMonth == null ? null : r4(perUserMonth),

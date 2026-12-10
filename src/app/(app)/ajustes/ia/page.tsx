@@ -11,6 +11,8 @@ type Panel = MetricsSummary & {
     mes: string;
     gastado_usd: number;
     tope_usd: number;
+    bloqueo_usd: number;
+    bloqueado: boolean;
     usado_pct: number;
     tope_usuario_usd: number;
     tope_usuario_clp: number;
@@ -111,9 +113,15 @@ export default function ConsumoIA() {
                 style={{ width: `${Math.min(100, b.usado_pct)}%` }}
               />
             </div>
-            <p className="mt-2 text-[12px] text-ink-3">
-              Al llegar al tope, el asistente responde con el motor (sin IA) y
-              lo avisa. Tope por persona: {clp(b.tope_usuario_clp)} al mes (
+            <p className="mt-2 text-[13px]">
+              {b.bloqueado
+                ? "IA bloqueada: se alcanzó el bloqueo interno."
+                : `Bloqueo interno al llegar a USD ${b.bloqueo_usd} estimados.`}
+            </p>
+            <p className="mt-1 text-[12px] text-ink-3">
+              Al llegar al bloqueo, el asistente responde con el motor (sin IA)
+              y lo avisa; el plan y los cálculos siguen funcionando. Tope por
+              persona: {clp(b.tope_usuario_clp)} al mes (
               {usd(b.tope_usuario_usd)}).
             </p>
           </Card>
@@ -150,6 +158,25 @@ export default function ConsumoIA() {
             facturación.
           </p>
 
+          <SectionTitle>Conversaciones y fotos</SectionTitle>
+          <Rows
+            rows={m.por_tipo.map((t) => [
+              `${t.tipo === "foto" ? "Análisis de fotos" : "Conversaciones"} · ${formatNumber(t.solicitudes)}`,
+              `${usd(t.costo_usd)} · ${usd(t.costo_promedio_usd)} c/u`,
+            ])}
+          />
+          <p className="mt-2 px-1 text-[12px] text-ink-3">
+            Tokens de fotos:{" "}
+            {formatNumber(
+              m.por_tipo.find((t) => t.tipo === "foto")?.tokens_entrada ?? 0,
+            )}{" "}
+            de entrada y{" "}
+            {formatNumber(
+              m.por_tipo.find((t) => t.tipo === "foto")?.tokens_salida ?? 0,
+            )}{" "}
+            de salida.
+          </p>
+
           <SectionTitle>Uso acumulado</SectionTitle>
           <Rows
             rows={[
@@ -171,6 +198,7 @@ export default function ConsumoIA() {
               ["Respuestas del sistema", formatNumber(m.por_modo.sistema ?? 0)],
               ["Solicitudes limitadas", formatNumber(m.limitadas)],
               ["Fuera de presupuesto", formatNumber(m.fuera_de_presupuesto)],
+              ["Duplicadas evitadas", formatNumber(m.duplicadas)],
               ["Usuarios", formatNumber(m.usuarios)],
             ]}
           />

@@ -1254,9 +1254,37 @@ describe("precios y costo por usuario", () => {
     const { costUsd } = await import("./pricing");
     expect(costUsd("gemini-2.5-flash-lite", 1_000_000, 1_000_000, {})).toBeCloseTo(0.5);
     expect(costUsd("gpt-6-luna", 2000, 200, {})).toBeCloseTo(0.0003);
-    expect(costUsd("modelo-desconocido", 1000, 1000, {})).toBe(0);
+    // Modelo nuevo sin precio: estimación alta para que el bloqueo no quede ciego.
+    expect(costUsd("gemini-9-nuevo", 1_000_000, 0, {})).toBe(1);
+    expect(costUsd(undefined, 1000, 1000, {})).toBe(0);
     expect(
       costUsd("gemini-2.5-flash-lite", 1_000_000, 0, { AI_PRICE_INPUT_PER_M: "1" }),
     ).toBe(1);
+  });
+});
+
+describe("reintentos acotados", () => {
+  it("nunca llama al modelo más de AI_MAX_CALLS_PER_REQUEST veces y responde el motor", async () => {
+    let calls = 0;
+    const loop: ChatProvider = {
+      id: "gemini",
+      external: true,
+      model: "gemini-2.5-flash-lite",
+      async chat(): Promise<ProviderReply> {
+        calls++;
+        return {
+          content: "",
+          toolCalls: [{ id: `t${calls}`, name: "progreso_corporal", args: { n: calls } }],
+        };
+      },
+    };
+    const { reply, stats } = await respondFull(ask("¿Cómo voy?"), {
+      provider: loop,
+      env: { AI_MAX_CALLS_PER_REQUEST: "3" },
+    });
+    expect(calls).toBeLessThanOrEqual(3);
+    expect(stats.calls).toBeLessThanOrEqual(3);
+    expect(reply.mode).toBe("respaldo");
+    expect(reply.text.length).toBeGreaterThan(0);
   });
 });

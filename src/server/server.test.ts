@@ -161,39 +161,58 @@ describe("cupo diario", () => {
 
 describe("presupuesto de IA en USD (pago por consumo)", () => {
   it("corta al llegar al tope por persona y al tope del proyecto", async () => {
-    const { addSpend, checkBudget, resetBudget, budgetStatus } = await import("./budget");
+    const { addSpend, checkBudget, resetBudget, budgetStatus } =
+      await import("./budget");
     resetBudget();
-    const env = { AI_BUDGET_USD_MONTH: "0.05", AI_USER_BUDGET_USD_MONTH: "0.01", AI_BUDGET_MARGIN_USD: "0.001" };
+    const env = {
+      AI_BUDGET_USD_MONTH: "0.05",
+      AI_USER_BUDGET_USD_MONTH: "0.01",
+      AI_BUDGET_MARGIN_USD: "0.001",
+    };
     const a = "a".repeat(32);
     const b = "b".repeat(32);
     const now = Date.now();
     expect(await checkBudget(a, now, env)).toEqual({ ok: true });
     await addSpend(a, 0.0101, now, env);
-    expect(await checkBudget(a, now, env)).toEqual({ ok: false, scope: "usuario" });
+    expect(await checkBudget(a, now, env)).toEqual({
+      ok: false,
+      scope: "usuario",
+    });
     expect(await checkBudget(b, now, env)).toEqual({ ok: true });
     await addSpend(b, 0.045, now, env);
-    expect(await checkBudget(b, now, env)).toEqual({ ok: false, scope: "proyecto" });
-    expect((await budgetStatus(now, env)).usado_pct).toBeGreaterThanOrEqual(100);
+    expect(await checkBudget(b, now, env)).toEqual({
+      ok: false,
+      scope: "proyecto",
+    });
+    expect((await budgetStatus(now, env)).usado_pct).toBeGreaterThanOrEqual(
+      100,
+    );
     resetBudget();
   });
 
   it("la métrica guarda el costo estimado y el panel lo resume en USD y CLP", async () => {
     const { recordMetric, summarize, readMetrics } = await import("./metrics");
-    const line = await recordMetric("c".repeat(32), {
-      provider: "gemini",
-      model: "gemini-2.5-flash-lite",
-      mode: "ia",
-      calls: 1,
-      promptTokens: 2500,
-      completionTokens: 200,
-      latencyMs: 900,
-      tools: ["responder"],
-      structured: true,
-    }, { image: true });
+    const line = await recordMetric(
+      "c".repeat(32),
+      {
+        provider: "gemini",
+        model: "gemini-2.5-flash-lite",
+        mode: "ia",
+        calls: 1,
+        promptTokens: 2500,
+        completionTokens: 200,
+        latencyMs: 900,
+        tools: ["responder"],
+        structured: true,
+      },
+      { image: true },
+    );
     expect(line.costUsd).toBeCloseTo(0.00033, 6);
     const s = summarize(await readMetrics(), { AI_USD_CLP: "1000" });
     expect(s.fotos).toBeGreaterThan(0);
-    expect(s.por_modelo.some((x) => x.modelo === "gemini-2.5-flash-lite")).toBe(true);
+    expect(s.por_modelo.some((x) => x.modelo === "gemini-2.5-flash-lite")).toBe(
+      true,
+    );
     expect(s.costo_estimado_clp).toBeGreaterThan(0);
     expect(JSON.stringify(s)).not.toMatch(/c{32}/);
   });
@@ -203,9 +222,137 @@ describe("presupuesto de IA en USD (pago por consumo)", () => {
     const r = await chat.POST(
       req("/api/chat", {
         method: "POST",
-        body: JSON.stringify({ ...JSON.parse(body("hola")), image: "data:text/html;base64,PGh0bWw+" }),
+        body: JSON.stringify({
+          ...JSON.parse(body("hola")),
+          image: "data:text/html;base64,PGh0bWw+",
+        }),
       }),
     );
     expect(r.status).toBe(413);
+  });
+});
+
+describe("control interno de consumo (pedido de Chelo, 10/12 19:41)", () => {
+  it("por defecto el tope interno es USD 50 al mes", async () => {
+    const { budgetConfig } = await import("./budget");
+    expect(budgetConfig({}).projectUsd).toBe(50);
+    expect(budgetConfig({}).blockUsd).toBe(50);
+  });
+
+  it("el bloqueo interno se puede poner bajo el presupuesto (ej. USD 4 de 5)", async () => {
+    const { addSpend, checkBudget, resetBudget, budgetStatus } =
+      await import("./budget");
+    resetBudget();
+    const env = {
+      AI_BUDGET_USD_MONTH: "5",
+      AI_BUDGET_BLOCK_USD: "4",
+      AI_USER_BUDGET_USD_MONTH: "100",
+    };
+    const u = "d".repeat(32);
+    const now = Date.now();
+    await addSpend(u, 3.99, now, env);
+    expect(await checkBudget(u, now, env)).toEqual({ ok: true });
+    await addSpend(u, 0.02, now, env);
+    expect(await checkBudget(u, now, env)).toEqual({
+      ok: false,
+      scope: "proyecto",
+    });
+    const st = await budgetStatus(now, env);
+    expect(st.bloqueo_usd).toBe(4);
+    expect(st.bloqueado).toBe(true);
+    // Configurable sin tocar el código.
+    expect(
+      await checkBudget(u, now, { ...env, AI_BUDGET_BLOCK_USD: "4.5" }),
+    ).toEqual({ ok: true });
+    resetBudget();
+  });
+
+  it("separa el costo de conversaciones y de fotos", async () => {
+    const { summarize } = await import("./metrics");
+    const base = {
+      provider: "gemini",
+      model: "gemini-2.5-flash-lite",
+      mode: "ia" as const,
+      calls: 1,
+      latencyMs: 1,
+      tools: [],
+      structured: true,
+      at: new Date().toISOString(),
+      user: "u1",
+    };
+    const s = summarize(
+      [
+        {
+          ...base,
+          promptTokens: 2000,
+          completionTokens: 100,
+          costUsd: 0.00024,
+        },
+        {
+          ...base,
+          promptTokens: 3000,
+          completionTokens: 200,
+          costUsd: 0.00038,
+          image: true,
+        },
+        {
+          ...base,
+          calls: 0,
+          promptTokens: 0,
+          completionTokens: 0,
+          costUsd: 0,
+          duplicate: true,
+        },
+      ],
+      {},
+    );
+    const foto = s.por_tipo.find((t) => t.tipo === "foto")!;
+    const conv = s.por_tipo.find((t) => t.tipo === "conversacion")!;
+    expect(foto.costo_usd).toBeCloseTo(0.00038);
+    expect(foto.tokens_entrada).toBe(3000);
+    expect(conv.costo_usd).toBeCloseTo(0.00024);
+    expect(conv.costo_promedio_usd).toBeCloseTo(0.00024);
+    expect(s.duplicadas).toBe(1);
+  });
+
+  it("una solicitud repetida no vuelve a llamar ni se guarda dos veces", async () => {
+    const { once, resetDedupe } = await import("./dedupe");
+    resetDedupe();
+    let calls = 0;
+    const fn = async () => {
+      calls++;
+      await new Promise((r) => setTimeout(r, 20));
+      return "respuesta";
+    };
+    const [a, b] = await Promise.all([once("k", fn), once("k", fn)]);
+    expect(calls).toBe(1);
+    expect([a.duplicate, b.duplicate].sort()).toEqual([false, true]);
+    expect((await once("k", fn)).duplicate).toBe(true);
+    expect(calls).toBe(1);
+    expect((await once("k", fn, Date.now() + 60_000, 20_000)).duplicate).toBe(
+      false,
+    );
+    expect(calls).toBe(2);
+    resetDedupe();
+  });
+
+  it("doble envío por la API: una sola entrada en la conversación", async () => {
+    const chat = await import("@/app/api/chat/route");
+    const r1 = await chat.POST(
+      req("/api/chat", { method: "POST", body: body("¿Qué ceno hoy?") }),
+    );
+    const c = cookieOf(r1);
+    const r2 = await chat.POST(
+      req("/api/chat", {
+        method: "POST",
+        body: body("¿Qué ceno hoy?"),
+        cookie: c,
+      }),
+    );
+    expect((await r2.json()).reply.text).toBe((await r1.json()).reply.text);
+    const h = await (await chat.GET(req("/api/chat", { cookie: c }))).json();
+    expect(
+      h.history.filter((t: { role: string }) => t.role === "user"),
+    ).toHaveLength(1);
   });
 });

@@ -10,6 +10,7 @@ import { fileStore, type StoredTurn } from "@/server/store";
 import { budgetLeft, checkUser, spend } from "@/server/rate-limit";
 import { recordMetric } from "@/server/metrics";
 import { addSpend, checkBudget } from "@/server/budget";
+import { once, requestKey } from "@/server/dedupe";
 
 type Body = {
   message: string;
@@ -32,7 +33,8 @@ const BUDGET_TEXT = {
 const LIMIT_TEXT = {
   minuto: "Vas muy rápido: espera un minuto y seguimos.",
   dia: "Llegaste al máximo de mensajes de hoy con el asistente. Mañana seguimos; mientras, todo el plan sigue disponible.",
-  presupuesto: "Se alcanzó el presupuesto de IA. Mientras, todo el plan sigue disponible.",
+  presupuesto:
+    "Se alcanzó el presupuesto de IA. Mientras, todo el plan sigue disponible.",
 };
 
 export async function POST(request: Request) {
@@ -97,6 +99,47 @@ export async function POST(request: Request) {
     });
   }
 
+  const key = requestKey(userId, [
+    message,
+    image ?? "",
+    body.snapshot,
+    body.profile,
+    body.consentExternal === true,
+  ]);
+  try {
+    const { value: reply, duplicate } = await once(key, () =>
+      answer(userId, message, image, body),
+    );
+    if (duplicate)
+      await recordMetric(
+        userId,
+        {
+          provider: reply.provider,
+          mode: reply.mode,
+          calls: 0,
+          promptTokens: 0,
+          completionTokens: 0,
+          latencyMs: 0,
+          tools: [],
+          structured: reply.structured,
+        },
+        { duplicate: true },
+      );
+    return privateJson({ reply }, { setCookie });
+  } catch {
+    return privateJson(
+      { error: "El asistente no pudo responder" },
+      { status: 500, setCookie },
+    );
+  }
+}
+
+async function answer(
+  userId: string,
+  message: string,
+  image: string | undefined,
+  body: Body,
+): Promise<AssistantReply> {
   const [memory, conversation] = await Promise.all([
     fileStore.getMemory(userId),
     fileStore.getConversation(userId),
@@ -109,51 +152,44 @@ export async function POST(request: Request) {
   ];
   const budget = await checkBudget(userId);
   const inBudget = budgetLeft();
-  try {
-    const {
-      reply,
-      stats,
-      memory: newMemory,
-    } = await respond(
-      {
-        messages: turns,
-        snapshot: { ...body.snapshot, memory },
-        profile: body.profile,
-        consentExternal: body.consentExternal === true,
-        image,
-      },
-      !budget.ok
-        ? { provider: mockProvider, fallbackReason: BUDGET_TEXT[budget.scope] }
-        : inBudget
-          ? {}
-          : {
-              provider: mockProvider,
-              fallbackReason: "Se acabó el cupo de IA del día.",
-            },
-    );
-    spend(stats.calls, stats.promptTokens + stats.completionTokens);
-    const at = new Date().toISOString();
-    const saved: StoredTurn[] = [
-      ...conversation,
-      { role: "user", content: stored, at },
-      { role: "assistant", content: reply.text, at, meta: { reply } },
-    ];
-    const [, , line] = await Promise.all([
-      fileStore.setConversation(userId, saved),
-      newMemory !== memory ? fileStore.setMemory(userId, newMemory) : null,
-      recordMetric(userId, stats, {
-        ...(image ? { image: true } : {}),
-        ...(budget.ok ? {} : { overBudget: budget.scope }),
-      }),
-    ]);
-    if (line.costUsd) await addSpend(userId, line.costUsd);
-    return privateJson({ reply }, { setCookie });
-  } catch {
-    return privateJson(
-      { error: "El asistente no pudo responder" },
-      { status: 500, setCookie },
-    );
-  }
+  const {
+    reply,
+    stats,
+    memory: newMemory,
+  } = await respond(
+    {
+      messages: turns,
+      snapshot: { ...body.snapshot, memory },
+      profile: body.profile,
+      consentExternal: body.consentExternal === true,
+      image,
+    },
+    !budget.ok
+      ? { provider: mockProvider, fallbackReason: BUDGET_TEXT[budget.scope] }
+      : inBudget
+        ? {}
+        : {
+            provider: mockProvider,
+            fallbackReason: "Se acabó el cupo de IA del día.",
+          },
+  );
+  spend(stats.calls, stats.promptTokens + stats.completionTokens);
+  const at = new Date().toISOString();
+  const saved: StoredTurn[] = [
+    ...conversation,
+    { role: "user", content: stored, at },
+    { role: "assistant", content: reply.text, at, meta: { reply } },
+  ];
+  const [, , line] = await Promise.all([
+    fileStore.setConversation(userId, saved),
+    newMemory !== memory ? fileStore.setMemory(userId, newMemory) : null,
+    recordMetric(userId, stats, {
+      ...(image ? { image: true } : {}),
+      ...(budget.ok ? {} : { overBudget: budget.scope }),
+    }),
+  ]);
+  if (line.costUsd) await addSpend(userId, line.costUsd);
+  return reply;
 }
 
 /** Estado del asistente y conversación guardada de esta persona. */

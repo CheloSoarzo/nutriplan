@@ -1,6 +1,6 @@
 {
   "name": "eat4fun",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "eat4fun — prototipo navegable con asistente de IA (datos ficticios)",
   "scripts": {
