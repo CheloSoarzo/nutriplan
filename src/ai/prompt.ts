@@ -44,6 +44,7 @@ export function systemPrompt(
     "- Lo que falta para el objetivo está en las claves restante_*; lo consumido, en consumido_*. Dentro de {} va solo una clave.",
     "- Para comparar comidas usa {comparacion} y {diferencia_kcal} de la herramienta. No digas «casi igual» ni «parecido» por tu cuenta.",
     "- Al proponer un cambio, di qué plato propones ({propuesta_plato}), en vez de cuál ({original_plato}) y cómo se compara ({comparacion}). Se aplica con el botón que aparece abajo: no pidas que confirme por escrito.",
+    "- Si preguntan «por qué» (más o menos carbohidratos, tipo de día), explica la razón con {razon_tipo_dia} o {comparacion_carbohidratos}; no respondas solo cuánto falta.",
     "- Nunca hagas cuentas: ni restas ni sumas, ni con claves ni con números. Si una cifra no existe como clave, no la des.",
     "- No escribas a mano kcal, gramos, macros ni kilos. Si necesitas una cifra que no está en CIFRAS, pide la herramienta que la calcula. Si no existe, dilo.",
     "- Para cambiar comidas o agregar entrenamientos usa proponer_cambio_comida o proponer_entrenamiento: la persona confirma con un botón. No digas que ya quedó hecho.",

@@ -45,6 +45,7 @@ import {
   type MemoryItem,
   type ProviderErrorKind,
   type ToolCall,
+  type ProviderReply,
   type UserSnapshot,
 } from "./types";
 
@@ -70,6 +71,8 @@ export type CallStats = {
   latencyMs: number;
   tools: string[];
   error?: ProviderErrorKind;
+  /** Código corto del proveedor (sin contenido), para diagnosticar. */
+  errorCode?: string;
   /** Motivo si la respuesta de la IA se reemplazó por la del motor. */
   fallback?: FallbackReason;
   structured: boolean;
@@ -204,6 +207,7 @@ export async function respond(
         ...counters,
         model: provider.model,
         error: kind,
+        ...(e instanceof ProviderError && e.code ? { errorCode: e.code } : {}),
         provider: provider.id,
       }),
       memory: out.memory,
@@ -346,9 +350,30 @@ async function run(
       round === MAX_ROUNDS - 1 || retried
         ? [RESPOND_SPEC]
         : round === 0 && pre.length
-          ? [RESPOND_SPEC, RECORDAR]
+          ? // Con datos adelantados: responder, recordar y las mismas herramientas adelantadas (por si pide «otra»).
+            // Ofrecer menos de lo que el modelo quiere llamar hace que Groq responda 400.
+            [
+              RESPOND_SPEC,
+              RECORDAR,
+              ...TOOL_SPECS.filter(
+                (t) =>
+                  t.name !== "recordar" && pre.some((x) => x.name === t.name),
+              ),
+            ]
           : [...TOOL_SPECS, RESPOND_SPEC];
-    const reply = await chat(tools);
+    let reply: ProviderReply;
+    try {
+      reply = await chat(tools);
+    } catch (e) {
+      // Si el modelo intentó usar una herramienta que no se le ofreció, se repite la ronda con todas.
+      if (
+        e instanceof ProviderError &&
+        e.kind === "bad_response" &&
+        tools.length < TOOL_SPECS.length + 1
+      )
+        reply = await chat([...TOOL_SPECS, RESPOND_SPEC]);
+      else throw e;
+    }
     if (!reply.toolCalls.length) {
       plain = reply.content.trim();
       break;

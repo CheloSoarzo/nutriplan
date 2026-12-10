@@ -461,7 +461,7 @@ describe("formato compatible con OpenAI (Ollama, Groq, Gemini, Cloudflare)", () 
       expect(stats.promptTokens).toBe(1200);
       expect(bodies[0].model).toBe("qwen3:8b");
       // Con datos adelantados solo se ofrecen responder y recordar (menos tokens).
-      expect(bodies[0].tools?.length).toBe(2);
+      expect(bodies[0].tools?.length).toBe(3); // responder, recordar y la herramienta adelantada
       expect(bodies[0].messages[0].content).toContain("/no_think");
       expect(JSON.stringify(bodies[0].tools)).toContain("responder");
       expect(bodies).toHaveLength(1);
@@ -972,5 +972,117 @@ describe("segunda prueba con Groq real (10/12)", () => {
     if (a?.kind === "swap")
       expect(r.text.toLowerCase()).toContain(a.meal.title.toLowerCase());
     expect(r.text).not.toMatch(/confirm/);
+  });
+});
+
+describe("tercera prueba con Groq real (10/12)", () => {
+  it("1) si el modelo pide una herramienta no ofrecida (400), se repite la ronda con todas y responde la IA", async () => {
+    const original = globalThis.fetch;
+    const offered: string[][] = [];
+    globalThis.fetch = (async (_u: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body));
+      const names = (body.tools ?? []).map(
+        (t: { function: { name: string } }) => t.function.name,
+      );
+      offered.push(names);
+      if (!names.includes("estrategia_entrenamiento"))
+        return new Response(
+          JSON.stringify({
+            error: {
+              message:
+                "tool call validation failed: attempted to call tool 'estrategia_entrenamiento' which was not in request.tools",
+              code: "tool_use_failed",
+            },
+          }),
+          { status: 400 },
+        );
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: null,
+                tool_calls: [
+                  {
+                    id: "a",
+                    type: "function",
+                    function: {
+                      name: "responder",
+                      arguments:
+                        '{"mensaje":"Te propongo {propuesta_plato}: {comparacion}."}',
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      );
+    }) as unknown as typeof fetch;
+    try {
+      const provider = await getProvider({ GROQ_API_KEY: "x" });
+      const full = await respondFull(ask("Cámbiame la cena"), { provider });
+      expect(offered[0]).toContain("proponer_cambio_comida");
+      expect(offered).toHaveLength(2);
+      expect(full.reply.mode).toBe("ia");
+      expect(full.reply.text).toMatch(/^Te propongo .+: tiene/);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it("1b) el código del error queda en las métricas sin el contenido", async () => {
+    const { errorCode } = await import("./providers");
+    expect(
+      errorCode(
+        400,
+        JSON.stringify({
+          error: {
+            message:
+              "attempted to call tool 'x' which was not in request.tools",
+          },
+        }),
+      ),
+    ).toBe("tool_not_offered");
+    expect(
+      errorCode(
+        400,
+        JSON.stringify({
+          error: {
+            code: "tool_use_failed",
+            failed_generation: "texto privado",
+          },
+        }),
+      ),
+    ).toBe("tool_use_failed");
+    expect(errorCode(500, "<html>")).toBe("http_500");
+  });
+
+  it("2) «¿por qué menos carbohidratos hoy?» trae la razón del tipo de día", async () => {
+    const figs = runTool("resumen_del_dia", {}, snap).figures;
+    const p = scripted([
+      () => ({
+        content: "",
+        toolCalls: [
+          {
+            id: "r",
+            name: "responder",
+            args: { mensaje: "Hoy {razon_tipo_dia}." },
+          },
+        ],
+      }),
+    ]);
+    const r = await respond(ask("¿Por qué menos carbohidratos hoy?"), {
+      provider: p,
+    });
+    expect(p.calls[0][0].content).toMatch(
+      /por_que_este_tipo_de_dia.*no tienes entrenamientos/,
+    );
+    expect(r.text).toMatch(/descanso porque no tienes entrenamientos/);
+    expect(r.mode).toBe("ia");
+    // También el respaldo explica el porqué.
+    const fb = await respond(ask("¿Por qué menos carbohidratos hoy?"), MOCK);
+    expect(fb.text).toMatch(/porque no tienes entrenamientos/);
+    void figs;
   });
 });

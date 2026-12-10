@@ -43,6 +43,8 @@ export class ProviderError extends Error {
     public retryable = false,
     /** Cuánto pide esperar el proveedor antes de reintentar (cabecera retry-after). */
     public retryAfterMs?: number,
+    /** Código corto para métricas (sin contenido), p. ej. "tool_not_offered". */
+    public code?: string,
   ) {
     super(message);
   }

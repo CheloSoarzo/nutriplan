@@ -93,7 +93,13 @@ export function summarize(
       ? lat[Math.min(lat.length - 1, Math.floor(lat.length * 0.95))]
       : 0,
     por_modo: count((l) => l.mode),
-    errores: count((l) => l.error),
+    errores: count((l) =>
+      l.error
+        ? l.errorCode
+          ? `${l.error} (${l.errorCode})`
+          : l.error
+        : undefined,
+    ),
     motivos_respaldo: count((l) => l.fallback),
     limitadas: lines.filter((l) => l.limited).length,
     usuarios: byUser.size,

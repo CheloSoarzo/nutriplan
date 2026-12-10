@@ -59,6 +59,35 @@ export function stripThinking(s: string) {
 const windowByProvider = new Map<string, { at: number; tokens: number }[]>();
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * Código corto del error del proveedor, para métricas. Nunca se guarda el detalle: puede traer
+ * texto de la conversación (por ejemplo "failed_generation").
+ */
+export function errorCode(status: number, detail: string): string {
+  if (
+    /not in request\.tools|was not in request|unknown tool|tool .* not found/i.test(
+      detail,
+    )
+  )
+    return "tool_not_offered";
+  if (
+    /did not match schema|parameters for tool|tool call validation/i.test(
+      detail,
+    )
+  )
+    return "tool_schema";
+  if (/tool_use_failed|failed_generation/i.test(detail))
+    return "tool_use_failed";
+  if (/context_length|maximum context|too many tokens/i.test(detail))
+    return "context_length";
+  let code = "";
+  try {
+    const j = JSON.parse(detail);
+    code = String(j?.error?.code ?? j?.error?.type ?? "");
+  } catch {}
+  return /^[a-z_]{1,40}$/.test(code) ? code : `http_${status}`;
+}
+
 export function estimateTokens(
   messages: ChatMessage[],
   tools: ToolSpec[],
@@ -221,22 +250,30 @@ function rawProvider(c: Config): ChatProvider {
       }
       if (res.status === 401 || res.status === 403)
         throw new ProviderError("auth", `${c.id}: clave inválida`);
-      if (res.status === 400) {
+      if (!res.ok) {
         const detail = await res.text().catch(() => "");
-        if (
-          /tool_use_failed|failed_generation|tool call validation/i.test(detail)
-        )
+        const code = errorCode(res.status, detail);
+        if (res.status === 404)
           throw new ProviderError(
-            "bad_response",
-            `${c.id}: llamada a herramienta mal formada`,
-            true,
+            "unavailable",
+            `${c.id} respondió 404`,
+            false,
+            undefined,
+            code,
           );
-      }
-      if (!res.ok)
+        // Llamada a herramienta mal formada: vale la pena un reintento.
+        // (Si pidió una herramienta que no se le ofreció, reintentar igual no sirve: el orquestador ofrece todas.)
+        const retry =
+          res.status === 400 &&
+          (code === "tool_use_failed" || code === "tool_schema");
         throw new ProviderError(
-          res.status === 404 ? "unavailable" : "bad_response",
+          "bad_response",
           `${c.id} respondió ${res.status}`,
+          retry,
+          undefined,
+          code,
         );
+      }
       let json: {
         choices?: {
           message?: {

@@ -177,6 +177,7 @@ export function runTool(
         data: {
           fecha: date,
           tipo_de_dia: DAY_TYPE_LABEL[day.type],
+          por_que: dayTypeReason(day).razon,
           objetivo: m(day.target),
           minuta_planificada: m(dayPlanned(day)),
           consumido: date === s.today ? m(consumed) : null,
@@ -217,11 +218,7 @@ export function runTool(
         },
         summary:
           date === s.today
-            ? `Hoy es día de ${DAY_TYPE_LABEL[day.type].toLowerCase()}: tu objetivo es ${formatNumber(day.target.kcal)} kcal y ${day.target.carbs} g de carbohidratos. Llevas ${formatNumber(consumed.kcal)} kcal y te quedan ${formatNumber(left)}.${
-                day.type === "descanso"
-                  ? " Si agregas un entrenamiento, el objetivo sube según la sesión."
-                  : ""
-              }${pending[0] ? ` Lo que sigue: ${pending[0].slot.toLowerCase()}, ${pending[0].title.toLowerCase()}.` : ""}`
+            ? `Hoy es día de ${DAY_TYPE_LABEL[day.type].toLowerCase()}: tu objetivo es ${formatNumber(day.target.kcal)} kcal y ${day.target.carbs} g de carbohidratos, porque ${dayTypeReason(day).porque}. Llevas ${formatNumber(consumed.kcal)} kcal y te quedan ${formatNumber(left)}.${pending[0] ? ` Lo que sigue: ${pending[0].slot.toLowerCase()}, ${pending[0].title.toLowerCase()}.` : ""}`
             : `El ${longDate(date)} es día de ${DAY_TYPE_LABEL[day.type].toLowerCase()}, con ${formatNumber(day.target.kcal)} kcal de objetivo.`,
       };
     }
@@ -583,6 +580,40 @@ export function compareMeals(
   return { dKcal, dProtein, pct, text };
 }
 
+/**
+ * Por qué el día es de este tipo y qué significa para los carbohidratos. Lo explica el motor (ADR-005, ADR-007),
+ * para que la IA responda el «por qué» y no solo el «cuánto».
+ */
+export function dayTypeReason(day: {
+  type: keyof typeof TARGETS;
+  trainings: { sport: string; durationMin: number; rpe?: number }[];
+  target: { carbs: number };
+}) {
+  const tipo = DAY_TYPE_LABEL[day.type].toLowerCase();
+  const fuerza = TARGETS.fuerza.carbs;
+  const aerobico = TARGETS.aerobico.carbs;
+  if (!day.trainings.length) {
+    const porque = `no tienes entrenamientos agregados: sin una sesión que alimentar, el plan baja los carbohidratos (un día de fuerza lleva ${g(fuerza)} y uno aeróbico ${g(aerobico)}). Si agregas un entrenamiento, el objetivo sube solo`;
+    return {
+      porque,
+      razon: `es día de descanso porque ${porque}`,
+      comparacion: `${g(day.target.carbs)} hoy, frente a ${g(fuerza)} en un día de fuerza y ${g(aerobico)} en uno aeróbico`,
+    };
+  }
+  const t = day.trainings
+    .map(
+      (x) =>
+        `${x.sport.toLowerCase()} de ${x.durationMin} min${x.rpe ? ` (esfuerzo ${x.rpe}/10)` : ""}`,
+    )
+    .join(" y ");
+  const porque = `tienes ${t}: los carbohidratos suben a ${g(day.target.carbs)} (en descanso son ${g(TARGETS.descanso.carbs)}) para que rindas y te recuperes, y el extra va alrededor de la sesión`;
+  return {
+    porque,
+    razon: `es día de ${tipo} porque tienes ${t}; los carbohidratos suben a ${g(day.target.carbs)} (en descanso son ${g(TARGETS.descanso.carbs)}) para que rindas y te recuperes, y el extra va alrededor de la sesión`,
+    comparacion: `${g(day.target.carbs)} hoy, frente a ${g(TARGETS.descanso.carbs)} en un día de descanso`,
+  };
+}
+
 /** Cifras citables que van siempre en el contexto. */
 export function contextFigures(s: UserSnapshot): Record<string, string> {
   const day = buildDay(s.today, s.trainings, s.overrides);
@@ -592,6 +623,9 @@ export function contextFigures(s: UserSnapshot): Record<string, string> {
     ...figs("consumido", c),
     ...restantes(day.target, c),
     ...figs("descanso", TARGETS.descanso),
+    tipo_dia: DAY_TYPE_LABEL[day.type].toLowerCase(),
+    razon_tipo_dia: dayTypeReason(day).razon,
+    comparacion_carbohidratos: dayTypeReason(day).comparacion,
   };
 }
 
@@ -624,5 +658,6 @@ export function dayContext(s: UserSnapshot) {
       (t) => `${t.sport} ${t.time} ${t.durationMin} min`,
     ),
     tipo_si_no_entrena: DAY_TYPE_LABEL[dayTypeFor([])],
+    por_que_este_tipo_de_dia: dayTypeReason(day).razon,
   };
 }

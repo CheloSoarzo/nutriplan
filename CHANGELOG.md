@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## 0.3.3 — 10/12/2026 · Tercera ronda con Groq real
+
+- **"Cámbiame la cena" ya no cae en error:** con datos adelantados solo se ofrecían `responder` y `recordar`, y si el modelo intentaba volver a llamar a `proponer_cambio_comida` Groq respondía 400. Ahora se ofrecen también las herramientas adelantadas y, si igual pide otra, la ronda se repite con todas.
+- **Los errores del proveedor guardan un código corto** (por ejemplo `tool_not_offered` o `tool_use_failed`) en Consumo de IA, sin el detalle, que puede traer texto de la conversación.
+- **El porqué del tipo de día:** el motor explica por qué hoy es descanso o entrenamiento y cómo cambian los carbohidratos, y la IA lo recibe como contexto (`{razon_tipo_dia}`, `{comparacion_carbohidratos}`). El respaldo también explica el porqué.
+- Pruebas: 94 unitarias.
+
 ## 0.3.2 — 10/12/2026 · Segunda ronda con Groq real
 
 - **Sin cuentas a medias:** "{a} - {b}" lo resta el sistema; cualquier cuenta que quede a la vista ("212- 124 g") se rechaza. La IA tiene las claves consumido_* y restante_* para no tener que operar.
