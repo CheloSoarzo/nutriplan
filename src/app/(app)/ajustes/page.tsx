@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { Activity, ChevronRight, Cloud, CreditCard, Ruler, Download, Image as ImageIcon, MessageSquare, Monitor, Moon, Sun, Trash2 } from "lucide-react";
 import { CommunicationEditor } from "@/components/communication-editor";
+import { AssistantMemory } from "@/components/assistant-memory";
+import { clearUserData } from "@/lib/clear-user-data";
 import { usePrototype, type ThemePref } from "@/components/prototype-provider";
 import { Card, DemoBadge, PageHeader, SectionTitle, Toggle, cx } from "@/components/ui";
 import { DEFAULT_PROFILE } from "@/core/personality";
@@ -79,6 +81,12 @@ export default function Ajustes() {
       <SectionTitle>Cómo te hablamos</SectionTitle>
       <CommunicationEditor />
 
+      <SectionTitle>Asistente</SectionTitle>
+      <AssistantMemory />
+      <Link href="/ajustes/ia" className="mt-2 flex h-11 items-center justify-between rounded-2xl px-4 text-[13px] font-semibold text-accent-strong">
+        Consumo de IA (desarrollo) <ChevronRight className="size-4" />
+      </Link>
+
       <SectionTitle>Privacidad</SectionTitle>
       <Card className="divide-y divide-line p-0">
         <Row icon={ImageIcon} title="Guardar fotos de comida" sub={keepPhotos ? "Se guardan 30 días" : "Se eliminan al confirmar el registro"}>
@@ -89,7 +97,11 @@ export default function Ajustes() {
         <Row
           icon={Cloud}
           title="Permitir IA en la nube"
-          sub={aiCloudConsent ? "Tus preguntas y el resumen del día pueden ir a un proveedor externo. Nunca tu anamnesis." : "Apagado: el asistente usa la IA de tu equipo o el modo simulado"}
+          sub={
+            aiCloudConsent
+              ? "Con datos reales, tus preguntas y el resumen del día pueden ir a un proveedor verificado. Nunca tu anamnesis."
+              : "Apagado. En esta etapa de desarrollo (datos ficticios) el asistente usa Groq igual."
+          }
         >
           <button onClick={() => setAiCloudConsent(!aiCloudConsent)} role="switch" aria-checked={aiCloudConsent} aria-label="Permitir IA en la nube">
             <Toggle on={aiCloudConsent} />
@@ -137,6 +149,15 @@ export default function Ajustes() {
         className="mt-6 w-full py-3 text-[13px] font-medium text-ink-3"
       >
         Restablecer el prototipo
+      </button>
+      <button
+        onClick={async () => {
+          await clearUserData();
+          window.location.href = "/";
+        }}
+        className="h-11 w-full text-[13px] font-semibold text-red-600 dark:text-red-400"
+      >
+        Cerrar sesión y borrar datos de este teléfono
       </button>
     </main>
   );

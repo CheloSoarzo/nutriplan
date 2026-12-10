@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowUp, Camera, Mic, RotateCcw, Sparkles } from "lucide-react";
+import { ArrowUp, RotateCcw, Sparkles } from "lucide-react";
 import { usePrototype, useDay } from "@/components/prototype-provider";
 import { providerLabel, useAssistant } from "@/components/assistant-provider";
-import { AssistantActions, AssistantNotice, TypingDots } from "@/components/assistant-bits";
+import { AssistantActions, AssistantNotice, ComposerExtras, TypingDots } from "@/components/assistant-bits";
 import { Chip, PageHeader, cx } from "@/components/ui";
 import { render } from "@/core/personality";
 import { DAY_TYPE_LABEL, formatNumber } from "@/core/nutrition";
@@ -65,6 +65,10 @@ export function AssistantChat() {
           <div key={i} className={cx("rise flex", m.role === "user" ? "justify-end" : "gap-2")}>
             {m.role === "assistant" && <Avatar />}
             <div className="max-w-[82%]">
+              {m.photo && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={m.photo} alt="Foto enviada" className="mb-1 ml-auto max-h-48 rounded-2xl" />
+              )}
               <p
                 className={cx(
                   "whitespace-pre-line rounded-3xl px-4 py-2.5 text-[15px] leading-snug",
@@ -110,25 +114,25 @@ export function AssistantChat() {
         }}
         className="sticky bottom-[calc(env(safe-area-inset-bottom)+84px)] flex items-center gap-2 rounded-full border border-line bg-surface p-1.5 shadow-lg shadow-black/5"
       >
-        <a href="/registro?modo=camara" aria-label="Foto" className="grid size-11 place-items-center rounded-full text-ink-2">
-          <Camera className="size-5" />
-        </a>
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Pregunta o cuéntame qué comiste"
           aria-label="Mensaje para el asistente"
-          className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-ink-3"
+          className="min-w-0 flex-1 bg-transparent pl-3 text-[15px] outline-none placeholder:text-ink-3"
         />
-        {input ? (
-          <button type="submit" disabled={busy} aria-label="Enviar" className="grid size-11 place-items-center rounded-full bg-accent text-accent-ink disabled:opacity-40">
-            <ArrowUp className="size-5" />
-          </button>
-        ) : (
-          <a href="/registro?modo=voz" aria-label="Voz" className="grid size-11 place-items-center rounded-full bg-surface-2">
-            <Mic className="size-5" />
-          </a>
-        )}
+        <ComposerExtras
+          disabled={busy}
+          onDictate={setInput}
+          onPhoto={(img) => {
+            const t = input;
+            setInput("");
+            void send(t, img);
+          }}
+        />
+        <button type="submit" disabled={busy || !input.trim()} aria-label="Enviar" className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-accent-ink disabled:opacity-40">
+          <ArrowUp className="size-5" />
+        </button>
       </form>
     </main>
   );

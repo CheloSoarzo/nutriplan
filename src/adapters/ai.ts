@@ -13,7 +13,10 @@ export type VisionCandidate = {
 };
 
 export interface VisionAdapter {
-  analyzeMeal(input: { imageRef: string; plateSize?: "chico" | "normal" | "grande" }): Promise<VisionCandidate[]>;
+  analyzeMeal(input: {
+    imageRef: string;
+    plateSize?: "chico" | "normal" | "grande";
+  }): Promise<VisionCandidate[]>;
 }
 
 export interface SpeechToText {
@@ -34,11 +37,40 @@ export const mockVision: VisionAdapter = {
     await wait(1400);
     const k = plateSize === "grande" ? 1.2 : plateSize === "chico" ? 0.8 : 1;
     return [
-      { label: "Pechuga de pollo a la plancha", foodId: "pollo", grams: Math.round(160 * k), range: [130, 190], confidence: 0.91 },
-      { label: "Arroz blanco cocido", foodId: "arroz", grams: Math.round(170 * k), range: [140, 210], confidence: 0.86 },
-      { label: "Ensalada chilena (tomate y cebolla)", foodId: "ensalada", grams: Math.round(120 * k), range: [90, 160], confidence: 0.78 },
-      { label: "Palta", foodId: "palta", grams: Math.round(35 * k), range: [25, 50], confidence: 0.64 },
-      { label: "Salsa no identificada", grams: 20, range: [10, 30], confidence: 0.32 },
+      {
+        label: "Pechuga de pollo a la plancha",
+        foodId: "pollo",
+        grams: Math.round(160 * k),
+        range: [130, 190],
+        confidence: 0.91,
+      },
+      {
+        label: "Arroz blanco cocido",
+        foodId: "arroz",
+        grams: Math.round(170 * k),
+        range: [140, 210],
+        confidence: 0.86,
+      },
+      {
+        label: "Ensalada chilena (tomate y cebolla)",
+        foodId: "ensalada",
+        grams: Math.round(120 * k),
+        range: [90, 160],
+        confidence: 0.78,
+      },
+      {
+        label: "Palta",
+        foodId: "palta",
+        grams: Math.round(35 * k),
+        range: [25, 50],
+        confidence: 0.64,
+      },
+      {
+        label: "Salsa no identificada",
+        grams: 20,
+        range: [10, 30],
+        confidence: 0.32,
+      },
     ];
   },
 };
@@ -52,27 +84,40 @@ export const mockSpeech: SpeechToText = {
 };
 
 // ---------- Parser local de texto (funciona de verdad, sin IA) ----------
+// Se compara sin tildes ni mayúsculas («Brócoli» = «brocoli»). El orden importa: lo más específico primero.
 const KEYWORDS: { re: RegExp; foodId: string }[] = [
   { re: /porotos?/, foodId: "porotos" },
   { re: /lentejas?/, foodId: "lentejas" },
-  { re: /ensalada/, foodId: "ensalada" },
-  { re: /marraquetas?|pan batido/, foodId: "marraqueta" },
-  { re: /pan integral/, foodId: "pan_integral" },
+  { re: /salsa de tomate|salsa pomodoro/, foodId: "salsa_tomate" },
+  { re: /ensalada|tomate|lechuga/, foodId: "ensalada" },
+  { re: /marraquetas?|pan batido|pan blanco/, foodId: "marraqueta" },
+  { re: /pan integral|tostadas?|pan/, foodId: "pan_integral" },
   { re: /huevos?/, foodId: "huevo" },
-  { re: /palta/, foodId: "palta" },
-  { re: /pollo/, foodId: "pollo" },
+  { re: /palta|aguacate/, foodId: "palta" },
+  { re: /pollo|pechuga/, foodId: "pollo" },
+  { re: /pavo/, foodId: "pavo" },
   { re: /arroz/, foodId: "arroz" },
   { re: /avena/, foodId: "avena" },
-  { re: /pl[aá]tanos?/, foodId: "platano" },
+  { re: /platanos?|banana/, foodId: "platano" },
   { re: /manzanas?/, foodId: "manzana" },
   { re: /yogu?r/, foodId: "yogur" },
-  { re: /salm[oó]n/, foodId: "salmon" },
-  { re: /quinoa/, foodId: "quinoa" },
-  { re: /papas?/, foodId: "papa" },
-  { re: /fideos|tallarines|pasta/, foodId: "fideos" },
+  { re: /salmon/, foodId: "salmon" },
+  { re: /quinoa|quinua/, foodId: "quinoa" },
+  { re: /papas?|pure/, foodId: "papa" },
+  { re: /fideos|tallarines|pasta|spaghetti|espagueti/, foodId: "fideos" },
   { re: /leche/, foodId: "leche" },
   { re: /queso|quesillo/, foodId: "queso" },
+  { re: /brocoli|brecol/, foodId: "brocoli" },
+  { re: /posta|carne|vacuno|bistec|filete|lomo|asado/, foodId: "carne" },
+  { re: /nuez|nueces/, foodId: "nueces" },
+  { re: /aceite/, foodId: "aceite" },
+  { re: /isotonica|gatorade|powerade/, foodId: "bebida_isotonica" },
+  { re: /\bgel\b/, foodId: "gel" },
 ];
+
+/** Minúsculas y sin tildes, para comparar nombres de alimentos. */
+const plain = (t: string) =>
+  t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 const QUANTITIES: { re: RegExp; factor: number }[] = [
   { re: /\bmedi[ao]\b/, factor: 0.5 },
@@ -83,20 +128,35 @@ const QUANTITIES: { re: RegExp; factor: number }[] = [
 
 export const localParser: MealTextParser = {
   parse(text) {
-    const parts = text
-      .toLowerCase()
-      .split(/,| y | con /)
+    const parts = plain(text)
+      .split(/,|;|\n| y | con /)
       .map((p) => p.trim())
       .filter(Boolean);
     const out: ParsedItem[] = [];
     for (const part of parts) {
       const hit = KEYWORDS.find((k) => k.re.test(part));
-      if (!hit) continue;
+      // Gramos explícitos («arroz 150 g»), por ejemplo los que estima la IA al mirar una foto.
+      const g = part.match(/(\d{1,4}(?:[.,]\d+)?)\s*(?:g|gr|grs|gramos)\b/);
+      const grams = g
+        ? Math.min(
+            1500,
+            Math.max(1, Math.round(Number(g[1].replace(",", ".")))),
+          )
+        : null;
+      if (!hit) {
+        // Sin datos en el catálogo: se informa, sin inventarle valores.
+        if (grams) out.push({ label: part.replace(g![0], "").trim(), grams });
+        continue;
+      }
       const f = CATALOG[hit.foodId];
       const q = QUANTITIES.find((q) => q.re.test(part));
       const factor = q?.factor ?? 1;
       if (out.some((o) => o.foodId === hit.foodId)) continue;
-      out.push({ label: f.name, foodId: f.id, grams: Math.round(f.usualPortion * factor) });
+      out.push({
+        label: f.name,
+        foodId: f.id,
+        grams: grams ?? Math.round(f.usualPortion * factor),
+      });
     }
     return out;
   },

@@ -9,7 +9,7 @@ import { Button, Card, Chip, DemoBadge, MacroInline, PageHeader, SectionTitle, c
 import { formatNumber, roundMacros } from "@/core/nutrition";
 import { itemMacros, mealMacros } from "@/lib/meals";
 import { foodName, unitOf } from "@/lib/format";
-import { RECIPES } from "@/mocks/recipes";
+import { recipeFor } from "@/mocks/recipes";
 import { TODAY } from "@/mocks/plan";
 
 // Detalle de una comida: ingredientes con porciones y preparación paso a paso.
@@ -33,7 +33,7 @@ export default function Comida() {
   }
 
   const m = mealMacros(meal);
-  const recipe = RECIPES[meal.title];
+  const recipe = recipeFor(meal);
 
   return (
     <main>

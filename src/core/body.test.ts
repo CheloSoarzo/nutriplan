@@ -18,9 +18,9 @@ describe("interpretEval", () => {
     expect(r.some((i) => i.tone === "atencion")).toBe(false);
   });
 
-  it("cambios chicos se describen como variación del equipo", () => {
+  it("cambios chicos se describen como estables, en frase simple", () => {
     const r = interpretEval({ ...base, fatPct: 22.4, muscleKg: 36.3 }, base);
-    expect(r[0].text).toMatch(/variación normal del equipo/);
+    expect(r[0].text).toBe("Tu grasa corporal se mantiene estable.");
     expect(r.some((i) => i.tone === "atencion")).toBe(false);
   });
 

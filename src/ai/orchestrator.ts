@@ -1,132 +1,678 @@
-// Orquestador del asistente: la IA conversa y pide herramientas; el sistema calcula y verifica.
-// Flujo: riesgo → respuesta fija | prompt con contexto mínimo → herramientas (máx. 4 rondas) →
-// verificador de números (1 reintento; si no, resúmenes del sistema) → vocabulario autorizado → acciones.
+// Orquestador del asistente: la IA conversa y pide herramientas; el motor calcula; el sistema valida.
+// 1. Riesgo → respuesta fija sin IA.
+// 2. Proveedor permitido según el modo de datos (ficticios/reales) y el permiso de la persona.
+// 3. Herramientas (máx. 4 rondas). La respuesta final llega por la herramienta `responder`, con cifras
+//    citadas como {clave}: el sistema pone los valores del motor y rechaza claves o números inventados.
+// 4. Si algo falla: 1 reintento; si no, respuesta de respaldo escrita por el motor, marcada como tal.
 import type { CommunicationProfile } from "@/core/personality";
-import { RISK_REPLY, allowedNumbers, enforceVocabulary, isRisk, unverifiedNumbers } from "./guard";
-import { mockProvider } from "./mock-provider";
-import { getProvider } from "./providers";
+import {
+  fillFigures,
+  hasArithmetic,
+  hasTokens,
+  withoutTokens,
+} from "./figures";
+import {
+  RISK_REPLY,
+  allowedNumbers,
+  unverifiedNutritionNumbers,
+  enforceVocabulary,
+  isRisk,
+} from "./guard";
+import {
+  norm,
+  addMemory,
+  detectMemory,
+  memoryForPrompt,
+  type MemoryInput,
+} from "./memory";
+import { mockProvider, pickTools, previousSlot } from "./mock-provider";
+import { estimateTokens, getProvider } from "./providers";
 import { systemPrompt } from "./prompt";
-import { TOOL_SPECS, dayContext, runTool } from "./tools";
-import type { AssistantAction, AssistantReply, ChatMessage, ChatProvider, UserSnapshot } from "./types";
+import {
+  RECORDAR,
+  RESPOND_SPEC,
+  TOOL_SPECS,
+  contextFigures,
+  dayContext,
+  runTool,
+} from "./tools";
+import {
+  ProviderError,
+  type AssistantAction,
+  type AssistantReply,
+  type ChatMessage,
+  type ChatProvider,
+  type MemoryItem,
+  type ProviderErrorKind,
+  type ToolCall,
+  type ProviderReply,
+  type UserSnapshot,
+} from "./types";
 
 export type Turn = { role: "user" | "assistant"; content: string };
 
 export type ChatInput = {
+  /** Historial de la conversación (lo guarda el servidor) con el mensaje nuevo al final. */
   messages: Turn[];
   snapshot: UserSnapshot;
   profile: CommunicationProfile;
-  /** La persona autorizó enviar su conversación a un proveedor en la nube (Ajustes). */
+  /** La persona autorizó enviar su conversación a un proveedor en la nube (Perfil → Privacidad). */
   consentExternal: boolean;
+  /** Foto de comida (data URL) que acompaña al último mensaje. Se usa en esta llamada y no se guarda. */
+  image?: string;
+};
+
+/** Datos de la llamada para métricas: sin contenido de la conversación. */
+export type CallStats = {
+  provider: string;
+  model?: string;
+  mode: AssistantReply["mode"];
+  calls: number;
+  promptTokens: number;
+  completionTokens: number;
+  latencyMs: number;
+  tools: string[];
+  error?: ProviderErrorKind;
+  /** Código corto del proveedor (sin contenido), para diagnosticar. */
+  errorCode?: string;
+  /** Motivo si la respuesta de la IA se reemplazó por la del motor. */
+  fallback?: FallbackReason;
+  structured: boolean;
+  /** Llamadas al modelo que fallaron (se cuentan en el costo con tokens de entrada estimados). */
+  failedCalls?: number;
+};
+type Counters = {
+  calls: number;
+  promptTokens: number;
+  completionTokens: number;
+  failedCalls?: number;
 };
 
 const MAX_ROUNDS = 4;
-const HISTORY = 8;
+/** Máximo de llamadas al modelo por mensaje (rondas, reintento de validación y de herramientas incluidos). */
+export const maxCallsPerRequest = (env: Env = process.env) =>
+  Math.min(6, Math.max(1, Number(env.AI_MAX_CALLS_PER_REQUEST) || 4));
+/** Mensajes previos que se envían (no todo el historial) y largo máximo de cada uno: ahorra tokens. */
+const HISTORY = 6;
+const HISTORY_CHARS = 400;
+export const PHOTO_NEEDS_AI =
+  "Para leer fotos necesito la IA en la nube y ahora no está disponible. Cuéntame qué comiste, por ejemplo «arroz con pollo y ensalada», y lo calculo.";
+type Env = Record<string, string | undefined>;
 
-export async function respond(input: ChatInput, opts: { provider?: ChatProvider; env?: Record<string, string | undefined> } = {}): Promise<AssistantReply> {
-  const userText = [...input.messages].reverse().find((m) => m.role === "user")?.content.trim() ?? "";
-  if (!userText) return { text: "¿En qué te ayudo?", actions: [], suggestions: [], provider: "sistema", verified: true, tools: [] };
+/** ¿Se puede mandar esta conversación a un proveedor externo? (D17, requisito 10 de Chelo) */
+export function externalAllowed(
+  provider: ChatProvider,
+  consent: boolean,
+  env: Env,
+): { ok: boolean; reason?: string } {
+  if (!provider.external) return { ok: true };
+  const mode = env.AI_DATA_MODE ?? "ficticios";
+  if (mode === "ficticios") return { ok: true };
+  const verified = (env.AI_VERIFIED_PROVIDERS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (!verified.includes(provider.id))
+    return {
+      ok: false,
+      reason:
+        "Con datos reales solo se usan proveedores con condiciones de privacidad verificadas, y este todavía no lo está.",
+    };
+  if (!consent)
+    return {
+      ok: false,
+      reason: "La IA en la nube está desactivada en tu perfil.",
+    };
+  return { ok: true };
+}
 
+export async function respond(
+  input: ChatInput,
+  opts: {
+    provider?: ChatProvider;
+    env?: Env;
+    now?: () => number;
+    /** Motivo para usar el respaldo (p. ej. presupuesto del día). */ fallbackReason?: string;
+  } = {},
+): Promise<{ reply: AssistantReply; stats: CallStats; memory: MemoryItem[] }> {
+  const env = opts.env ?? process.env;
+  const now = opts.now ?? Date.now;
+  const started = now();
+  const memory = input.snapshot.memory ?? [];
+  const userText =
+    [...input.messages]
+      .reverse()
+      .find((m) => m.role === "user")
+      ?.content.trim() ?? "";
+  const sys = (text: string): AssistantReply => ({
+    text,
+    actions: [],
+    suggestions: [],
+    provider: "sistema",
+    verified: true,
+    tools: [],
+    mode: "sistema",
+    structured: false,
+    remembered: [],
+  });
+  const statsOf = (
+    r: AssistantReply,
+    extra: Partial<CallStats> = {},
+  ): CallStats => ({
+    provider: r.provider,
+    mode: r.mode,
+    calls: 0,
+    promptTokens: 0,
+    completionTokens: 0,
+    latencyMs: now() - started,
+    tools: r.tools,
+    structured: r.structured,
+    ...extra,
+  });
+
+  if (!userText) {
+    const r = sys("¿En qué te ayudo?");
+    return { reply: r, stats: statsOf(r), memory };
+  }
   // Riesgo: no pasa por la IA ni lleva humor.
-  if (isRisk(userText)) return { text: RISK_REPLY, actions: [], suggestions: [], provider: "sistema", verified: true, tools: [] };
-
-  let provider = opts.provider ?? (await getProvider(opts.env));
-  let notice: string | undefined;
-  if (provider.external && !input.consentExternal) {
-    provider = mockProvider;
-    notice = "La IA en la nube está desactivada en Ajustes, así que respondí en modo simulado.";
+  if (isRisk(userText)) {
+    const r = sys(RISK_REPLY);
+    return { reply: r, stats: statsOf(r), memory };
   }
 
+  let provider = opts.provider ?? (await getProvider(env));
+  let notice: string | undefined;
+  const gate = externalAllowed(provider, input.consentExternal, env);
+  if (!gate.ok) {
+    provider = mockProvider;
+    notice = `${gate.reason} Respondí con el respaldo del sistema, sin IA.`;
+  } else if (provider === mockProvider) {
+    notice = `${opts.fallbackReason ?? "No hay un proveedor de IA configurado."} Respondí con el respaldo del sistema, sin IA.`;
+  }
+
+  // Foto sin un modelo que pueda verla: el motor no adivina, pide la descripción.
+  if (input.image && !provider.vision) {
+    const r: AssistantReply = {
+      ...sys(PHOTO_NEEDS_AI),
+      provider: provider.id,
+      mode: "respaldo",
+      suggestions: ["Almorcé arroz con pollo y ensalada"],
+      ...(notice ? { notice } : {}),
+    };
+    return { reply: r, stats: statsOf(r, { model: provider.model }), memory };
+  }
+
+  const counters: Counters = { calls: 0, promptTokens: 0, completionTokens: 0 };
   try {
-    return { ...(await run(provider, input)), ...(notice ? { notice } : {}) };
-  } catch {
-    // El modelo no respondió (apagado, sin clave, límite gratis agotado): el sistema responde igual.
-    const r = await run(mockProvider, input);
-    return { ...r, notice: `No pude conectar con ${provider.id}; respondí en modo simulado.` };
+    const out = await run(
+      provider,
+      input,
+      memory,
+      counters,
+      maxCallsPerRequest(env),
+    );
+    if (out.fallback)
+      notice = `${FALLBACK_NOTICE[out.fallback]} Respondí con el cálculo del motor, sin IA.`;
+    const reply = { ...out.reply, ...(notice ? { notice } : {}) };
+    return {
+      reply,
+      stats: statsOf(reply, {
+        ...counters,
+        model: provider.model,
+        ...(out.fallback ? { fallback: out.fallback } : {}),
+      }),
+      memory: out.memory,
+    };
+  } catch (e) {
+    // El proveedor falló (sin clave, límite gratis agotado, caído, lento): el sistema responde igual.
+    const kind: ProviderErrorKind =
+      e instanceof ProviderError ? e.kind : "bad_response";
+    const out = await run(mockProvider, input, memory, {
+      calls: 0,
+      promptTokens: 0,
+      completionTokens: 0,
+    });
+    const reply = {
+      ...out.reply,
+      notice: `${FAIL_NOTICE[kind]} Respondí con el respaldo del sistema, sin IA.`,
+    };
+    return {
+      reply,
+      stats: statsOf(reply, {
+        ...counters,
+        model: provider.model,
+        error: kind,
+        ...(e instanceof ProviderError && e.code ? { errorCode: e.code } : {}),
+        provider: provider.id,
+      }),
+      memory: out.memory,
+    };
   }
 }
 
-async function run(provider: ChatProvider, input: ChatInput): Promise<AssistantReply> {
-  const context = dayContext(input.snapshot);
-  const history = input.messages.slice(-HISTORY).map<ChatMessage>((m) => ({ role: m.role, content: m.content }));
-  const msgs: ChatMessage[] = [{ role: "system", content: systemPrompt(input.profile, context) }, ...history];
+const FAIL_NOTICE: Record<ProviderErrorKind, string> = {
+  timeout: "La IA tardó demasiado.",
+  rate_limited: "Se alcanzó el límite gratis del proveedor de IA por ahora.",
+  auth: "Falta o no sirve la clave del proveedor de IA.",
+  unavailable: "El proveedor de IA no está disponible.",
+  bad_response: "La IA respondió algo que no pude usar.",
+};
 
-  const sources = [JSON.stringify(context), ...input.messages.filter((m) => m.role === "user").map((m) => m.content)];
+export { fillFigures } from "./figures";
+
+/** Recorta un mensaje antiguo del historial (los recientes y el actual van completos). */
+export function clip(text: string, max: number) {
+  return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
+}
+
+/**
+ * Quita un trozo repetido seguido («es día de descanso porque es día de descanso porque…»), que aparece cuando
+ * la IA escribe la misma idea que ya trae una clave.
+ */
+export function collapseRepeats(text: string): string {
+  let out = text;
+  for (let i = 0; i < 3; i++) {
+    const next = out.replace(/(\b[^.!?]{12,120}?)(?:[\s,;:]+\1)+/giu, "$1");
+    if (next === out) break;
+    out = next;
+  }
+  return out;
+}
+
+/** Quita saludos al inicio cuando la conversación ya empezó (requisito 2: sin saludos innecesarios). */
+export function stripGreeting(
+  text: string,
+  conversationStarted: boolean,
+): string {
+  if (!conversationStarted) return text;
+  const out = text.replace(
+    /^\s*[¡]?\s*(hola|buenas|buenos d[ií]as|buenas tardes|buenas noches|qu[eé] tal|qu[eé] onda)\b[^.!?\n]{0,25}[.!?,]\s*/i,
+    "",
+  );
+  return out ? out[0].toUpperCase() + out.slice(1) : text;
+}
+
+async function run(
+  provider: ChatProvider,
+  input: ChatInput,
+  memory: MemoryItem[],
+  counters: Counters,
+  maxCalls = 4,
+): Promise<{
+  reply: AssistantReply;
+  memory: MemoryItem[];
+  fallback?: FallbackReason;
+}> {
+  const s = input.snapshot;
+  const context = dayContext(s);
+  const figures: Record<string, string> = { ...contextFigures(s) };
+  const recent = input.messages.slice(-HISTORY);
+  const history = recent.map<ChatMessage>((m, i) => {
+    const last = i === recent.length - 1;
+    const content = last ? m.content : clip(m.content, HISTORY_CHARS);
+    return last && m.role === "user" && input.image
+      ? { role: "user", content, images: [input.image] }
+      : { role: m.role, content };
+  });
+  const started = input.messages
+    .slice(0, -1)
+    .some((m) => m.role === "assistant");
+  const msgs: ChatMessage[] = [
+    {
+      role: "system",
+      content: systemPrompt(input.profile, context, {
+        figures: Object.keys(figures),
+        memory: memoryForPrompt(memory),
+        started,
+      }),
+    },
+    ...history,
+  ];
+
+  const sources = [
+    JSON.stringify(context),
+    ...input.messages.filter((m) => m.role === "user").map((m) => m.content),
+  ];
   const summaries: string[] = [];
   const actions: AssistantAction[] = [];
   const used: string[] = [];
+  const toRemember: MemoryInput[] = [];
+  const chat = async (tools = [...TOOL_SPECS, RESPOND_SPEC]) => {
+    // Tope duro de llamadas al modelo por solicitud: nunca hay reintentos ilimitados.
+    if (counters.calls >= maxCalls)
+      throw new ProviderError(
+        "bad_response",
+        "se alcanzó el máximo de llamadas por solicitud",
+        false,
+        undefined,
+        "max_llamadas",
+      );
+    counters.calls++;
+    let r: ProviderReply;
+    try {
+      r = await provider.chat(msgs, tools);
+    } catch (e) {
+      // La llamada fallida igual cuenta en el costo: tokens de entrada estimados.
+      counters.failedCalls = (counters.failedCalls ?? 0) + 1;
+      counters.promptTokens +=
+        e instanceof ProviderError && e.estimatedPromptTokens != null
+          ? e.estimatedPromptTokens
+          : provider.external
+            ? estimateTokens(msgs, tools)
+            : 0;
+      throw e;
+    }
+    if (r.usage) {
+      counters.promptTokens += r.usage.promptTokens;
+      counters.completionTokens += r.usage.completionTokens;
+    }
+    return r;
+  };
 
-  let text = "";
-  for (let round = 0; round < MAX_ROUNDS; round++) {
-    const reply = await provider.chat(msgs, TOOL_SPECS);
+  let proposal: { title: string; summary: string } | null = null;
+  const done = new Set<string>();
+  const execTool = (tc: ToolCall) => {
+    // Si el modelo pide algo que el sistema ya le entregó, no se repite (ahorra tokens).
+    const key = `${tc.name}:${JSON.stringify(tc.args ?? {})}`;
+    if (
+      done.has(key) ||
+      (tc.name !== "proponer_cambio_comida" &&
+        tc.name !== "recordar" &&
+        [...done].some((k) => k.startsWith(`${tc.name}:`)))
+    ) {
+      msgs.push({
+        role: "tool",
+        toolCallId: tc.id,
+        name: tc.name,
+        content: '{"nota":"ya entregado arriba"}',
+      });
+      return;
+    }
+    done.add(key);
+    const r = runTool(tc.name, tc.args ?? {}, s);
+    used.push(tc.name);
+    if (r.summary) summaries.push(r.summary);
+    if (r.actions) actions.push(...r.actions);
+    if (r.actions?.some((a) => a.kind === "swap"))
+      proposal = {
+        title: String(r.figures.propuesta_plato ?? ""),
+        summary: r.summary,
+      };
+    if (r.remember) toRemember.push(r.remember);
+    Object.assign(figures, r.figures);
+    // Al modelo va lo justo: el resumen, las cifras citables y los datos (sin repetir lo que ya está en cifras).
+    const content = JSON.stringify({
+      resumen: r.summary,
+      cifras: r.figures,
+      datos: r.data,
+    });
+    sources.push(content);
+    msgs.push({ role: "tool", toolCallId: tc.id, name: tc.name, content });
+  };
+
+  // El sistema adelanta las herramientas que la pregunta claramente necesita. Así casi siempre basta una
+  // llamada al modelo (solo `responder`), lo que cuida el límite de tokens por minuto del plan gratis.
+  const userText =
+    [...input.messages].reverse().find((m) => m.role === "user")?.content ?? "";
+  // Con foto el sistema no adivina qué hay en el plato: primero la mira el modelo.
+  const pre = (
+    input.image ? [] : pickTools(userText, previousSlot(input.messages))
+  ).map((t, i) => ({
+    ...t,
+    id: `pre_${i}`,
+  }));
+  if (pre.length) {
+    msgs.push({ role: "assistant", content: "", toolCalls: pre });
+    pre.forEach(execTool);
+  }
+
+  let final: { mensaje: string; sugerencias?: string[] } | null = null;
+  let plain = "";
+  let retried = false;
+  let emptyRetried = false;
+  let invalidFinal = false;
+  for (let round = 0; round < MAX_ROUNDS && !final; round++) {
+    const tools =
+      round === MAX_ROUNDS - 1 || retried
+        ? [RESPOND_SPEC]
+        : round === 0 && pre.length
+          ? // Con datos adelantados: responder, recordar y las mismas herramientas adelantadas (por si pide «otra»).
+            // Ofrecer menos de lo que el modelo quiere llamar hace que Groq responda 400.
+            [
+              RESPOND_SPEC,
+              RECORDAR,
+              ...TOOL_SPECS.filter(
+                (t) =>
+                  t.name !== "recordar" && pre.some((x) => x.name === t.name),
+              ),
+            ]
+          : [...TOOL_SPECS, RESPOND_SPEC];
+    let reply: ProviderReply;
+    try {
+      reply = await chat(tools);
+    } catch (e) {
+      // Si el modelo intentó usar una herramienta que no se le ofreció, se repite la ronda con todas.
+      if (
+        e instanceof ProviderError &&
+        e.kind === "bad_response" &&
+        tools.length < TOOL_SPECS.length + 1
+      )
+        reply = await chat([...TOOL_SPECS, RESPOND_SPEC]);
+      else throw e;
+    }
     if (!reply.toolCalls.length) {
-      text = reply.content.trim();
+      plain = reply.content.trim();
+      // Respuesta vacía (por ejemplo, el razonamiento se comió el tope de salida): un reintento pidiendo solo `responder`.
+      if (!plain && !emptyRetried && round < MAX_ROUNDS - 1) {
+        emptyRetried = true;
+        retried = true;
+        msgs.push({
+          role: "user",
+          content:
+            "(Sistema) Tu respuesta llegó vacía. Responde ahora con la herramienta `responder`, usando los datos que ya tienes.",
+        });
+        continue;
+      }
       break;
     }
-    msgs.push({ role: "assistant", content: reply.content, toolCalls: reply.toolCalls });
-    for (const tc of reply.toolCalls) {
-      const r = runTool(tc.name, tc.args ?? {}, input.snapshot);
-      used.push(tc.name);
-      if (r.summary) summaries.push(r.summary);
-      if (r.actions) actions.push(...r.actions);
-      const content = JSON.stringify({ resumen: r.summary, datos: r.data });
-      sources.push(content);
-      msgs.push({ role: "tool", toolCallId: tc.id, name: tc.name, content });
-    }
-  }
-
-  const fallback = () => summaries.join(" ") || "No tengo ese dato calculado todavía. Pregúntame por tu día, tu entrenamiento, tu progreso o pídeme cambiar una comida.";
-  let verified = true;
-  if (!text) {
-    text = fallback();
-    verified = false;
-  }
-
-  // Verificador de números: todo número debe venir del sistema.
-  const allowed = allowedNumbers(sources);
-  let bad = unverifiedNumbers(text, allowed);
-  if (bad.length && provider !== mockProvider) {
-    msgs.push({ role: "assistant", content: text });
     msgs.push({
-      role: "system",
-      content: `Estos números no vienen del sistema: ${bad.join(", ")}. Reescribe la respuesta usando solo números de las herramientas o del contexto, sin calcular. No llames herramientas.`,
+      role: "assistant",
+      content: reply.content,
+      toolCalls: reply.toolCalls,
     });
-    try {
-      const retry = await provider.chat(msgs, []);
-      if (retry.content.trim()) text = retry.content.trim();
-    } catch {
-      /* se usa el respaldo */
+    // Primero las herramientas de datos, al final `responder`, para que pueda citar sus cifras.
+    for (const tc of [...reply.toolCalls].sort(
+      (a, b) => Number(a.name === "responder") - Number(b.name === "responder"),
+    )) {
+      if (tc.name !== "responder") {
+        execTool(tc);
+        continue;
+      }
+      const check = validateFinal(tc.args, figures, sources);
+      if (check.ok) {
+        final = check.value;
+        msgs.push({
+          role: "tool",
+          toolCallId: tc.id,
+          name: tc.name,
+          content: '{"ok":true}',
+        });
+      } else if (!retried) {
+        retried = true;
+        msgs.push({
+          role: "tool",
+          toolCallId: tc.id,
+          name: tc.name,
+          content: JSON.stringify({ ok: false, error: check.error }),
+        });
+      } else {
+        msgs.push({
+          role: "tool",
+          toolCallId: tc.id,
+          name: tc.name,
+          content: '{"ok":false}',
+        });
+        invalidFinal = true;
+        round = MAX_ROUNDS; // se usa el respaldo
+      }
     }
-    bad = unverifiedNumbers(text, allowed);
-    verified = false;
-  }
-  if (bad.length) {
-    text = fallback();
-    verified = false;
   }
 
+  const isMock = provider === mockProvider;
+  let structured = false;
+  let verified = true;
+  let text = "";
+  let fallback: FallbackReason | undefined;
+  if (final) {
+    structured = true;
+    text = fillFigures(final.mensaje, figures).text;
+    verified = !retried;
+  } else if (plain) {
+    // Respuesta sin estructura: se acepta solo si sus cifras se resuelven y vienen del sistema.
+    const filled = fillFigures(plain, figures);
+    const allowed = allowedNumbers([...sources, ...Object.values(figures)]);
+    if (filled.unknown.length || hasArithmetic(filled.text))
+      fallback = "expresion_invalida";
+    else if (unverifiedNutritionNumbers(withoutTokens(plain), allowed).length)
+      fallback = "cifras_a_mano";
+    else text = filled.text;
+    verified = false; // válida, pero sin estructura
+  } else fallback = invalidFinal ? "validacion" : "sin_respuesta";
+
+  if (fallback || !text) {
+    fallback ??= "sin_respuesta";
+    text =
+      summaries.join(" ") ||
+      "No tengo ese dato calculado todavía. Pregúntame por tu día, tu entrenamiento, tu progreso o pídeme cambiar una comida.";
+    verified = false;
+  }
+  const usedFallback = !!fallback;
+
+  text = collapseRepeats(stripGreeting(text, started));
+  // Si hay una propuesta de cambio, el texto tiene que decir qué se propone; el botón confirma, no el chat.
+  const prop = proposal as { title: string; summary: string } | null; // se asigna dentro de execTool
+  if (prop && !usedFallback) {
+    text = text
+      .replace(/[^.!?]*\b(confirm[ae]s?|confirmar)\b[^.!?]*\?/gi, "")
+      .trim();
+    const key = norm(prop.title).split(" ").slice(0, 2).join(" ");
+    if (key && !norm(text).includes(key))
+      text = `${prop.summary} ${text}`.trim();
+    text ||= prop.summary;
+  }
   const vocab = enforceVocabulary(text, input.profile);
   if (vocab.changed) verified = false;
 
+  // Memoria: con IA, lo que pidió guardar con `recordar`; en respaldo, frases explícitas de la persona.
+  if (isMock || usedFallback)
+    toRemember.push(
+      ...detectMemory(
+        [...input.messages].reverse().find((m) => m.role === "user")?.content ??
+          "",
+      ),
+    );
+  let mem = memory;
+  const remembered: MemoryItem[] = [];
+  for (const m of toRemember) {
+    const r = addMemory(mem, m);
+    mem = r.list;
+    if (r.added) remembered.push(r.added);
+  }
+
+  const suggestions = final?.sugerencias
+    ?.filter((x) => typeof x === "string" && x.length < 60 && !hasTokens(x))
+    .slice(0, 3);
   return {
-    text: vocab.text,
-    actions: dedupe(actions),
-    suggestions: suggestionsFor(used, input.snapshot),
-    provider: provider.id,
-    verified,
-    tools: used,
+    reply: {
+      text: vocab.text,
+      actions: dedupe(actions),
+      suggestions: suggestions?.length ? suggestions : suggestionsFor(used, s),
+      provider: provider.id,
+      verified: verified && !usedFallback,
+      tools: used,
+      mode: isMock || usedFallback ? "respaldo" : "ia",
+      structured,
+      remembered,
+    },
+    memory: mem,
+    fallback: isMock ? undefined : fallback,
   };
+}
+
+/** Por qué una respuesta de la IA no se usó (para métricas y para mejorar el prompt). */
+export type FallbackReason =
+  | "validacion"
+  | "expresion_invalida"
+  | "cifras_a_mano"
+  | "sin_respuesta";
+const FALLBACK_NOTICE: Record<FallbackReason, string> = {
+  validacion: "La respuesta de la IA no pasó la validación de cifras.",
+  expresion_invalida: "La IA intentó un cálculo que no pude verificar.",
+  cifras_a_mano: "La IA escribió cifras que no vienen del motor.",
+  sin_respuesta: "La IA no terminó su respuesta.",
+};
+
+/** Valida la respuesta estructurada: claves conocidas, sin números de nutrición escritos a mano. */
+export function validateFinal(
+  args: Record<string, unknown>,
+  figures: Record<string, string>,
+  sources: string[],
+):
+  | { ok: true; value: { mensaje: string; sugerencias?: string[] } }
+  | { ok: false; error: string } {
+  const mensaje = typeof args.mensaje === "string" ? args.mensaje.trim() : "";
+  if (!mensaje) return { ok: false, error: "Falta «mensaje»." };
+  if (mensaje.length > 900)
+    return { ok: false, error: "El mensaje es muy largo: máximo 4 frases." };
+  const { unknown } = fillFigures(mensaje, figures);
+  if (unknown.length)
+    return {
+      ok: false,
+      error: `No pude resolver: ${unknown.map((u) => `{${u}}`).join(", ")}. Dentro de {} va solo una clave, o una resta o suma de dos claves de la misma unidad. Claves disponibles: ${Object.keys(figures).join(", ")}.`,
+    };
+  if (hasArithmetic(fillFigures(mensaje, figures).text))
+    return {
+      ok: false,
+      error:
+        "No hagas cuentas con cifras (ni restas ni sumas): usa la clave que ya trae el resultado, por ejemplo {restante_carbohidratos} o {consumido_carbohidratos}.",
+    };
+  const handWritten = unverifiedNutritionNumbers(
+    withoutTokens(mensaje),
+    allowedNumbers(sources),
+  );
+  if (handWritten.length)
+    return {
+      ok: false,
+      error: `Escribiste a mano ${handWritten.join(", ")}: cada valor nutricional va como {clave}, y la clave ya incluye la unidad.`,
+    };
+  const sugerencias = Array.isArray(args.sugerencias)
+    ? args.sugerencias.map(String)
+    : undefined;
+  return { ok: true, value: { mensaje, sugerencias } };
 }
 
 function dedupe(list: AssistantAction[]) {
   const seen = new Set<string>();
-  return list.filter((a) => (seen.has(a.label) ? false : (seen.add(a.label), true)));
+  return list.filter((a) =>
+    seen.has(a.label) ? false : (seen.add(a.label), true),
+  );
 }
 
 function suggestionsFor(tools: string[], s: UserSnapshot): string[] {
   const trains = s.trainings.some((t) => t.date === s.today);
-  if (tools.includes("proponer_cambio_comida")) return ["Otra opción", "¿Cómo va mi día?"];
-  if (tools.includes("estrategia_entrenamiento")) return ["¿Y después de entrenar?", "Cámbiame la cena"];
-  if (tools.includes("progreso_corporal")) return ["¿Cómo va mi día?", "¿Qué como antes de entrenar?"];
-  if (tools.includes("proponer_entrenamiento")) return ["¿Qué como antes?", "¿Cómo queda mi día?"];
-  return [trains ? "¿Qué como antes de entrenar?" : "¿Por qué menos carbohidratos hoy?", "Cámbiame la cena", "¿Cómo va mi progreso?"];
+  if (tools.includes("proponer_cambio_comida"))
+    return ["Otra opción", "¿Cómo va mi día?"];
+  if (tools.includes("estrategia_entrenamiento"))
+    return ["¿Y después de entrenar?", "Cámbiame la cena"];
+  if (tools.includes("progreso_corporal"))
+    return ["¿Cómo va mi día?", "¿Qué como antes de entrenar?"];
+  if (tools.includes("proponer_entrenamiento"))
+    return ["¿Qué como antes?", "¿Cómo queda mi día?"];
+  return [
+    trains
+      ? "¿Qué como antes de entrenar?"
+      : "¿Por qué menos carbohidratos hoy?",
+    "Cámbiame la cena",
+    "¿Cómo va mi progreso?",
+  ];
 }

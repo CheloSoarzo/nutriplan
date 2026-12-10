@@ -20,6 +20,7 @@ const SCREENS: [string, string][] = [
   ["16-preparacion", "/comida/2026-12-10-descanso-2"],
   ["17-agregar-inbody", "/progreso/inbody"],
   ["18-medidas", "/medidas"],
+  ["19-consumo-ia", "/ajustes/ia"],
 ];
 
 for (const scheme of ["light", "dark"] as const) {
@@ -76,6 +77,8 @@ test("flujo: el asistente propone un cambio de comida y se aplica al confirmar",
   const card = page.locator('a[href^="/comida/"]').filter({ hasText: "Cena" });
   await expect(card).toContainText(new RegExp(title, "i"));
   await card.click();
+  // La comida propuesta trae su preparación, igual que las del plan.
+  await expect(page.getByText("Preparación", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Volver a la comida original" }).click();
   await expect(page.getByRole("button", { name: "Volver a la comida original" })).toHaveCount(0);
 });
@@ -133,7 +136,7 @@ test("flujo: leer un informe Fitdays con OCR local, revisar, interpretar y guard
   await expect(page.getByLabel("Músculo esquelético")).toHaveValue("37");
   await expect(page.getByLabel("Grasa visceral")).toHaveValue("8");
   await expect(page.getByLabel("Metabolismo basal")).toHaveValue("1752");
-  await expect(page.getByTestId("insights")).toContainText("Grasa corporal estable (−0,7 puntos)");
+  await expect(page.getByTestId("insights")).toContainText("Tu grasa corporal se mantiene estable");
   await page.getByLabel("Grasa corporal").fill("23,5");
   await expect(page.getByTestId("insights")).toContainText("La grasa corporal subió 2,3 puntos");
   await page.getByLabel("Grasa corporal").fill("20,5");
@@ -213,4 +216,50 @@ test("accesibilidad: botones de la navegación y de quitar tienen al menos 44 px
     expect(box!.height, name).toBeGreaterThanOrEqual(44);
     expect(box!.width, name).toBeGreaterThanOrEqual(44);
   }
+});
+
+test("flujo: el asistente recuerda lo que no te gusta, lo muestra en Perfil y se puede olvidar", async ({ page }) => {
+  await page.goto("/asistente?q=" + encodeURIComponent("No me gusta el salmón"));
+  await expect(page.getByText(/Lo recordaré: salmon/)).toBeVisible();
+  await expect(page.locator('[data-mode="respaldo"]').first()).toContainText("Respaldo sin IA");
+  // La conversación queda guardada para esta sesión.
+  await page.reload();
+  await expect(page.getByText("No me gusta el salmón")).toBeVisible();
+  await page.goto("/ajustes");
+  const list = page.getByTestId("memory-list");
+  await expect(list).toContainText("Evita: salmon");
+  await page.getByRole("button", { name: "Olvidar salmon" }).click();
+  await expect(list).not.toContainText("salmon");
+});
+
+test("flujo: cerrar sesión borra conversación y memoria de este teléfono", async ({ page }) => {
+  await page.goto("/asistente?q=" + encodeURIComponent("Me encanta la palta"));
+  await expect(page.getByText(/Lo recordaré: palta/)).toBeVisible();
+  await page.goto("/ajustes");
+  await page.getByRole("button", { name: "Cerrar sesión y borrar datos de este teléfono" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto("/asistente");
+  await expect(page.getByText("Me encanta la palta")).toHaveCount(0);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("np-")).length)).toBe(0);
+});
+
+test("flujo: consumo de IA muestra métricas sin contenido", async ({ page }) => {
+  await page.goto("/asistente?q=" + encodeURIComponent("¿Cómo va mi día?"));
+  await expect(page.locator('[data-mode]').first()).toBeVisible();
+  await page.goto("/ajustes/ia");
+  await expect(page.getByText("Solicitudes", { exact: true })).toBeVisible();
+  await expect(page.getByText("Respuestas de respaldo")).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: "Presupuesto usado" })).toBeVisible();
+  await expect(page.getByText("Meta por usuario al mes")).toBeVisible();
+});
+
+test("flujo: foto en el asistente sin modelo que vea pide la descripción", async ({ page }) => {
+  await page.goto("/hoy");
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  await page.getByTestId("assistant-photo").first().setInputFiles({ name: "plato.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByAltText("Foto enviada").first()).toBeVisible();
+  await expect(page.getByText(/Para leer fotos necesito la IA/).first()).toBeVisible();
 });

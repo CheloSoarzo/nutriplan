@@ -4,22 +4,26 @@
 
 Plataforma de nutrición adaptada al entrenamiento, para Templo M y otros gimnasios.
 
-**Estado: Fase 1 — prototipo navegable con asistente de IA local (0.2.0).** Datos ficticios, sin base de datos ni servicios externos por defecto.
+**Estado: Fase 1 — prototipo navegable con asistente de IA (0.4.4).** Datos ficticios. La IA es una API externa de pago por consumo (Gemini 3.1 Flash-Lite) llamada solo desde el servidor.
 Arquitectura aprobada: propuesta v0.3 + registro de decisiones en [`docs/adr`](docs/adr/README.md). Plan de trabajo en [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Lector de informes (OCR local)
 
 `npm install` copia los archivos del OCR a `public/ocr` (no se versionan). La lectura de informes de bioimpedancia ocurre en el navegador, sin servicios externos. Ver ADR-009.
 
-## Asistente con IA (Ollama, gratis y local)
+## Asistente con IA (Gemini 3.1 Flash-Lite, pago por consumo)
 
-El asistente funciona sin configurar nada (modo simulado). Para conversar con IA real en tu computador:
+La IA se llama **desde el servidor** de eat4fun, nunca desde el teléfono, y ningún modelo corre en tu computador (ADR-011, ADR-012). Sin clave, el asistente funciona igual con el **respaldo del sistema** (sin IA, marcado en cada respuesta).
 
-1. Instala Ollama desde https://ollama.com (gratis, código abierto).
-2. Descarga el modelo: `ollama pull qwen3:8b` (con 8 GB de RAM usa `qwen3:4b` y ponlo en `OLLAMA_MODEL`).
-3. Deja Ollama abierto y corre la app (`npm run dev`). Con `AI_PROVIDER=auto` (por defecto) la app lo detecta sola; en el asistente verás "IA local".
+1. Entra a https://aistudio.google.com con tu cuenta de Google → **Get API key → Create API key**.
+2. Activa la facturación del proyecto (**Billing / Set up billing**, cuenta de facturación de Google Cloud). Sin ella, la API usa el nivel gratis, que puede usar los datos para mejorar productos de Google.
+3. Tope mensual: https://aistudio.google.com/spend → **Monthly spend cap → USD 50**. Es experimental y se aplica con ~10 min de atraso: el backend también bloquea al llegar a USD 50 estimados (`AI_BUDGET_BLOCK_USD`).
+4. Alerta: https://console.cloud.google.com/billing → **Budgets & alerts** → USD 50, avisos al 50, 90 y 100 % (solo avisa).
+5. No actives Vertex AI, Grounding ni otras APIs de pago.
+6. En la carpeta del proyecto: `cp .env.example .env.local` (si no lo tienes) y pega la clave en `GEMINI_API_KEY=`.
+7. Reinicia la app (`npm run dev`). En Hoy, el asistente dirá "IA · Gemini". El modelo por defecto es `gemini-3.1-flash-lite` (2.5 Flash-Lite ya no se entrega a cuentas nuevas); se cambia con `GEMINI_MODEL`.
 
-Opcional: `cp .env.example .env.local` para cambiar proveedor o modelo. Las claves de Groq, Gemini o Cloudflare van **solo** en `.env.local` (nunca en el repositorio) y solo se usan si activas "Permitir IA en la nube" en Perfil → Privacidad. Ver ADR-010.
+Datos: en desarrollo solo datos ficticios (`AI_DATA_MODE=ficticios`). Topes, límites y precios en `.env.local` (ver `.env.example`). Consumo y costo por usuario en Perfil → Consumo de IA. Groq (`GROQ_API_KEY`, plan gratis) y OpenAI (`OPENAI_API_KEY`, GPT-6 Luna) siguen disponibles como alternativas.
 
 ## Ejecutar localmente
 
@@ -47,7 +51,7 @@ Luego, en el iPhone, abre `http://IP-DE-TU-COMPUTADOR:3000` (en macOS la IP apar
 npm run typecheck   # TypeScript
 npm test            # pruebas unitarias del núcleo (Vitest)
 npx playwright install chromium   # solo la primera vez
-npm run test:e2e    # recorre las 18 pantallas en claro y oscuro (iPhone) y 13 flujos
+npm run test:e2e    # recorre las 19 pantallas en claro y oscuro (iPhone) y 16 flujos
 ```
 
 Las capturas quedan en `test-results/screens/{light,dark}/`.
@@ -74,7 +78,8 @@ src/
     (app)/medidas/     18 Medidas antropométricas
   core/                Dominio puro, sin BD ni IA: nutrición, tipo de día, composición corporal y personalidad (con pruebas)
   ai/                  Asistente: orquestador, herramientas del motor, verificador, instrucciones y proveedores (ADR-010)
-  app/api/chat/        Endpoint local del asistente (las claves solo se leen aquí)
+  app/api/             Asistente, memoria, sesión y métricas (las claves solo se leen en el servidor)
+  server/              Sesión firmada, almacenamiento por usuario (.data/, temporal), límites y métricas
   adapters/ai.ts       Interfaces de visión y voz (simuladas) y parser local de texto
   mocks/               Datos ficticios (catálogo aproximado, semana de plan, usuario, gimnasio)
   components/          Interfaz compartida

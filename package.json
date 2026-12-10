@@ -1,8 +1,8 @@
 {
   "name": "eat4fun",
-  "version": "0.2.0",
+  "version": "0.4.4",
   "private": true,
-  "description": "eat4fun — prototipo navegable con asistente de IA local (datos ficticios)",
+  "description": "eat4fun — prototipo navegable con asistente de IA (datos ficticios)",
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",

@@ -4,21 +4,66 @@ import type { Training } from "@/core/day-type";
 import type { CommunicationProfile } from "@/core/personality";
 import type { PlannedMeal } from "@/mocks/plan";
 
-export type ToolCall = { id: string; name: string; args: Record<string, unknown> };
+export type ToolCall = {
+  id: string;
+  name: string;
+  args: Record<string, unknown>;
+  /** Datos propios del proveedor que hay que devolver tal cual (Gemini 3: extra_content.google.thought_signature). */
+  extra?: Record<string, unknown>;
+};
 
 export type ChatMessage =
-  | { role: "system" | "user"; content: string }
+  | { role: "system"; content: string }
+  /** images: fotos como data URL (solo en el mensaje actual; nunca se guardan). */
+  | { role: "user"; content: string; images?: string[] }
   | { role: "assistant"; content: string; toolCalls?: ToolCall[] }
   | { role: "tool"; toolCallId: string; name: string; content: string };
 
-export type ToolSpec = { name: string; description: string; parameters: Record<string, unknown> };
+export type ToolSpec = {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+};
 
-export type ProviderReply = { content: string; toolCalls: ToolCall[] };
+export type Usage = { promptTokens: number; completionTokens: number };
+export type ProviderReply = {
+  content: string;
+  toolCalls: ToolCall[];
+  usage?: Usage;
+};
+
+/** Error de proveedor clasificado, para métricas y para decidir el respaldo. */
+export type ProviderErrorKind =
+  | "timeout"
+  | "rate_limited"
+  | "auth"
+  | "unavailable"
+  | "bad_response";
+export class ProviderError extends Error {
+  constructor(
+    public kind: ProviderErrorKind,
+    message: string,
+    /** Vale la pena reintentar una vez (respuesta del modelo mal formada). */
+    public retryable = false,
+    /** Cuánto pide esperar el proveedor antes de reintentar (cabecera retry-after). */
+    public retryAfterMs?: number,
+    /** Código corto para métricas (sin contenido), p. ej. "tool_not_offered". */
+    public code?: string,
+    /** Tokens de entrada estimados de los intentos fallidos (para contarlos en el costo). */
+    public estimatedPromptTokens?: number,
+  ) {
+    super(message);
+  }
+}
 
 export interface ChatProvider {
   readonly id: string;
   /** true = los mensajes salen del equipo hacia un servicio externo (requiere consentimiento). */
   readonly external: boolean;
+  /** Modelo usado (para métricas). */
+  readonly model?: string;
+  /** El modelo puede ver fotos. */
+  readonly vision?: boolean;
   chat(messages: ChatMessage[], tools: ToolSpec[]): Promise<ProviderReply>;
 }
 
@@ -29,7 +74,21 @@ export type UserSnapshot = {
   bodyEvals: BodyEval[];
   measurements: Measurement[];
   overrides: Record<string, PlannedMeal>;
+  /** Memoria del asistente para esta persona (la pone el servidor, no el teléfono). */
+  memory?: MemoryItem[];
 };
+
+/** Algo que el asistente recuerda de la persona. Nunca datos clínicos: esos van en la anamnesis. */
+export type MemoryKind = "preferencia" | "evita" | "objetivo" | "contexto";
+export type MemoryItem = {
+  id: string;
+  kind: MemoryKind;
+  text: string;
+  createdAt: string;
+};
+
+/** De dónde salió la respuesta: IA real, respaldo del sistema (sin IA) o regla del sistema (riesgo, límites). */
+export type ReplyMode = "ia" | "respaldo" | "sistema";
 
 /** Acción que propone el asistente; la persona la confirma con un toque. */
 export type AssistantAction =
@@ -47,4 +106,9 @@ export type AssistantReply = {
   tools: string[];
   /** Aviso para la persona, por ejemplo si se usó el modo simulado porque el modelo no respondió. */
   notice?: string;
+  mode: ReplyMode;
+  /** true si la IA respondió con la herramienta `responder` (respuesta estructurada y validada). */
+  structured: boolean;
+  /** Lo que se guardó en la memoria en esta respuesta. */
+  remembered: MemoryItem[];
 };
