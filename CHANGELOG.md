@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## 0.1.5 — 10/12/2026 · Lector real de informes Fitdays
+
+- **Bioimpedancia ya no es simulada:** sacas una foto o subes la captura del informe y la app lee los valores **en el teléfono** con OCR local (tesseract.js). La imagen no se sube a ningún servidor ni a IA externa y no se guarda (ADR-009).
+- Lector del formato **Fitdays** en español: peso, masa grasa y %, músculo esquelético, masa muscular total, agua, masa ósea y proteica, masa libre de grasa, grasa visceral, metabolismo basal, grasa subcutánea, edad corporal y cintura/cadera, más la fecha. Recupera decimales que el OCR pierde, descarta lecturas imposibles y revisa que peso, grasa y masa libre de grasa cuadren.
+- Nunca lee nombre, ID, género, edad ni estatura de la cabecera.
+- Si la evaluación anterior es de otro equipo (por ejemplo InBody), avisa que no se comparan directo; si el peso cambia más de 10 %, pide confirmar que el informe sea de la persona.
+- "Probar con un informe ficticio" usa una imagen de ejemplo con datos inventados.
+- Pruebas: 43 unitarias y 48 de navegador (incluye OCR real sobre la imagen ficticia y verifica que no salga ninguna petición a internet).
+
 ## 0.1.4 — 10/12/2026 · Nuevo nombre: eat4fun
 
 - La app pasa a llamarse **eat4fun** (antes NutriPlan): logo, título, metadatos, nombre en la pantalla de inicio del iPhone, paquete y documentación (ADR-008).

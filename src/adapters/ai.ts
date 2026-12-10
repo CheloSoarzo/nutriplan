@@ -195,31 +195,6 @@ export const mockChat: ChatAdapter = {
   },
 };
 
-// ---------- Informes de bioimpedancia (InBody u otros) ----------
-// Fase 1: extracción simulada. Fase 2+: extracción local (texto del PDF / OCR en el servidor propio, D17);
-// la IA externa solo como respaldo y sin anamnesis. El archivo no sale del dispositivo en el prototipo.
-
-export type ExtractedField = { key: "weightKg" | "fatPct" | "muscleKg" | "visceral" | "waterPct" | "bmrKcal"; value: number; confidence: "alta" | "media" | "baja" };
-export type ExtractedReport = { device: string; date: string; fields: ExtractedField[] };
-
-export interface ReportExtractor {
-  extract(file: { name: string; type: string }): Promise<ExtractedReport>;
-}
-
-export const mockReportExtractor: ReportExtractor = {
-  async extract() {
-    await new Promise((r) => setTimeout(r, 900));
-    return {
-      device: "Bioimpedancia (formato genérico)",
-      date: "2026-12-10",
-      fields: [
-        { key: "weightKg", value: 80.4, confidence: "alta" },
-        { key: "fatPct", value: 20.5, confidence: "alta" },
-        { key: "muscleKg", value: 37.0, confidence: "alta" },
-        { key: "visceral", value: 8, confidence: "media" },
-        { key: "waterPct", value: 56.1, confidence: "media" },
-        { key: "bmrKcal", value: 1752, confidence: "baja" },
-      ],
-    };
-  },
-};
+// ---------- Informes de bioimpedancia ----------
+// Ya no es simulado: OCR local en el teléfono (src/adapters/ocr.ts) + lector determinista (src/core/report-parser.ts).
+// La IA externa queda solo como respaldo futuro, sin anamnesis y con autorización (D17, ADR-009).

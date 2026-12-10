@@ -10,6 +10,16 @@ export type BodyEval = {
   waterPct: number;
   bmrKcal?: number; // metabolismo basal estimado por el equipo
   source?: "gimnasio" | "informe" | "manual";
+  /** Equipo o app que hizo la medición (Fitdays, InBody…). Equipos distintos no se comparan directo. */
+  device?: string;
+  fatKg?: number;
+  ffmKg?: number; // masa libre de grasa
+  boneKg?: number;
+  proteinKg?: number;
+  muscleMassKg?: number; // "masa muscular" total (no es lo mismo que músculo esquelético)
+  subcutaneousPct?: number;
+  bodyAge?: number;
+  whr?: number;
 };
 
 export type Measurement = {
@@ -39,6 +49,19 @@ export function interpretEval(curr: BodyEval, prev?: BodyEval): Insight[] {
   if (!prev) {
     out.push({ tone: "neutro", text: "Es tu primera evaluación: queda como punto de partida para comparar las siguientes." });
     return out;
+  }
+  if (prev.device && curr.device && prev.device !== curr.device) {
+    out.push({
+      tone: "atencion",
+      text: `Esta evaluación es de ${curr.device} y la anterior de ${prev.device}. Cada equipo mide distinto: tómala como un nuevo punto de partida y compara con la próxima del mismo equipo.`,
+    });
+    return out;
+  }
+  if (Math.abs(curr.weightKg - prev.weightKg) / prev.weightKg > 0.1) {
+    out.push({
+      tone: "atencion",
+      text: `El peso cambió más de un 10 % desde la evaluación anterior (${n1(prev.weightKg)} → ${n1(curr.weightKg)} kg). Confirma que el informe sea tuyo y que la fecha esté bien antes de guardar.`,
+    });
   }
   const dFat = curr.fatPct - prev.fatPct;
   const dMus = curr.muscleKg - prev.muscleKg;

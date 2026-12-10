@@ -49,4 +49,4 @@ Clasificación obligatoria de ADR-001. Las cifras de IA vienen de la proyección
 
 Revisión personal de la Fase 1 por Chelo. Con su aprobación (y los ajustes que pida), sigue la Fase 2.
 
-Pendiente para el lector real de InBody (ADR-006): un informe de ejemplo anonimizado para calibrar la extracción local.
+Lector de bioimpedancia: Fitdays listo con OCR local (ADR-009). Pendiente: PDF con texto y formato InBody propio cuando haya un ejemplo.

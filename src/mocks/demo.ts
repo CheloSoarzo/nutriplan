@@ -24,10 +24,10 @@ import type { BodyEval, Measurement } from "@/core/body";
 
 // Evaluaciones de bioimpedancia ficticias (formato genérico, no es un informe Kinegun real).
 export const BODY_EVALS: BodyEval[] = [
-  { date: "2026-09-02", weightKg: 84.6, fatPct: 24.3, muscleKg: 36.0, visceral: 10, waterPct: 54.1 },
-  { date: "2026-10-01", weightKg: 83.1, fatPct: 23.2, muscleKg: 36.3, visceral: 9, waterPct: 54.8 },
-  { date: "2026-11-03", weightKg: 82.0, fatPct: 22.1, muscleKg: 36.6, visceral: 9, waterPct: 55.3 },
-  { date: "2026-12-01", weightKg: 81.0, fatPct: 21.2, muscleKg: 36.8, visceral: 8, waterPct: 55.9 },
+  { date: "2026-09-02", weightKg: 84.6, fatPct: 24.3, muscleKg: 36.0, visceral: 10, waterPct: 54.1, device: "Fitdays" },
+  { date: "2026-10-01", weightKg: 83.1, fatPct: 23.2, muscleKg: 36.3, visceral: 9, waterPct: 54.8, device: "Fitdays" },
+  { date: "2026-11-03", weightKg: 82.0, fatPct: 22.1, muscleKg: 36.6, visceral: 9, waterPct: 55.3, device: "Fitdays" },
+  { date: "2026-12-01", weightKg: 81.0, fatPct: 21.2, muscleKg: 36.8, visceral: 8, waterPct: 55.9, device: "Fitdays" },
 ];
 
 /** Próxima evaluación agendada en el gimnasio (misma fecha en Progreso y Calendario). */

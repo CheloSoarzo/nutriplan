@@ -150,3 +150,13 @@ Una decisión no se edita: si cambia, se agrega una entrada nueva que la reempla
 - **Sin cambios por ahora:** el repositorio `github.com/CheloSoarzo/nutriplan`; renombrarlo queda a decisión de Chelo (GitHub redirige el nombre antiguo). Las decisiones anteriores que dicen "NutriPlan" se mantienen como registro histórico.
 - **Pendiente antes de lanzar:** revisar disponibilidad del dominio y del nombre en las tiendas, y búsqueda de marca en INAPI. No se hace ningún registro ni compra sin autorización.
 
+## ADR-009 Lectura de informes de bioimpedancia con OCR local
+
+- **Fecha:** 10/12/2026 · **Estado:** Aceptada · **Origen:** Chelo envió un informe de ejemplo; su gimnasio usa básculas **Fitdays** (no InBody).
+- **Decisión:** la imagen del informe se lee en el navegador con **tesseract.js 7.0.0** (Apache-2.0) y los datos de idioma español de **@tesseract.js-data/spa 1.0.0** (MIT). Los archivos se copian a `public/ocr` desde `node_modules` (`scripts/copy-ocr-assets.mjs`, en `.gitignore`), así que no se usa ningún CDN: la imagen no sale del teléfono. Costo: 0; peso de descarga ≈ 8 MB la primera vez (queda en caché del navegador).
+- **Lector:** `src/core/report-parser.ts`, determinista y con pruebas. Formato Fitdays en español; InBody se detecta y usa las mismas etiquetas cuando coinciden, y su formato propio se agrega cuando haya un ejemplo. La persona siempre revisa y confirma los valores; nada se guarda solo.
+- **Privacidad:** no se leen datos de la cabecera (nombre, ID, género, edad, estatura). El informe real que envió Chelo se usó solo localmente para calibrar y **no está en el repositorio**; las pruebas usan textos e imagen ficticios.
+- **Comparabilidad:** cada evaluación guarda el equipo (`device`). Equipos distintos no se comparan directo. "Masa muscular" de Fitdays no equivale a "masa muscular esquelética": se guarda aparte y el seguimiento usa músculo esquelético.
+- **Pendiente:** PDF con texto (hoy se pide captura), formato InBody propio, y validar con el nutricionista qué indicadores mostrar (D10).
+- **Dependencia nueva justificada:** es necesaria para que la lectura sea real y local, en línea con D17 (extracción local primero) y la estrategia bootstrap (gratis, open source, sin API pagada).
+

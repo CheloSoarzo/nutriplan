@@ -32,6 +32,14 @@ describe("interpretEval", () => {
   });
 });
 
+describe("interpretEval: protecciones", () => {
+  it("si el peso cambia más de 10 %, pide confirmar que el informe sea de la persona", () => {
+    const r = interpretEval({ ...base, weightKg: 64 }, base);
+    expect(r[0].tone).toBe("atencion");
+    expect(r[0].text).toMatch(/Confirma que el informe sea tuyo/);
+  });
+});
+
 describe("anthropometricIndicators", () => {
   it("calcula IMC, cintura/talla y cintura/cadera", () => {
     const r = anthropometricIndicators({ date: "2026-12-01", weightKg: 81, heightCm: 178, waistCm: 89, hipCm: 100 });

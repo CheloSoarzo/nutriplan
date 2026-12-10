@@ -7,6 +7,10 @@ Plataforma de nutrición adaptada al entrenamiento, para Templo M y otros gimnas
 **Estado: Fase 1 — prototipo visual navegable.** Datos ficticios, IA simulada, sin base de datos ni servicios externos.
 Arquitectura aprobada: propuesta v0.3 + registro de decisiones en [`docs/adr`](docs/adr/README.md). Plan de trabajo en [`docs/roadmap.md`](docs/roadmap.md).
 
+## Lector de informes (OCR local)
+
+`npm install` copia los archivos del OCR a `public/ocr` (no se versionan). La lectura de informes de bioimpedancia ocurre en el navegador, sin servicios externos. Ver ADR-009.
+
 ## Ejecutar localmente
 
 Requisitos: Node.js 20.9 o superior (probado con Node 22).

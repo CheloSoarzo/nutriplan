@@ -100,13 +100,24 @@ test("flujo: tocar una comida muestra su preparación", async ({ page }) => {
   await expect(page.getByText("Ingredientes")).toBeVisible();
 });
 
-test("flujo: agregar InBody, revisar, interpretar y guardar", async ({ page }) => {
+test("flujo: leer un informe Fitdays con OCR local, revisar, interpretar y guardar", async ({ page }) => {
+  test.setTimeout(120_000);
+  const external: string[] = [];
+  page.on("request", (r) => {
+    const u = new URL(r.url());
+    if (!["localhost", "127.0.0.1"].includes(u.hostname) && u.protocol.startsWith("http")) external.push(r.url());
+  });
   await page.goto("/progreso");
   await page.waitForLoadState("networkidle");
   await page.getByRole("link", { name: "Bioimpedancia" }).click();
-  await page.getByTestId("inbody-file").setInputFiles({ name: "informe.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 demo") });
-  await expect(page.getByText("Revisa lo que leímos")).toBeVisible();
-  await expect(page.getByText("Lectura dudosa, revísala")).toBeVisible();
+  await page.getByTestId("inbody-file").setInputFiles("tests/fixtures/informe-ficticio.png");
+  await expect(page.getByText("Revisa lo que leímos")).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByText("Fitdays", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Peso", { exact: true })).toHaveValue("80,4");
+  await expect(page.getByLabel("Grasa corporal")).toHaveValue("20,5");
+  await expect(page.getByLabel("Músculo esquelético")).toHaveValue("37");
+  await expect(page.getByLabel("Grasa visceral")).toHaveValue("8");
+  await expect(page.getByLabel("Metabolismo basal")).toHaveValue("1752");
   await expect(page.getByTestId("insights")).toContainText("Grasa corporal estable (−0,7 puntos)");
   await page.getByLabel("Grasa corporal").fill("23,5");
   await expect(page.getByTestId("insights")).toContainText("La grasa corporal subió 2,3 puntos");
@@ -114,7 +125,8 @@ test("flujo: agregar InBody, revisar, interpretar y guardar", async ({ page }) =
   await page.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect(page).toHaveURL(/\/progreso$/);
   await expect(page.getByText("10 dic comparada con 1 dic")).toBeVisible();
-  await expect(page.getByText("20,5 %").first()).toBeVisible();
+  // La imagen se leyó en el navegador: ninguna petición salió del servidor local.
+  expect(external).toEqual([]);
 });
 
 test("flujo: medidas antropométricas en el perfil", async ({ page }) => {
