@@ -1,0 +1,136 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { ChevronRight, CreditCard, Download, Image as ImageIcon, MessageSquare, Monitor, Moon, Sun, Trash2 } from "lucide-react";
+import { CommunicationEditor } from "@/components/communication-editor";
+import { usePrototype, type ThemePref } from "@/components/prototype-provider";
+import { Card, DemoBadge, PageHeader, SectionTitle, Toggle, cx } from "@/components/ui";
+import { DEFAULT_PROFILE } from "@/core/personality";
+import { DEMO_USER } from "@/mocks/demo";
+
+// Pantalla 14 — Configuración del usuario
+export default function Ajustes() {
+  const { theme, setTheme, setProfile } = usePrototype();
+  const [keepPhotos, setKeepPhotos] = useState(false);
+  const [push, setPush] = useState(true);
+
+  const THEMES: { id: ThemePref; label: string; icon: typeof Sun }[] = [
+    { id: "system", label: "Sistema", icon: Monitor },
+    { id: "light", label: "Claro", icon: Sun },
+    { id: "dark", label: "Oscuro", icon: Moon },
+  ];
+
+  return (
+    <main>
+      <PageHeader title="Perfil" right={<DemoBadge />} />
+
+      <Card className="flex items-center gap-3">
+        <span className="grid size-14 place-items-center rounded-full bg-accent text-[22px] font-bold text-accent-ink">M</span>
+        <div className="flex-1">
+          <p className="text-[18px] font-semibold">{DEMO_USER.name}</p>
+          <p className="text-[13px] text-ink-3">
+            {DEMO_USER.goal} · {DEMO_USER.gym}
+          </p>
+        </div>
+        <Link href="/anamnesis" className="text-[13px] font-semibold text-accent-strong">
+          Editar
+        </Link>
+      </Card>
+
+      <SectionTitle>Apariencia</SectionTitle>
+      <div className="grid grid-cols-3 gap-2">
+        {THEMES.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => setTheme(t.id)}
+            className={cx(
+              "flex flex-col items-center gap-1 rounded-2xl border py-3 text-[13px] font-semibold",
+              theme === t.id ? "border-transparent bg-ink text-bg" : "border-line bg-surface",
+            )}
+          >
+            <t.icon className="size-5" />
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <SectionTitle>Cómo te hablamos</SectionTitle>
+      <CommunicationEditor />
+
+      <SectionTitle>Privacidad</SectionTitle>
+      <Card className="divide-y divide-line p-0">
+        <Row icon={ImageIcon} title="Guardar fotos de comida" sub={keepPhotos ? "Se guardan 30 días" : "Se eliminan al confirmar el registro"}>
+          <button onClick={() => setKeepPhotos(!keepPhotos)} aria-label="Guardar fotos">
+            <Toggle on={keepPhotos} />
+          </button>
+        </Row>
+        <Row icon={MessageSquare} title="Conversaciones con el asistente" sub="Se conservan 90 días">
+          <ChevronRight className="size-4 text-ink-3" />
+        </Row>
+        <Row icon={Download} title="Descargar mis datos" sub="JSON y PDF">
+          <ChevronRight className="size-4 text-ink-3" />
+        </Row>
+        <Row icon={Trash2} title="Eliminar mi cuenta" sub="Con 30 días para arrepentirte" danger>
+          <ChevronRight className="size-4 text-ink-3" />
+        </Row>
+      </Card>
+
+      <SectionTitle>Notificaciones</SectionTitle>
+      <Card className="divide-y divide-line p-0">
+        <Row title="Recordatorios de comidas" sub="Sin garabatos en la pantalla bloqueada">
+          <button onClick={() => setPush(!push)} aria-label="Recordatorios">
+            <Toggle on={push} />
+          </button>
+        </Row>
+        <Row title="Horario de silencio" sub="22:00 a 07:30">
+          <ChevronRight className="size-4 text-ink-3" />
+        </Row>
+      </Card>
+
+      <SectionTitle>Suscripción</SectionTitle>
+      <Card className="flex items-center gap-3">
+        <CreditCard className="size-5 text-ink-2" />
+        <div className="flex-1">
+          <p className="text-[15px] font-semibold">{DEMO_USER.plan}</p>
+          <p className="text-[12px] text-ink-3">Después, $5.000 al mes. Pagos aún no conectados en el prototipo.</p>
+        </div>
+      </Card>
+
+      <button
+        onClick={() => {
+          setProfile(DEFAULT_PROFILE);
+          setTheme("system");
+        }}
+        className="mt-6 w-full py-3 text-[13px] font-medium text-ink-3"
+      >
+        Restablecer el prototipo
+      </button>
+    </main>
+  );
+}
+
+function Row({
+  icon: Icon,
+  title,
+  sub,
+  children,
+  danger,
+}: {
+  icon?: typeof Sun;
+  title: string;
+  sub?: string;
+  children?: React.ReactNode;
+  danger?: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-3 px-4 py-3">
+      {Icon && <Icon className={cx("size-[18px]", danger ? "text-danger" : "text-ink-2")} />}
+      <div className="flex-1">
+        <p className={cx("text-[15px]", danger && "text-danger")}>{title}</p>
+        {sub && <p className="text-[12px] text-ink-3">{sub}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}

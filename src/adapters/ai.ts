@@ -1,0 +1,159 @@
+// Interfaces de la capa de IA (propuesta v0.3, sección 9.1) y adaptadores SIMULADOS para la Fase 1.
+// Ningún adaptador de este archivo llama a servicios externos. Los reales (Fase 9) implementarán
+// las mismas interfaces y se elegirán por configuración, sin tocar las pantallas.
+
+import { CATALOG } from "@/mocks/catalog";
+import { formatNumber } from "@/core/nutrition";
+import { dayConsumed } from "@/lib/meals";
+import { TODAY, getDay } from "@/mocks/plan";
+
+function remainingToday(): string {
+  const day = getDay(TODAY);
+  return formatNumber(day.target.kcal - dayConsumed(day).kcal);
+}
+
+export type VisionCandidate = {
+  label: string;
+  foodId?: string; // sin foodId = "sin datos": no se le inventan valores
+  grams: number;
+  range: [number, number];
+  confidence: number; // 0–1
+};
+
+export interface VisionAdapter {
+  analyzeMeal(input: { imageRef: string; plateSize?: "chico" | "normal" | "grande" }): Promise<VisionCandidate[]>;
+}
+
+export interface SpeechToText {
+  transcribe(input: { audioRef: string }): Promise<string>;
+}
+
+export type ParsedItem = { label: string; foodId?: string; grams: number };
+
+export interface MealTextParser {
+  parse(text: string): ParsedItem[];
+}
+
+export type ChatReply = { text: string; suggestions?: string[]; action?: { kind: "swap" | "log"; label: string; level: "A" | "B" | "C" | "D" } };
+
+export interface ChatAdapter {
+  reply(message: string): Promise<ChatReply>;
+}
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- Visión simulada ----------
+export const mockVision: VisionAdapter = {
+  async analyzeMeal({ plateSize }) {
+    await wait(1400);
+    const k = plateSize === "grande" ? 1.2 : plateSize === "chico" ? 0.8 : 1;
+    return [
+      { label: "Pechuga de pollo a la plancha", foodId: "pollo", grams: Math.round(160 * k), range: [130, 190], confidence: 0.91 },
+      { label: "Arroz blanco cocido", foodId: "arroz", grams: Math.round(170 * k), range: [140, 210], confidence: 0.86 },
+      { label: "Ensalada chilena (tomate y cebolla)", foodId: "ensalada", grams: Math.round(120 * k), range: [90, 160], confidence: 0.78 },
+      { label: "Palta", foodId: "palta", grams: Math.round(35 * k), range: [25, 50], confidence: 0.64 },
+      { label: "Salsa no identificada", grams: 20, range: [10, 30], confidence: 0.32 },
+    ];
+  },
+};
+
+// ---------- Voz simulada ----------
+export const mockSpeech: SpeechToText = {
+  async transcribe() {
+    await wait(900);
+    return "Almorcé porotos con riendas, una ensalada chilena y media marraqueta";
+  },
+};
+
+// ---------- Parser local de texto (funciona de verdad, sin IA) ----------
+const KEYWORDS: { re: RegExp; foodId: string }[] = [
+  { re: /porotos?/, foodId: "porotos" },
+  { re: /lentejas?/, foodId: "lentejas" },
+  { re: /ensalada/, foodId: "ensalada" },
+  { re: /marraquetas?|pan batido/, foodId: "marraqueta" },
+  { re: /pan integral/, foodId: "pan_integral" },
+  { re: /huevos?/, foodId: "huevo" },
+  { re: /palta/, foodId: "palta" },
+  { re: /pollo/, foodId: "pollo" },
+  { re: /arroz/, foodId: "arroz" },
+  { re: /avena/, foodId: "avena" },
+  { re: /pl[aá]tanos?/, foodId: "platano" },
+  { re: /manzanas?/, foodId: "manzana" },
+  { re: /yogu?r/, foodId: "yogur" },
+  { re: /salm[oó]n/, foodId: "salmon" },
+  { re: /quinoa/, foodId: "quinoa" },
+  { re: /papas?/, foodId: "papa" },
+  { re: /fideos|tallarines|pasta/, foodId: "fideos" },
+  { re: /leche/, foodId: "leche" },
+  { re: /queso|quesillo/, foodId: "queso" },
+];
+
+const QUANTITIES: { re: RegExp; factor: number }[] = [
+  { re: /\bmedi[ao]\b/, factor: 0.5 },
+  { re: /\b(una?|un)\b/, factor: 1 },
+  { re: /\bdos\b/, factor: 2 },
+  { re: /\btres\b/, factor: 3 },
+];
+
+export const localParser: MealTextParser = {
+  parse(text) {
+    const parts = text
+      .toLowerCase()
+      .split(/,| y | con /)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    const out: ParsedItem[] = [];
+    for (const part of parts) {
+      const hit = KEYWORDS.find((k) => k.re.test(part));
+      if (!hit) continue;
+      const f = CATALOG[hit.foodId];
+      const q = QUANTITIES.find((q) => q.re.test(part));
+      const factor = q?.factor ?? 1;
+      if (out.some((o) => o.foodId === hit.foodId)) continue;
+      out.push({ label: f.name, foodId: f.id, grams: Math.round(f.usualPortion * factor) });
+    }
+    return out;
+  },
+};
+
+// ---------- Asistente simulado ----------
+export const mockChat: ChatAdapter = {
+  async reply(message) {
+    await wait(700);
+    const m = message.toLowerCase();
+    if (/(por qu[eé]|porque).*(carbo|arroz)/.test(m) || /carbohidrat/.test(m)) {
+      return {
+        text: "Hoy es día de fuerza: tu objetivo sube a 265 g de carbohidratos (vs 212 g en descanso) para que rindas a las 19:00 y te recuperes. El extra va en el pre-entreno y la cena.",
+        suggestions: ["¿Y si no entreno?", "Cámbiame la cena"],
+      };
+    }
+    if (/cambi|reemplaz|no tengo|no me gusta/.test(m)) {
+      return {
+        text: "Te propongo cambiar el salmón por posta negra a la plancha (130 g). Calza con tu objetivo: la diferencia es de menos de 30 kcal y mantiene la proteína.",
+        action: { kind: "swap", label: "Aplicar cambio en la cena", level: "B" },
+        suggestions: ["Otra opción", "Déjalo así"],
+      };
+    }
+    if (/restaurant|carta|salir a comer|completo|sushi/.test(m)) {
+      return {
+        text: `Sácale una foto a la carta y te marco las opciones que mejor calzan con lo que te queda hoy (${remainingToday()} kcal). Pregúntale al garzón por alérgenos.`,
+        suggestions: ["Abrir cámara para la carta"],
+      };
+    }
+    if (/hambre|ansiedad|antojo/.test(m)) {
+      return {
+        text: `Te quedan ${remainingToday()} kcal para hoy. Una opción: adelantar la mitad del pre-entreno ahora y tomar agua. Si el hambre es constante varios días, lo revisamos con calma.`,
+        suggestions: ["¿Qué colación me sirve?"],
+      };
+    }
+    if (/dolor|mareo|medicamento|pastilla|desmay/.test(m)) {
+      return {
+        text: "Eso es importante y no lo puedo evaluar yo. Si tienes dolor en el pecho, mareos fuertes o te desmayaste, busca atención médica ahora. No cambies medicamentos sin tu médico.",
+      };
+    }
+    return {
+      text: "Puedo explicarte tu plan, cambiar una comida por otra que calce, ayudarte a registrar lo que comiste o a elegir en un restaurante.",
+      suggestions: ["¿Por qué tantos carbohidratos hoy?", "Cámbiame la cena", "Voy a un restaurante"],
+    };
+  },
+};

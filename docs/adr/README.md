@@ -1,0 +1,113 @@
+# Registro de decisiones de arquitectura (ADR) — NutriPlan
+
+Fuente: propuesta de arquitectura v0.3, aprobada por Chelo el 10/12/2026.
+Documento de referencia: https://claude.ai/artifact/VPkZajFE5jn69SPMprs6nS
+
+Formato de cada entrada: decisión, motivo y consecuencias. Estado: **Aceptada** salvo que se indique otra cosa.
+Una decisión no se edita: si cambia, se agrega una entrada nueva que la reemplaza y la anterior se marca **Reemplazada por ADR-xxx**.
+
+## Índice
+
+| ADR | Tema | Estado |
+| --- | --- | --- |
+| [000](#adr-000-arquitectura-general-v03) | Arquitectura general v0.3 | Aceptada |
+| [001](#adr-001-estrategia-bootstrap) | Estrategia bootstrap y clasificación de costos | Aceptada |
+| [002](#adr-002-reglas-de-trabajo) | Reglas de trabajo y autorizaciones | Aceptada |
+| [003](#adr-003-fase-1-prototipo-en-la-misma-base-del-producto) | Fase 1: prototipo en la misma base del producto | Aceptada |
+| [D01–D12](#d01d12-decisiones-de-la-v01) | Decisiones de la v0.1 | Aceptadas |
+| [D13–D24](#d13d24-decisiones-de-la-v02) | Decisiones de la v0.2 | Aceptadas con modificaciones |
+| [D25–D34](#d25d34-decisiones-de-la-v03) | Decisiones de la v0.3 | Aceptadas con modificaciones |
+
+---
+
+## ADR-000 Arquitectura general v0.3
+
+- **Decisión:** monolito modular con Next.js (App Router) y TypeScript; dominio puro en `src/core` (sin BD ni IA); PostgreSQL + Prisma con RLS forzado; Better Auth; Zod; pg-boss para trabajos; PWA con Serwist; Vitest y Playwright; Docker Compose local (app, worker, postgres, clamav, minio).
+- **Motivo:** un solo desarrollador con IA necesita una pieza desplegable, tipada de punta a punta y con aislamiento de datos garantizado por la base.
+- **Consecuencias:** la IA nunca calcula cifras nutricionales; solo percibe (visión, voz, lenguaje) y redacta. El motor determinista y el catálogo calculan. Toda tabla con datos de usuario u organización exige RLS (verificado en CI).
+
+## ADR-001 Estrategia bootstrap
+
+- **Decisión:** el desarrollo, la administración, el mantenimiento y el soporte inicial los hace el propietario con asistencia de IA. No se presupuestan contrataciones externas (redactores, diseñadores, desarrolladores, agencias, oficinas).
+- **Criterios de herramientas:** primero gratuitas, open source y autoadministradas, con licencia comercial verificada; evaluar alternativas locales antes de cualquier API pagada; reutilizar infraestructura existente solo si no compromete el aislamiento ni la seguridad de otros sistemas productivos.
+- **Clasificación obligatoria de costos:**
+  1. Desembolsos reales.
+  2. Costos variables por consumo.
+  3. Costos futuros.
+  4. Validaciones profesionales necesarias.
+  5. Valoración del trabajo propio (no es desembolso).
+  6. Obligaciones tributarias aplicables (separadas de las proyecciones antes de impuestos).
+- **Consecuencias:** las proyecciones de la v0.3 que incluían horas de soporte pagadas y emisor de boletas se reclasifican: el soporte pasa a "valoración del trabajo propio" y las boletas a "costos futuros". Ningún costo hipotético de contratación se presenta como gasto mensual. La clasificación vigente está en [`docs/roadmap.md`](../roadmap.md#costos-por-categoría).
+
+## ADR-002 Reglas de trabajo
+
+- Desarrollo **local** por fases autorizado. Cada fase cierra con pruebas en verde, documentación, registro de cambios y aprobación de Chelo.
+- Requieren autorización explícita: contratar servicios, solicitar accesos comerciales, desplegar, commits remotos, instalar dependencias no justificadas.
+- No usar datos ficticios como información verificada (los datos de ejemplo se marcan como tales).
+- No enviar la anamnesis clínica completa a servicios de IA externos; sin datos sensibles en logs, analítica o errores; sin entrenar modelos con fotos o datos personales sin autorización específica.
+
+---
+
+## D01–D12 (decisiones de la v0.1)
+
+| # | Decisión |
+| --- | --- |
+| D1 | Núcleo y MVP+ completos antes del lanzamiento comercial |
+| D2 | Better Auth |
+| D3 | Asistente IA dentro del lanzamiento |
+| D4 | RLS en PostgreSQL desde el inicio, diseñado junto con Prisma y el manejo de conexiones |
+| D5 | Comidas libres como atributos de la comida planificada |
+| D6 | Generador de minutas heurístico |
+| D7 | Anamnesis progresiva |
+| D8 | Fuentes de catálogo con licencias verificadas |
+| D9 | Reglas clínicas como borrador hasta validación |
+| D10 | Validación nutricional antes del piloto |
+| D11 | Revisión legal antes de usuarios reales |
+| D12 | Repositorio privado y Docker local |
+
+## D13–D24 (decisiones de la v0.2)
+
+| # | Tema | Decisión aprobada | Cambio respecto de la propuesta |
+| --- | --- | --- | --- |
+| D13 | Estilo Chileno sin filtro | Aprobado con consentimiento explícito | — |
+| D14 | Biblioteca de mensajes | La escribe el equipo propio con asistencia de IA | Sin redactor externo |
+| D15 | Carga de evaluaciones | Con autorización del usuario | — |
+| D16 | Estructura | NutriPlan es un producto independiente de Templo M | No se constituye una nueva sociedad por ahora |
+| D17 | Lectura de informes | Extracción local primero; IA como respaldo | — |
+| D18 | Precio e impuestos | Precio objetivo $5.000 CLP; proyecciones antes de impuestos separadas de las obligaciones tributarias | No se contrata sistema de facturación durante el desarrollo |
+| D19 | Pagos | Solo la arquitectura (`PaymentProvider`) queda preparada | Contratación de pasarela postergada |
+| D20 | Cuota de conversaciones | Sin cuota definitiva; se mide el consumo real en el piloto | Se descarta fijar 300 mensajes por ahora |
+| D21 | Retención de conversaciones | 90 días, configurable | — |
+| D22 | Período de prueba | 14 días | — |
+| D23 | Piloto | Gratuito en Templo M, después de la validación nutricional y de privacidad | Se agrega la validación de privacidad como condición |
+| D24 | Desvinculación del gimnasio | Solo registros operativos autorizados, sujeto a obligaciones legales | — |
+
+## D25–D34 (decisiones de la v0.3)
+
+| # | Tema | Decisión aprobada | Cambio respecto de la propuesta |
+| --- | --- | --- | --- |
+| D25 | Strava | Integración directa postergada hasta verificar sus condiciones; se mantiene la importación manual de archivos | Postergar en lugar de descartar |
+| D26 | Garmin, Suunto, Wahoo | Se preparan los adaptadores (`ActivityProvider`) | No se solicitan accesos comerciales sin autorización |
+| D27 | App | PWA primero; futura app con Capacitor | — |
+| D28 | Fotos de comida | Retención configurable. Por defecto la imagen se elimina al confirmar el análisis, salvo que el usuario decida conservarla | Reemplaza los 30 días propuestos |
+| D29 | Cuota de fotos | Cuotas configurables; pruebas con 5 análisis diarios por usuario y medición del costo real | Cuota configurable, no fija |
+| D30 | Modelo de visión | Benchmark con alimentos y platos chilenos; se priorizan modelos económicos que cumplan los criterios de precisión | — |
+| D31 | Catálogo colaborativo | Revisión antes de publicar productos globalmente | — |
+| D32 | Voz | Primero el reconocimiento gratuito del dispositivo, cuando sea compatible y adecuado para la privacidad; evaluar Whisper local; API pagada solo como respaldo | Invierte el orden propuesto |
+| D33 | Vocabulario | Vocabulario personalizado, incluidos «wn», «weón», «weona» y «culiao», exclusivamente según las preferencias autorizadas por cada usuario adulto | «culiao» queda aprobado bajo autorización individual. Se mantiene la regla de no usar «culia» automáticamente |
+| D34 | Navegación | Botón central de registro rápido y pestaña Plan con Minuta y Calendario | — |
+
+## Pendientes que no bloquean el desarrollo local
+
+- Informes Kinegun de ejemplo (fase de composición corporal).
+- Validación nutricional y revisión legal y de privacidad (antes del piloto).
+- Criterios numéricos de precisión del benchmark de fotos (D30), a fijar antes de ejecutarlo.
+
+---
+
+## ADR-003 Fase 1: prototipo en la misma base del producto
+
+- **Fecha:** 10/12/2026 · **Estado:** Aceptada
+- **Decisión:** el prototipo navegable se construye con el mismo stack aprobado (Next.js 16, React 19, TypeScript, Tailwind CSS 4) y en el mismo repositorio, con datos ficticios en `src/mocks` y adaptadores de IA simulados en `src/adapters/ai.ts`. El dominio puro (`src/core`) ya contiene la verificación de factibilidad de macros y el motor de personalidad, con pruebas.
+- **Motivo:** evita construir dos veces (un prototipo desechable y luego el producto); las pantallas validadas se conservan y en las fases siguientes se reemplazan los datos ficticios por repositorios con RLS y los adaptadores simulados por los reales, sin tocar la interfaz.
+- **Consecuencias:** dependencias mínimas: `next`, `react`, `react-dom`, `lucide-react` (ícono, licencia ISC). Desarrollo: `typescript`, `tailwindcss`, `vitest`, `@playwright/test` (todas MIT o Apache-2.0). No hay base de datos, autenticación, PWA ni Docker en esta fase: entran en la Fase 2. Sin servicios externos ni fuentes web externas (se usa la fuente del sistema).

@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+  Sistema visual NutriPlan — premium, deportivo, minimalista.
+  Un solo acento (lima) con texto oscuro encima en ambos modos para mantener contraste.
+  Colores de macros fijos: proteína azul, carbohidratos ámbar, grasas rosa.
+*/
+:root {
+  --bg: #f5f5f2;
+  --surface: #ffffff;
+  --surface-2: #eeeee9;
+  --line: #e2e2dc;
+  --ink: #0d0f0e;
+  --ink-2: #5b605c;
+  --ink-3: #8b908c;
+  --accent: #c4f235;
+  --accent-ink: #0d0f0e;
+  --accent-strong: #4d7c0f;
+  --protein: #3b82f6;
+  --carbs: #f59e0b;
+  --fat: #f43f5e;
+  --danger: #dc2626;
+  --ok: #16a34a;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0a0b0a;
+  --surface: #141614;
+  --surface-2: #1c1f1c;
+  --line: #262a26;
+  --ink: #f2f4f1;
+  --ink-2: #a4aaa5;
+  --ink-3: #6d736e;
+  --accent: #c4f235;
+  --accent-ink: #0d0f0e;
+  --accent-strong: #c4f235;
+  --protein: #60a5fa;
+  --carbs: #fbbf24;
+  --fat: #fb7185;
+  --danger: #f87171;
+  --ok: #4ade80;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-strong: var(--accent-strong);
+  --color-protein: var(--protein);
+  --color-carbs: var(--carbs);
+  --color-fat: var(--fat);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.rise {
+  animation: rise 0.28s ease-out both;
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgb(196 242 53 / 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 22px rgb(196 242 53 / 0);
+  }
+}
+.pulse-ring {
+  animation: pulse-ring 1.2s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .pulse-ring {
+    animation: none;
+  }
+}
