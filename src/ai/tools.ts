@@ -11,7 +11,12 @@ import {
 } from "@/core/nutrition";
 import { SPORTS, dayTypeFor, familyOf } from "@/core/day-type";
 import { fuelPlan, competitionPrep } from "@/core/sport-fuel";
-import { interpretEval, anthropometricIndicators } from "@/core/body";
+import {
+  interpretEval,
+  anthropometricIndicators,
+  bodyTrend,
+  n1,
+} from "@/core/body";
 import { fitPortions } from "@/core/fit";
 import { localParser } from "@/adapters/ai";
 import { food } from "@/mocks/catalog";
@@ -91,7 +96,9 @@ export const TOOL_SPECS: ToolSpec[] = [
     parameters: {
       type: "object",
       properties: {
-        texto: str("lo que comió; con gramos si los sabes: «arroz 150 g, pollo 120 g»"),
+        texto: str(
+          "lo que comió; con gramos si los sabes: «arroz 150 g, pollo 120 g»",
+        ),
       },
     },
   },
@@ -275,6 +282,7 @@ export function runTool(
       const prev = evals[evals.length - 2];
       const meas = s.measurements[s.measurements.length - 1];
       const insights = last ? interpretEval(last, prev) : [];
+      const trend = last ? bodyTrend(last, prev) : null;
       return {
         data: {
           ultima_evaluacion: last ?? null,
@@ -289,19 +297,22 @@ export function runTool(
               }))
             : [],
         },
+        // Con un decimal (antes se redondeaba a entero: 0,6 kg se volvía "1 kg"). Las tendencias las escribe el motor.
         figures: {
           ...(last?.weightKg != null
-            ? { peso: `${formatNumber(last.weightKg)} kg` }
+            ? { peso: `${n1(last.weightKg)} kg` }
             : {}),
           ...(last?.fatPct != null
-            ? { grasa_pct: `${formatNumber(last.fatPct)} %` }
+            ? { grasa_pct: `${n1(last.fatPct)} %` }
             : {}),
           ...(last?.muscleKg != null
-            ? { musculo: `${formatNumber(last.muscleKg)} kg` }
+            ? { musculo: `${n1(last.muscleKg)} kg` }
             : {}),
-          ...(last && prev && last.weightKg != null && prev.weightKg != null
+          ...(trend
             ? {
-                cambio_peso: `${formatNumber(Math.round((last.weightKg - prev.weightKg) * 10) / 10)} kg`,
+                tendencia_peso: trend.peso,
+                tendencia_grasa: trend.grasa,
+                tendencia_musculo: trend.musculo,
               }
             : {}),
         },
@@ -630,7 +641,8 @@ export function contextFigures(s: UserSnapshot): Record<string, string> {
     ...restantes(day.target, c),
     ...figs("descanso", TARGETS.descanso),
     tipo_dia: DAY_TYPE_LABEL[day.type].toLowerCase(),
-    razon_tipo_dia: dayTypeReason(day).razon,
+    // Solo la causa (sin "es día de X porque"): la IA escribe «Hoy es {tipo_dia} porque {razon_tipo_dia}».
+    razon_tipo_dia: dayTypeReason(day).porque,
     comparacion_carbohidratos: dayTypeReason(day).comparacion,
   };
 }

@@ -436,7 +436,10 @@ export async function getProvider(
 ): Promise<ChatProvider> {
   const id = (env.AI_PROVIDER ?? "auto") as ProviderId;
   const timeoutMs = Number(env.AI_TIMEOUT_MS) || 25_000;
-  const maxOutputTokens = Number(env.AI_MAX_OUTPUT_TOKENS) || 700;
+  // Gemini 3 cuenta su razonamiento dentro del tope de salida: con 700 a veces no alcanzaba a responder.
+  const maxOutputTokens = (model: string) =>
+    Number(env.AI_MAX_OUTPUT_TOKENS) ||
+    (/^gemini-[3-9]/.test(model) ? 1500 : 700);
   const toolChoice = (fallback: "auto" | "required") =>
     env.AI_TOOL_CHOICE === "auto" || env.AI_TOOL_CHOICE === "required"
       ? env.AI_TOOL_CHOICE
@@ -454,7 +457,7 @@ export async function getProvider(
       thoughtSignatures: true,
       timeoutMs,
       toolChoice: toolChoice("required"),
-      maxOutputTokens,
+      maxOutputTokens: maxOutputTokens(model),
       maxTokensField: "max_tokens",
       // Sin razonamiento caro para tareas simples (requisito de Chelo).
       extraBody: { reasoning_effort: geminiEffort(model, env) },
@@ -472,7 +475,7 @@ export async function getProvider(
       vision: true,
       timeoutMs,
       toolChoice: toolChoice("required"),
-      maxOutputTokens,
+      maxOutputTokens: maxOutputTokens(env.OPENAI_MODEL ?? "gpt-6-luna"),
       maxTokensField: "max_completion_tokens",
       extraBody: { reasoning_effort: env.OPENAI_REASONING_EFFORT ?? "none" },
       tokensPerMinute: Infinity,

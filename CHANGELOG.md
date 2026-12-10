@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 0.4.3 — 10/12/2026 · Cuarta ronda con Gemini real
+
+- **"Otra idea para la cena, sin carne roja" ya no cae al respaldo:** si la IA devuelve una respuesta vacía se reintenta una vez pidiendo solo `responder`, y Gemini 3 tiene un tope de salida de 1.500 tokens (su razonamiento cuenta dentro del tope; con 700 a veces no alcanzaba a responder).
+- **La tendencia corporal la decide el motor:** nuevas claves `tendencia_peso`, `tendencia_grasa` y `tendencia_musculo` ("estable" cuando el cambio está dentro de la variación del equipo). Si la grasa está estable, el motor ya no atribuye a grasa la baja de peso. Las cifras corporales van con un decimal (antes 0,6 kg se redondeaba a "1 kg").
+- **Fotos: brócoli y otros alimentos reconocidos.** El emparejamiento compara sin tildes ni mayúsculas y cubre todo el catálogo (brócoli, posta, pavo, nueces, aceite, salsa de tomate, isotónica, gel).
+- **Sin texto repetido:** la clave del motivo trae solo la causa y el sistema quita frases duplicadas seguidas ("es día de descanso porque es día de descanso porque…").
+- Pruebas: 122 unitarias.
+
 ## 0.4.2 — 10/12/2026 · Correcciones tras la prueba real con Gemini
 
 - **Modelo por defecto: Gemini 3.1 Flash-Lite.** 2.5 Flash-Lite ya no se entrega a cuentas nuevas. Precio en la tabla: USD 0,25 / 1,50 por millón.

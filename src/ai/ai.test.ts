@@ -17,7 +17,7 @@ import {
   externalAllowed,
 } from "./orchestrator";
 import { pickTools } from "./mock-provider";
-import { TOOL_SPECS, excludedFoods, runTool } from "./tools";
+import { TOOL_SPECS, contextFigures, excludedFoods, runTool } from "./tools";
 import { getProvider } from "./providers";
 import {
   ProviderError,
@@ -1067,7 +1067,9 @@ describe("tercera prueba con Groq real (10/12)", () => {
           {
             id: "r",
             name: "responder",
-            args: { mensaje: "Hoy {razon_tipo_dia}." },
+            args: {
+              mensaje: "Hoy es día de {tipo_dia} porque {razon_tipo_dia}.",
+            },
           },
         ],
       }),
@@ -1478,5 +1480,92 @@ describe("recetas de las comidas propuestas", () => {
       items: [{ foodId: "pollo" }, { foodId: "arroz" }],
     });
     expect(r?.steps.length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("cuarta prueba con Gemini real (10/12)", () => {
+  it("4) sin texto repetido en el motivo del tipo de día", async () => {
+    const { collapseRepeats } = await import("./orchestrator");
+    expect(
+      collapseRepeats(
+        "Es día de descanso porque es día de descanso porque no tienes entrenamientos.",
+      ),
+    ).toBe("Es día de descanso porque no tienes entrenamientos.");
+    expect(contextFigures(snap).razon_tipo_dia).not.toMatch(/^es día de/);
+    // Una frase normal no cambia.
+    const ok = "Te quedan 1.185 kcal; la cena es pollo con quinoa y brócoli.";
+    expect(collapseRepeats(ok)).toBe(ok);
+  });
+  it("2) la tendencia corporal la decide el motor: grasa estable no se convierte en «bajaste 1 kg de grasa»", () => {
+    const r = runTool("progreso_corporal", {}, snap);
+    expect(r.figures.tendencia_grasa).toMatch(/^estable/);
+    expect(r.figures.tendencia_peso).toMatch(/^bajó 1,0 kg/);
+    expect(r.figures.grasa_pct).toBe("21,2 %");
+    expect(r.summary).not.toMatch(/masa grasa estimada cambió/);
+    expect(r.summary).toMatch(/no se puede atribuir ese cambio a grasa/);
+  });
+  it("3) reconoce brócoli (con o sin tilde) y otros alimentos del catálogo en la foto", () => {
+    const r = runTool(
+      "estimar_comida_texto",
+      {
+        texto:
+          "Brócoli 100 g, posta negra 150 g, pechuga de pollo 120 g; Salmón 90 g",
+      },
+      snap,
+    );
+    const rec = (r.data as { reconocidos: string[] }).reconocidos.join(" | ");
+    expect(rec).toMatch(/Brócoli al vapor 100 g/);
+    expect(rec).toMatch(/Posta negra a la plancha 150 g/);
+    expect(rec).toMatch(/pollo.*120 g/i);
+    expect(rec).toMatch(/Salmón al horno 90 g/);
+    expect((r.data as { no_reconocidos: string[] }).no_reconocidos).toEqual([]);
+  });
+  it("1) «otra idea para la cena, sin carne roja»: si la IA responde vacío, se reintenta una vez y no cae al respaldo", async () => {
+    const p = scripted([
+      () => ({ content: "", toolCalls: [] }),
+      () => ({
+        content: "",
+        toolCalls: [
+          {
+            id: "r",
+            name: "responder",
+            args: {
+              mensaje:
+                "Te propongo {propuesta_plato} en vez de {original_plato}: {comparacion}.",
+            },
+          },
+        ],
+      }),
+    ]);
+    const r = await respond(
+      ask("Dame otra idea para la cena, sin carne roja"),
+      {
+        provider: p,
+      },
+    );
+    expect(p.calls).toHaveLength(2);
+    expect(r.mode).toBe("ia");
+    expect(r.actions.some((a) => a.kind === "swap")).toBe(true);
+    expect(r.text).not.toMatch(/posta|carne/i);
+  });
+  it("Gemini 3 tiene más tope de salida porque su razonamiento cuenta ahí", async () => {
+    const original = globalThis.fetch;
+    let body: Record<string, unknown> = {};
+    globalThis.fetch = (async (_u: string, init: RequestInit) => {
+      body = JSON.parse(String(init.body));
+      return new Response(
+        JSON.stringify({ choices: [{ message: { content: "ok" } }] }),
+      );
+    }) as typeof fetch;
+    try {
+      const p = await getProvider({
+        AI_PROVIDER: "gemini",
+        GEMINI_API_KEY: "k",
+      });
+      await p.chat([{ role: "user", content: "hola" }], []);
+      expect(body.max_tokens).toBe(1500);
+    } finally {
+      globalThis.fetch = original;
+    }
   });
 });

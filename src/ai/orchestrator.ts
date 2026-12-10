@@ -265,6 +265,20 @@ export function clip(text: string, max: number) {
   return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
 }
 
+/**
+ * Quita un trozo repetido seguido («es día de descanso porque es día de descanso porque…»), que aparece cuando
+ * la IA escribe la misma idea que ya trae una clave.
+ */
+export function collapseRepeats(text: string): string {
+  let out = text;
+  for (let i = 0; i < 3; i++) {
+    const next = out.replace(/(\b[^.!?]{12,120}?)(?:[\s,;:]+\1)+/giu, "$1");
+    if (next === out) break;
+    out = next;
+  }
+  return out;
+}
+
 /** Quita saludos al inicio cuando la conversación ya empezó (requisito 2: sin saludos innecesarios). */
 export function stripGreeting(
   text: string,
@@ -415,6 +429,7 @@ async function run(
   let final: { mensaje: string; sugerencias?: string[] } | null = null;
   let plain = "";
   let retried = false;
+  let emptyRetried = false;
   let invalidFinal = false;
   for (let round = 0; round < MAX_ROUNDS && !final; round++) {
     const tools =
@@ -447,6 +462,17 @@ async function run(
     }
     if (!reply.toolCalls.length) {
       plain = reply.content.trim();
+      // Respuesta vacía (por ejemplo, el razonamiento se comió el tope de salida): un reintento pidiendo solo `responder`.
+      if (!plain && !emptyRetried && round < MAX_ROUNDS - 1) {
+        emptyRetried = true;
+        retried = true;
+        msgs.push({
+          role: "user",
+          content:
+            "(Sistema) Tu respuesta llegó vacía. Responde ahora con la herramienta `responder`, usando los datos que ya tienes.",
+        });
+        continue;
+      }
       break;
     }
     msgs.push({
@@ -522,7 +548,7 @@ async function run(
   }
   const usedFallback = !!fallback;
 
-  text = stripGreeting(text, started);
+  text = collapseRepeats(stripGreeting(text, started));
   // Si hay una propuesta de cambio, el texto tiene que decir qué se propone; el botón confirma, no el chat.
   const prop = proposal as { title: string; summary: string } | null; // se asigna dentro de execTool
   if (prop && !usedFallback) {
