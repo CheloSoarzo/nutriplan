@@ -4,12 +4,22 @@
 
 Plataforma de nutrición adaptada al entrenamiento, para Templo M y otros gimnasios.
 
-**Estado: Fase 1 — prototipo visual navegable.** Datos ficticios, IA simulada, sin base de datos ni servicios externos.
+**Estado: Fase 1 — prototipo navegable con asistente de IA local (0.2.0).** Datos ficticios, sin base de datos ni servicios externos por defecto.
 Arquitectura aprobada: propuesta v0.3 + registro de decisiones en [`docs/adr`](docs/adr/README.md). Plan de trabajo en [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Lector de informes (OCR local)
 
 `npm install` copia los archivos del OCR a `public/ocr` (no se versionan). La lectura de informes de bioimpedancia ocurre en el navegador, sin servicios externos. Ver ADR-009.
+
+## Asistente con IA (Ollama, gratis y local)
+
+El asistente funciona sin configurar nada (modo simulado). Para conversar con IA real en tu computador:
+
+1. Instala Ollama desde https://ollama.com (gratis, código abierto).
+2. Descarga el modelo: `ollama pull qwen3:8b` (con 8 GB de RAM usa `qwen3:4b` y ponlo en `OLLAMA_MODEL`).
+3. Deja Ollama abierto y corre la app (`npm run dev`). Con `AI_PROVIDER=auto` (por defecto) la app lo detecta sola; en el asistente verás "IA local".
+
+Opcional: `cp .env.example .env.local` para cambiar proveedor o modelo. Las claves de Groq, Gemini o Cloudflare van **solo** en `.env.local` (nunca en el repositorio) y solo se usan si activas "Permitir IA en la nube" en Perfil → Privacidad. Ver ADR-010.
 
 ## Ejecutar localmente
 
@@ -37,7 +47,7 @@ Luego, en el iPhone, abre `http://IP-DE-TU-COMPUTADOR:3000` (en macOS la IP apar
 npm run typecheck   # TypeScript
 npm test            # pruebas unitarias del núcleo (Vitest)
 npx playwright install chromium   # solo la primera vez
-npm run test:e2e    # recorre las 18 pantallas en claro y oscuro (iPhone) y 12 flujos
+npm run test:e2e    # recorre las 18 pantallas en claro y oscuro (iPhone) y 13 flujos
 ```
 
 Las capturas quedan en `test-results/screens/{light,dark}/`.
@@ -63,7 +73,9 @@ src/
     (app)/comida/[id]/ 16 Detalle de comida con preparación
     (app)/medidas/     18 Medidas antropométricas
   core/                Dominio puro, sin BD ni IA: nutrición, tipo de día, composición corporal y personalidad (con pruebas)
-  adapters/ai.ts       Interfaces de IA + adaptadores simulados y parser local de texto
+  ai/                  Asistente: orquestador, herramientas del motor, verificador, instrucciones y proveedores (ADR-010)
+  app/api/chat/        Endpoint local del asistente (las claves solo se leen aquí)
+  adapters/ai.ts       Interfaces de visión y voz (simuladas) y parser local de texto
   mocks/               Datos ficticios (catálogo aproximado, semana de plan, usuario, gimnasio)
   components/          Interfaz compartida
 docs/                  ADR, roadmap e informe de la Fase 1

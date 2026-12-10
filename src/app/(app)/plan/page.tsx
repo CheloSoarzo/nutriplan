@@ -26,11 +26,11 @@ export default function Plan() {
 
 function Minuta() {
   const dia = useSearchParams().get("dia");
-  const { trainings, bodyEvals } = usePrototype();
+  const { trainings, bodyEvals, mealOverrides } = usePrototype();
   const weight = bodyEvals[bodyEvals.length - 1]?.weightKg ?? 80;
   const [adding, setAdding] = useState(false);
   const selected = dia && /^\d{4}-\d{2}-\d{2}$/.test(dia) ? dia : TODAY;
-  const week = weekOf(selected).map((d) => buildDay(d, trainings));
+  const week = weekOf(selected).map((d) => buildDay(d, trainings, mealOverrides));
   const day = week.find((d) => d.date === selected)!;
   const planned = dayPlanned(day);
 

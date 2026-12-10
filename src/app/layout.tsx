@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { PrototypeProvider } from "@/components/prototype-provider";
+import { AssistantProvider } from "@/components/assistant-provider";
 
 export const metadata: Metadata = {
   title: "eat4fun · Prototipo",
@@ -29,7 +30,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-dvh font-sans">
-        <PrototypeProvider>{children}</PrototypeProvider>
+        <PrototypeProvider>
+          <AssistantProvider>{children}</AssistantProvider>
+        </PrototypeProvider>
       </body>
     </html>
   );

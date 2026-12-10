@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useParams } from "next/navigation";
 import { Check, ChefHat, Clock, Lightbulb, PartyPopper, RefreshCw } from "lucide-react";
-import { useDay } from "@/components/prototype-provider";
+import { useDay, usePrototype } from "@/components/prototype-provider";
 import { Button, Card, Chip, DemoBadge, MacroInline, PageHeader, SectionTitle, cx } from "@/components/ui";
 import { formatNumber, roundMacros } from "@/core/nutrition";
 import { itemMacros, mealMacros } from "@/lib/meals";
@@ -17,6 +17,7 @@ export default function Comida() {
   const { id } = useParams<{ id: string }>();
   const date = decodeURIComponent(id).slice(0, 10);
   const day = useDay(date);
+  const { setMealOverride } = usePrototype();
   const meal = day.meals.find((m) => m.id === decodeURIComponent(id));
   const [done, setDone] = useState<number[]>([]);
   const [logged, setLogged] = useState(false);
@@ -149,6 +150,11 @@ export default function Comida() {
         >
           <RefreshCw className="size-4" /> Cambiar por otra
         </Link>
+        {meal.swapped && (
+          <button onClick={() => setMealOverride(meal.id, null)} className="h-12 rounded-2xl text-[15px] font-semibold text-ink-2">
+            Volver a la comida original
+          </button>
+        )}
       </div>
     </main>
   );

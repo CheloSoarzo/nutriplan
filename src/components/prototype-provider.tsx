@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { DEFAULT_PROFILE, type CommunicationProfile } from "@/core/personality";
 import type { Training } from "@/core/day-type";
-import { SEED_TRAININGS, buildDay, type PlanDay } from "@/mocks/plan";
+import { SEED_TRAININGS, buildDay, type PlanDay, type PlannedMeal } from "@/mocks/plan";
 import type { BodyEval, Measurement } from "@/core/body";
 import { BODY_EVALS, MEASUREMENTS } from "@/mocks/demo";
 
@@ -24,6 +24,12 @@ type Ctx = {
   measurements: Measurement[];
   addMeasurement: (m: Measurement) => void;
   resetBody: () => void;
+  /** Comidas cambiadas con el asistente, por id de comida (fecha-tipo-índice). */
+  mealOverrides: Record<string, PlannedMeal>;
+  setMealOverride: (id: string, meal: PlannedMeal | null) => void;
+  /** Permiso explícito para usar un proveedor de IA en la nube. Por defecto, no. */
+  aiCloudConsent: boolean;
+  setAiCloudConsent: (v: boolean) => void;
 };
 
 const byDate = <T extends { date: string }>(list: T[]) => [...list].sort((a, b) => a.date.localeCompare(b.date));
@@ -43,6 +49,8 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
   const [trainings, setTrainingsState] = useState<Training[]>(SEED_TRAININGS);
   const [bodyEvals, setBodyEvals] = useState<BodyEval[]>(BODY_EVALS);
   const [measurements, setMeasurements] = useState<Measurement[]>(MEASUREMENTS);
+  const [mealOverrides, setMealOverrides] = useState<Record<string, PlannedMeal>>({});
+  const [aiCloudConsent, setAiCloudConsentState] = useState(false);
 
   useEffect(() => {
     try {
@@ -56,6 +64,9 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
       if (be) setBodyEvals(JSON.parse(be));
       const ms = localStorage.getItem("np-measurements");
       if (ms) setMeasurements(JSON.parse(ms));
+      const mo = localStorage.getItem("np-meal-overrides");
+      if (mo) setMealOverrides(JSON.parse(mo));
+      setAiCloudConsentState(localStorage.getItem("np-ai-cloud") === "1");
     } catch {
       /* sin almacenamiento: se usan valores por defecto */
     }
@@ -123,9 +134,42 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
     } catch {}
   };
 
+  const setMealOverride = (id: string, meal: PlannedMeal | null) => {
+    const next = { ...mealOverrides };
+    if (meal) next[id] = meal;
+    else delete next[id];
+    setMealOverrides(next);
+    save("np-meal-overrides", next);
+  };
+  const setAiCloudConsent = (v: boolean) => {
+    setAiCloudConsentState(v);
+    try {
+      localStorage.setItem("np-ai-cloud", v ? "1" : "0");
+    } catch {}
+  };
+
   return (
     <PrototypeContext.Provider
-      value={{ profile, setProfile, updateProfile, theme, setTheme, trainings, addTraining, removeTraining, resetTrainings, bodyEvals, addBodyEval, measurements, addMeasurement, resetBody }}
+      value={{
+        profile,
+        setProfile,
+        updateProfile,
+        theme,
+        setTheme,
+        trainings,
+        addTraining,
+        removeTraining,
+        resetTrainings,
+        bodyEvals,
+        addBodyEval,
+        measurements,
+        addMeasurement,
+        resetBody,
+        mealOverrides,
+        setMealOverride,
+        aiCloudConsent,
+        setAiCloudConsent,
+      }}
     >
       {children}
     </PrototypeContext.Provider>
@@ -138,7 +182,8 @@ export function usePrototype(): Ctx {
   return ctx;
 }
 
-/** Día del plan calculado con los entrenamientos que la persona agregó. */
+/** Día del plan calculado con los entrenamientos que la persona agregó y las comidas que cambió. */
 export function useDay(date: string): PlanDay {
-  return buildDay(date, usePrototype().trainings);
+  const { trainings, mealOverrides } = usePrototype();
+  return buildDay(date, trainings, mealOverrides);
 }

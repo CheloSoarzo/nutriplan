@@ -1,5 +1,16 @@
 # Registro de cambios
 
+## 0.2.0 — 10/12/2026 · Asistente con IA real (Etapa A)
+
+- **El asistente es el protagonista de Hoy:** va justo después del saludo, responde ahí mismo, muestra los últimos intercambios y sugerencias según la respuesta, y "Ver conversación completa" abre el chat con la misma conversación.
+- **IA conversacional real con Ollama local** (gratis, los datos no salen del computador). Si Ollama no está corriendo, responde el modo simulado sin red. Proveedores intercambiables por `.env.local`: Ollama, Groq, Gemini y Cloudflare, todos por el formato compatible con OpenAI, sin SDK ni dependencias nuevas (ADR-010).
+- **La IA conversa, eat4fun calcula:** la IA pide herramientas (resumen del día, estrategia de entrenamiento, progreso corporal, cambiar una comida, estimar una comida en texto, proponer un entrenamiento) y el motor hace todos los cálculos. Un verificador rechaza cualquier número que no venga del sistema: reintenta una vez y, si insiste, responde con el resumen que escribió el motor.
+- **Acciones con confirmación:** "Cámbiame la cena" propone otra comida con porciones ajustadas a los mismos macros; se aplica con un toque y queda marcada "Cambiada" en Hoy y Plan, con opción de volver a la original. "Otra opción" muestra la siguiente alternativa. Proponer un entrenamiento muestra cómo cambia el objetivo antes de agregarlo.
+- **Personalidad y seguridad:** el estilo, el trato y los garabatos autorizados van en las instrucciones y además se filtran después de la IA (nada no autorizado llega a la pantalla). Ante dolor, mareos, embarazo, medicamentos o conductas de riesgo responde el sistema, sin IA y sin humor.
+- **Privacidad:** a la IA va solo el contexto mínimo del día (nunca nombre completo, correo ni anamnesis). Nuevo ajuste **"Permitir IA en la nube"** (apagado por defecto): sin él, nada se envía a proveedores externos. La conversación vive en memoria y no se registra en logs.
+- Pruebas: 62 unitarias (incluye un servidor falso que habla el formato de Ollama) y 49 de navegador.
+
+
 ## 0.1.5 — 10/12/2026 · Lector real de informes Fitdays
 
 - **Bioimpedancia ya no es simulada:** sacas una foto o subes la captura del informe y la app lee los valores **en el teléfono** con OCR local (tesseract.js). La imagen no se sube a ningún servidor ni a IA externa y no se guarda (ADR-009).

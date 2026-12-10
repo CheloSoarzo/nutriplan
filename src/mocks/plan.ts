@@ -18,6 +18,8 @@ export type PlannedMeal = {
   status?: MealStatus;
   source?: "foto" | "voz" | "texto" | "código";
   free?: boolean;
+  /** La persona la cambió con el asistente. */
+  swapped?: boolean;
   prep?: string;
   note?: string;
 };
@@ -307,7 +309,8 @@ const WEEKDAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes
 /** Semana visible en la minuta: lunes 7 a domingo 13 de diciembre de 2026. */
 export const WEEK_DATES = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"];
 
-export function buildDay(date: string, all: Training[]): PlanDay {
+/** Construye el día. `overrides` = comidas que la persona cambió (ya ajustadas por el sistema a los mismos macros). */
+export function buildDay(date: string, all: Training[], overrides: Record<string, PlannedMeal> = {}): PlanDay {
   const trainings = all.filter((t) => t.date === date).sort((a, b) => a.time.localeCompare(b.time));
   const type = dayTypeFor(trainings);
   const d = new Date(`${date}T12:00:00Z`);
@@ -318,6 +321,8 @@ export function buildDay(date: string, all: Training[]): PlanDay {
     const meal: PlannedMeal = { ...m, id: `${date}-${type}-${i}` };
     // Comida libre fija del sábado en la noche (atributo de la comida planificada, D5).
     if (d.getUTCDay() === 6 && m.slot === "Cena") Object.assign(meal, { free: true, title: "Comida libre · pizza con amigos" });
+    const ov = overrides[meal.id];
+    if (ov) Object.assign(meal, { title: ov.title, items: ov.items, note: ov.note, prep: undefined, swapped: true });
     if (date === TODAY) {
       if (i < 2) Object.assign(meal, { status: "registrada", source: i === 0 ? "texto" : "código" });
       else if (m.slot === "Almuerzo") meal.status = "pendiente";

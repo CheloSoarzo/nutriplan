@@ -160,3 +160,12 @@ Una decisión no se edita: si cambia, se agrega una entrada nueva que la reempla
 - **Pendiente:** PDF con texto (hoy se pide captura), formato InBody propio, y validar con el nutricionista qué indicadores mostrar (D10).
 - **Dependencia nueva justificada:** es necesaria para que la lectura sea real y local, en línea con D17 (extracción local primero) y la estrategia bootstrap (gratis, open source, sin API pagada).
 
+## ADR-010 Asistente con IA real: la IA conversa, el motor calcula
+
+- **Fecha:** 10/12/2026 · **Estado:** Aceptada para desarrollo local (Etapa A) · **Origen:** pedido de Chelo; propuesta técnica "eat4fun · IA real + login" (Claude Doc)
+- **Decisión:** el asistente usa un modelo de lenguaje con **tool calling**. La IA interpreta y conversa; todos los números salen de herramientas del motor (`src/ai/tools.ts`). Un verificador (`src/ai/guard.ts`) compara cada número de la respuesta con los del contexto y las herramientas: si hay uno inventado, se reintenta una vez y si persiste se responde con los resúmenes del sistema. El vocabulario se filtra después de la IA con la misma matriz de la personalidad (D33). Riesgo clínico: respuesta fija del sistema, sin IA.
+- **Proveedores intercambiables** (`src/ai/providers.ts`, `AI_PROVIDER` en `.env.local`): `auto` (Ollama si está corriendo, si no simulado), `ollama`, `groq`, `gemini`, `cloudflare`, `mock`. Todos por el formato compatible con OpenAI con `fetch`: sin SDK ni dependencias nuevas. Desarrollo por defecto: **Ollama + qwen3:8b** (Apache-2.0; qwen3:4b para equipos con 8 GB).
+- **Privacidad:** a la IA va solo el contexto mínimo del día; nunca la anamnesis ni datos de identificación. Los proveedores en la nube requieren el permiso explícito "Permitir IA en la nube" (apagado por defecto) y, en desarrollo, solo datos ficticios. Planes gratis de Gemini y Mistral pueden usar los datos para entrenar: no se usan con datos reales. Las claves solo se leen en el servidor y nunca se versionan (`.env*` en `.gitignore`, `.env.example` sin valores).
+- **Acciones:** los cambios de comida y entrenamientos los propone la IA, los calcula el motor y los aplica la persona con un toque. En el prototipo los cambios se guardan en el navegador; desde la Etapa B, en la base de datos.
+- **Pendiente:** benchmark con preguntas reales en español de Chile para elegir modelo local, streaming de respuestas, voz con el reconocimiento del dispositivo (D32), y validación nutricional de los textos (D9, D10).
+

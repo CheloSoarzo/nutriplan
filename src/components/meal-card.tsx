@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Camera, Check, ChefHat, ChevronDown, Mic, PartyPopper, RefreshCw, ScanBarcode, Type } from "lucide-react";
+import { Camera, Check, ChefHat, ChevronDown, Mic, PartyPopper, RefreshCw, ScanBarcode, Sparkles, Type } from "lucide-react";
 import { Card, Chip, MacroInline, cx } from "./ui";
 import { formatNumber, roundMacros } from "@/core/nutrition";
 import { itemMacros, mealMacros } from "@/lib/meals";
@@ -65,6 +65,11 @@ export function MealCard({ meal, showStatus, showSwap }: { meal: PlannedMeal; sh
             <ChevronDown className={cx("size-4 transition", open && "rotate-180")} />
             {open ? "Ocultar ingredientes" : `Ingredientes (${meal.items.length})`}
           </button>
+        )}
+        {meal.swapped && (
+          <Chip tone="accent">
+            <Sparkles className="size-3.5" /> Cambiada
+          </Chip>
         )}
         {meal.prep && (
           <Chip>

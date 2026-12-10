@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Activity, ChevronRight, CreditCard, Ruler, Download, Image as ImageIcon, MessageSquare, Monitor, Moon, Sun, Trash2 } from "lucide-react";
+import { Activity, ChevronRight, Cloud, CreditCard, Ruler, Download, Image as ImageIcon, MessageSquare, Monitor, Moon, Sun, Trash2 } from "lucide-react";
 import { CommunicationEditor } from "@/components/communication-editor";
 import { usePrototype, type ThemePref } from "@/components/prototype-provider";
 import { Card, DemoBadge, PageHeader, SectionTitle, Toggle, cx } from "@/components/ui";
@@ -12,7 +12,7 @@ import { shortDate } from "@/lib/format";
 
 // Pantalla 14 — Configuración del usuario
 export default function Ajustes() {
-  const { theme, setTheme, setProfile, resetTrainings, resetBody, measurements, bodyEvals } = usePrototype();
+  const { theme, setTheme, setProfile, resetTrainings, resetBody, measurements, bodyEvals, aiCloudConsent, setAiCloudConsent } = usePrototype();
   const lastM = measurements[measurements.length - 1];
   const lastE = bodyEvals[bodyEvals.length - 1];
   const [keepPhotos, setKeepPhotos] = useState(false);
@@ -84,6 +84,15 @@ export default function Ajustes() {
         <Row icon={ImageIcon} title="Guardar fotos de comida" sub={keepPhotos ? "Se guardan 30 días" : "Se eliminan al confirmar el registro"}>
           <button onClick={() => setKeepPhotos(!keepPhotos)} aria-label="Guardar fotos">
             <Toggle on={keepPhotos} />
+          </button>
+        </Row>
+        <Row
+          icon={Cloud}
+          title="Permitir IA en la nube"
+          sub={aiCloudConsent ? "Tus preguntas y el resumen del día pueden ir a un proveedor externo. Nunca tu anamnesis." : "Apagado: el asistente usa la IA de tu equipo o el modo simulado"}
+        >
+          <button onClick={() => setAiCloudConsent(!aiCloudConsent)} role="switch" aria-checked={aiCloudConsent} aria-label="Permitir IA en la nube">
+            <Toggle on={aiCloudConsent} />
           </button>
         </Row>
         <Row icon={MessageSquare} title="Conversaciones con el asistente" sub="Se conservan 90 días">

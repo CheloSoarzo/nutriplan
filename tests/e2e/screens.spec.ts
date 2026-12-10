@@ -61,8 +61,23 @@ test("flujo: texto libre se entiende en el teléfono", async ({ page }) => {
 test("flujo: el asistente responde con datos del plan", async ({ page }) => {
   await page.goto("/asistente");
   await page.waitForLoadState("networkidle");
-  await page.getByRole("button", { name: "¿Por qué tantos carbohidratos hoy?" }).click();
-  await expect(page.getByText(/día de descanso: tu objetivo es 212 g/)).toBeVisible();
+  await page.getByRole("button", { name: "¿Por qué menos carbohidratos hoy?" }).click();
+  await expect(page.getByText(/día de descanso: tu objetivo es [\d.]+ kcal y 212 g de carbohidratos/)).toBeVisible();
+});
+
+test("flujo: el asistente propone un cambio de comida y se aplica al confirmar", async ({ page }) => {
+  await page.goto("/asistente?q=" + encodeURIComponent("Cámbiame la cena"));
+  const apply = page.getByRole("button", { name: /^Cambiar cena por / });
+  await expect(apply).toBeVisible();
+  const title = (await apply.textContent())!.replace(/^Cambiar cena por /, "");
+  await apply.click();
+  await expect(page.getByRole("button", { name: "Listo" })).toBeVisible();
+  await page.goto("/hoy");
+  const card = page.locator('a[href^="/comida/"]').filter({ hasText: "Cena" });
+  await expect(card).toContainText(new RegExp(title, "i"));
+  await card.click();
+  await page.getByRole("button", { name: "Volver a la comida original" }).click();
+  await expect(page.getByRole("button", { name: "Volver a la comida original" })).toHaveCount(0);
 });
 
 test("flujo: cambiar el trato actualiza la vista previa", async ({ page }) => {
@@ -149,13 +164,19 @@ test("flujo: medidas antropométricas en el perfil", async ({ page }) => {
   await expect(page.getByTestId("measure-history").locator("tbody tr")).toHaveCount(3);
 });
 
-test("flujo: el asistente está en el dashboard con sugerencias del día", async ({ page }) => {
+test("flujo: el asistente está en el dashboard después del saludo y responde ahí mismo", async ({ page }) => {
   await page.goto("/hoy");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("link", { name: "Abrir asistente" })).toHaveCount(0);
-  await page.getByRole("button", { name: "¿Por qué menos carbohidratos hoy?" }).click();
-  await expect(page).toHaveURL(/\/asistente\?q=/);
-  await expect(page.getByText(/día de descanso: tu objetivo es 212 g/)).toBeVisible();
+  // Va justo después del saludo, antes del anillo de kcal.
+  const assistant = page.getByRole("region", { name: "Asistente" });
+  const ring = page.getByText("kcal restantes");
+  expect((await assistant.boundingBox())!.y).toBeLessThan((await ring.boundingBox())!.y);
+  await assistant.getByRole("button", { name: "¿Por qué menos carbohidratos hoy?" }).click();
+  await expect(page).toHaveURL(/\/hoy$/);
+  await expect(assistant.getByText(/día de descanso: tu objetivo es [\d.]+ kcal y 212 g de carbohidratos/)).toBeVisible();
+  await assistant.getByRole("link", { name: /Ver conversación completa/ }).click();
+  await expect(page.getByText(/día de descanso: tu objetivo es [\d.]+ kcal y 212 g/)).toBeVisible();
   await page.goto("/plan");
   await expect(page.getByRole("link", { name: "Abrir asistente" })).toBeVisible();
 });

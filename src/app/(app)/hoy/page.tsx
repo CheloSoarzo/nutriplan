@@ -8,7 +8,7 @@ import { AddTraining } from "@/components/add-training";
 import { Card, Chip, DemoBadge, MacroBars, Ring, SectionTitle, cx } from "@/components/ui";
 import { MealCard } from "@/components/meal-card";
 import { FuelSteps } from "@/components/fuel-steps";
-import { AssistantEntry } from "@/components/assistant-entry";
+import { AssistantCard } from "@/components/assistant-card";
 import { competitionPrep, fuelPlan } from "@/core/sport-fuel";
 import { DAY_TYPE_LABEL, formatNumber } from "@/core/nutrition";
 import { render } from "@/core/personality";
@@ -45,6 +45,11 @@ export default function Hoy() {
       </div>
       <h1 className="mt-0.5 text-[22px] font-semibold leading-tight tracking-tight">{render("saludo", profile, {}, { variant: Number(TODAY.slice(8)) })}</h1>
 
+      <AssistantCard
+        intro={render("intro_asistente", profile, { tipo: DAY_TYPE_LABEL[day.type].toLowerCase(), kcal: formatNumber(day.target.kcal) }, { variant: Number(TODAY.slice(8)) })}
+        suggestions={suggestions}
+      />
+
       <Card className="mt-4">
         <div className="flex items-center gap-5">
           <Ring value={consumed.kcal} max={day.target.kcal}>
@@ -69,8 +74,6 @@ export default function Hoy() {
           <MacroBars value={consumed} target={day.target} />
         </div>
       </Card>
-
-      <AssistantEntry suggestions={suggestions} />
 
       {lunchPending && (
       <Card className="mt-3 flex items-start gap-3 border-accent/60">
