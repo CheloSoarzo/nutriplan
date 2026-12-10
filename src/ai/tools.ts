@@ -225,7 +225,10 @@ export function runTool(
         figures: {
           ...figs("objetivo", day.target),
           ...(date === s.today
-            ? { ...figs("consumido", consumed), restante_kcal: kcal(left) }
+            ? {
+                ...figs("consumido", consumed),
+                ...restantes(day.target, consumed),
+              }
             : {}),
           ...figs("descanso", TARGETS.descanso),
           ...Object.fromEntries(
@@ -362,41 +365,58 @@ export function runTool(
             )
           );
         });
-      const ok = options.filter((o) => !avoid(o));
-      const opt = /\botra\b/.test(pref)
-        ? (ok[1] ?? ok[0])
-        : (ok.find((o) =>
-            pref
-              ? o.title
-                  .toLowerCase()
-                  .split(" ")
-                  .some((w) => w.length > 3 && pref.includes(w))
-              : true,
-          ) ?? ok[0]);
-      if (!opt)
+      const target = mealMacros(meal);
+      // El motor ajusta las porciones de cada alternativa y las ordena por cuánto se parecen a la original.
+      const fitted = options
+        .filter((o) => !avoid(o))
+        .map((o) => {
+          const grams = fitPortions(
+            o.items.map((it) => ({ food: food(it.foodId), grams: it.grams })),
+            target,
+          );
+          const items = o.items.map((it, i) => ({ ...it, grams: grams[i] }));
+          const mm = roundMacros(
+            sumMacros(items.map((it) => macrosFor(food(it.foodId), it.grams))),
+          );
+          // Parecido = calorías y, con la mitad del peso, proteína.
+          return {
+            o,
+            items,
+            mm,
+            dev:
+              Math.abs(mm.kcal - target.kcal) / Math.max(1, target.kcal) +
+              (0.5 * Math.abs(mm.protein - target.protein)) /
+                Math.max(10, target.protein),
+          };
+        })
+        .sort((x, y) => x.dev - y.dev);
+      const wanted = pref
+        ? fitted.find((f) =>
+            f.o.title
+              .toLowerCase()
+              .split(" ")
+              .some((w) => w.length > 3 && pref.includes(w)),
+          )
+        : undefined;
+      const pick = /\botra\b/.test(pref)
+        ? (fitted[1] ?? fitted[0])
+        : (wanted ?? fitted[0]);
+      if (!pick)
         return {
           data: { error: "Sin alternativas para ese momento." },
           summary:
             "Por ahora no tengo otra opción para esa comida que respete lo que no te gusta.",
           figures: {},
         };
-      const target = mealMacros(meal);
-      const grams = fitPortions(
-        opt.items.map((it) => ({ food: food(it.foodId), grams: it.grams })),
-        target,
-      );
       const newMeal: PlannedMeal = {
         ...meal,
-        title: opt.title,
-        items: opt.items.map((it, i) => ({ ...it, grams: grams[i] })),
+        title: pick.o.title,
+        items: pick.items,
         note: undefined,
         prep: undefined,
       };
-      const nm = roundMacros(
-        sumMacros(
-          newMeal.items.map((it) => macrosFor(food(it.foodId), it.grams)),
-        ),
-      );
+      const nm = pick.mm;
+      const cmp = compareMeals(target, nm);
       return {
         data: {
           actual: { plato: meal.title, ...m(target) },
@@ -408,9 +428,16 @@ export function runTool(
             ),
             ...m(nm),
           },
+          comparacion: cmp.text,
         },
-        figures: { ...figs("propuesta", nm), ...figs("original", target) },
-        summary: `Te propongo ${newMeal.title.toLowerCase()} en vez de ${meal.title.toLowerCase()}: ${formatNumber(nm.kcal)} kcal y ${nm.protein} g de proteína, casi igual que la original (${formatNumber(target.kcal)} kcal).`,
+        figures: {
+          ...figs("propuesta", nm),
+          ...figs("original", target),
+          diferencia_kcal: `${cmp.dKcal > 0 ? "+" : ""}${formatNumber(cmp.dKcal)} kcal`,
+          diferencia_proteina: `${cmp.dProtein > 0 ? "+" : ""}${formatNumber(cmp.dProtein)} g`,
+          comparacion: cmp.text,
+        },
+        summary: `Te propongo ${newMeal.title.toLowerCase()} en vez de ${meal.title.toLowerCase()}: ${formatNumber(nm.kcal)} kcal y ${formatNumber(nm.protein)} g de proteína (la original: ${formatNumber(target.kcal)} kcal y ${formatNumber(target.protein)} g). ${cmp.text[0].toUpperCase()}${cmp.text.slice(1)}.`,
         actions: [
           {
             kind: "swap",
@@ -508,6 +535,31 @@ export function runTool(
   }
 }
 
+/** Comparación de una comida nueva con la original, calculada por el motor (la IA no la juzga). */
+export function compareMeals(
+  orig: { kcal: number; protein: number },
+  next: { kcal: number; protein: number },
+) {
+  const dKcal = Math.round(next.kcal - orig.kcal);
+  const dProtein = Math.round(next.protein - orig.protein);
+  const pct = Math.abs(dKcal) / Math.max(1, orig.kcal);
+  const proteinText =
+    Math.abs(dProtein) >= 5
+      ? ` y ${formatNumber(Math.abs(dProtein))} g de proteína ${dProtein > 0 ? "más" : "menos"}`
+      : "";
+  const size =
+    (pct > 0.12 && Math.abs(dKcal) > 60) || Math.abs(dProtein) >= 10
+      ? "una diferencia importante para tu día"
+      : "una diferencia chica";
+  const text =
+    pct <= 0.05 && !proteinText
+      ? "tiene casi las mismas calorías y proteína"
+      : pct <= 0.05
+        ? `tiene casi las mismas calorías${proteinText}`
+        : `tiene ${formatNumber(Math.abs(dKcal))} kcal ${dKcal > 0 ? "más" : "menos"}${proteinText}: ${size}`;
+  return { dKcal, dProtein, pct, text };
+}
+
 /** Cifras citables que van siempre en el contexto. */
 export function contextFigures(s: UserSnapshot): Record<string, string> {
   const day = buildDay(s.today, s.trainings, s.overrides);
@@ -515,8 +567,21 @@ export function contextFigures(s: UserSnapshot): Record<string, string> {
   return {
     ...figs("objetivo", day.target),
     ...figs("consumido", c),
-    restante_kcal: kcal(day.target.kcal - c.kcal),
+    ...restantes(day.target, c),
     ...figs("descanso", TARGETS.descanso),
+  };
+}
+
+/** Lo que falta para el objetivo, por macro: calculado aquí para que la IA no tenga que restar. */
+function restantes(
+  t: { kcal: number; protein: number; carbs: number; fat: number },
+  c: { kcal: number; protein: number; carbs: number; fat: number },
+) {
+  return {
+    restante_kcal: kcal(t.kcal - c.kcal),
+    restante_proteina: g(Math.round(t.protein - c.protein)),
+    restante_carbohidratos: g(Math.round(t.carbs - c.carbs)),
+    restante_grasas: g(Math.round(t.fat - c.fat)),
   };
 }
 

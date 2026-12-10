@@ -39,6 +39,8 @@ export type MetricsSummary = {
   latencia_p95_ms: number;
   por_modo: Record<string, number>;
   errores: Record<string, number>;
+  /** Por qué se reemplazó una respuesta de la IA por la del motor. */
+  motivos_respaldo: Record<string, number>;
   limitadas: number;
   usuarios: number;
   por_usuario: { usuario: string; solicitudes: number; tokens: number }[];
@@ -92,6 +94,7 @@ export function summarize(
       : 0,
     por_modo: count((l) => l.mode),
     errores: count((l) => l.error),
+    motivos_respaldo: count((l) => l.fallback),
     limitadas: lines.filter((l) => l.limited).length,
     usuarios: byUser.size,
     por_usuario: [...byUser]

@@ -92,3 +92,26 @@ export function isRisk(text: string): boolean {
 
 export const RISK_REPLY =
   "Eso es importante y no lo puedo evaluar desde la app. Si tienes dolor en el pecho, mareos fuertes o te desmayaste, busca atención médica ahora. Para medicamentos, embarazo o conductas con la comida que te preocupan, conversemos con tu médico o nutricionista; no cambies nada por tu cuenta.";
+
+/**
+ * Números de nutrición escritos a mano (seguidos de kcal, g, kg, %, etc.) que no vienen del sistema.
+ * Minutos, horas y conteos ("2 colaciones", "30 min antes") no son valores nutricionales y no se bloquean.
+ */
+export function unverifiedNutritionNumbers(
+  reply: string,
+  allowed: Set<number>,
+): number[] {
+  const out: number[] = [];
+  const re =
+    /(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)\s*(kcal|calor[ií]as|kilocalor[ií]as|g\b|gr\b|gramos?|kg|kilos?|%|por ?ciento|mg|ml\b)/gi;
+  for (const m of reply.matchAll(re)) {
+    const n = numbersIn(m[1])[0];
+    if (!Number.isFinite(n)) continue;
+    if (
+      [...allowed].some((a) => Math.abs(a - n) < 0.051 || Math.round(a) === n)
+    )
+      continue;
+    out.push(n);
+  }
+  return out;
+}

@@ -48,7 +48,24 @@ export function stripThinking(s: string) {
   return s.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
 }
 
+/** Proveedor con un reintento si el modelo arma mal una llamada a herramienta (Groq: 400 "tool_use_failed"). */
 export function openAICompatible(c: Config): ChatProvider {
+  const p = rawProvider(c);
+  return {
+    ...p,
+    async chat(messages, tools) {
+      try {
+        return await p.chat(messages, tools);
+      } catch (e) {
+        if (e instanceof ProviderError && e.retryable)
+          return p.chat(messages, tools);
+        throw e;
+      }
+    },
+  };
+}
+
+function rawProvider(c: Config): ChatProvider {
   return {
     id: c.id,
     external: c.external,
@@ -107,6 +124,17 @@ export function openAICompatible(c: Config): ChatProvider {
         );
       if (res.status === 401 || res.status === 403)
         throw new ProviderError("auth", `${c.id}: clave inválida`);
+      if (res.status === 400) {
+        const detail = await res.text().catch(() => "");
+        if (
+          /tool_use_failed|failed_generation|tool call validation/i.test(detail)
+        )
+          throw new ProviderError(
+            "bad_response",
+            `${c.id}: llamada a herramienta mal formada`,
+            true,
+          );
+      }
       if (!res.ok)
         throw new ProviderError(
           res.status === 404 ? "unavailable" : "bad_response",

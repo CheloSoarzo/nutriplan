@@ -39,6 +39,8 @@ export class ProviderError extends Error {
   constructor(
     public kind: ProviderErrorKind,
     message: string,
+    /** Vale la pena reintentar una vez (respuesta del modelo mal formada). */
+    public retryable = false,
   ) {
     super(message);
   }

@@ -72,6 +72,20 @@ export default function ConsumoIA() {
           ))}
         </Card>
       )}
+      {m && Object.keys(m.motivos_respaldo ?? {}).length > 0 && (
+        <>
+          <SectionTitle>
+            Respuestas de la IA reemplazadas por el motor
+          </SectionTitle>
+          <Card className="text-[14px]">
+            {Object.entries(m.motivos_respaldo).map(([k, v]) => (
+              <p key={k}>
+                {k.replace(/_/g, " ")}: <b>{v}</b>
+              </p>
+            ))}
+          </Card>
+        </>
+      )}
       {m && Object.keys(m.errores).length > 0 && (
         <>
           <SectionTitle>Errores del proveedor</SectionTitle>

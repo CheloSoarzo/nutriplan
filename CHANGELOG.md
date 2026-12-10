@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## 0.3.1 — 10/12/2026 · Correcciones tras probar con Groq real
+
+- Las unidades ya no se duplican ("745 kcal kcal"): cada clave trae su unidad y se quita la que la IA escriba después.
+- Lo que falta para el objetivo viene calculado por el motor (restante de kcal, proteína, carbohidratos y grasas). Si la IA escribe una resta de dos cifras de la misma unidad, la calcula el sistema; cualquier otra fórmula se rechaza y nunca llega a la pantalla.
+- Comparar comidas lo hace el motor: diferencia de kcal y proteína y si es chica o importante. Ya no dice "casi igual" cuando no lo es, y la primera alternativa es la más parecida a la original.
+- Menos respuestas de respaldo: se reintenta una vez cuando Groq arma mal una llamada a herramienta (error 400 "tool_use_failed"); solo se bloquean valores nutricionales escritos a mano (minutos, horas y conteos sí se permiten), y el error que recibe la IA al reintentar le dice exactamente qué corregir.
+- Cada respaldo registra su motivo (validación, fórmula, cifras a mano, sin respuesta) en Perfil → Consumo de IA, sin guardar el contenido.
+- Pruebas: 85 unitarias y 54 de navegador.
+
 ## 0.3.0 — 10/12/2026 · Asistente con Groq, memoria y control de consumo (rama etapa-a-asistente)
 
 - **IA externa desde el backend:** Groq (plan gratis) como proveedor principal y Cloudflare Workers AI como alternativa; sin modelos en el computador de Chelo ni en el servidor. La clave vive solo en `.env.local` del servidor (ADR-011).

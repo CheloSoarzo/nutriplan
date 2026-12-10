@@ -5,12 +5,13 @@
 //    citadas como {clave}: el sistema pone los valores del motor y rechaza claves o números inventados.
 // 4. Si algo falla: 1 reintento; si no, respuesta de respaldo escrita por el motor, marcada como tal.
 import type { CommunicationProfile } from "@/core/personality";
+import { fillFigures, hasTokens, withoutTokens } from "./figures";
 import {
   RISK_REPLY,
   allowedNumbers,
+  unverifiedNutritionNumbers,
   enforceVocabulary,
   isRisk,
-  unverifiedNumbers,
 } from "./guard";
 import {
   addMemory,
@@ -61,6 +62,8 @@ export type CallStats = {
   latencyMs: number;
   tools: string[];
   error?: ProviderErrorKind;
+  /** Motivo si la respuesta de la IA se reemplazó por la del motor. */
+  fallback?: FallbackReason;
   structured: boolean;
 };
 
@@ -162,10 +165,16 @@ export async function respond(
   const counters = { calls: 0, promptTokens: 0, completionTokens: 0 };
   try {
     const out = await run(provider, input, memory, counters);
+    if (out.fallback)
+      notice = `${FALLBACK_NOTICE[out.fallback]} Respondí con el cálculo del motor, sin IA.`;
     const reply = { ...out.reply, ...(notice ? { notice } : {}) };
     return {
       reply,
-      stats: statsOf(reply, { ...counters, model: provider.model }),
+      stats: statsOf(reply, {
+        ...counters,
+        model: provider.model,
+        ...(out.fallback ? { fallback: out.fallback } : {}),
+      }),
       memory: out.memory,
     };
   } catch (e) {
@@ -202,21 +211,7 @@ const FAIL_NOTICE: Record<ProviderErrorKind, string> = {
   bad_response: "La IA respondió algo que no pude usar.",
 };
 
-const PLACEHOLDER = /\{([a-z0-9_]+)\}/g;
-
-/** Reemplaza {clave} por la cifra del motor. Devuelve también las claves que no existen. */
-export function fillFigures(
-  template: string,
-  figures: Record<string, string>,
-): { text: string; unknown: string[] } {
-  const unknown: string[] = [];
-  const text = template.replace(PLACEHOLDER, (all, key: string) => {
-    if (key in figures) return figures[key];
-    unknown.push(key);
-    return all;
-  });
-  return { text, unknown };
-}
+export { fillFigures } from "./figures";
 
 /** Quita saludos al inicio cuando la conversación ya empezó (requisito 2: sin saludos innecesarios). */
 export function stripGreeting(
@@ -236,7 +231,11 @@ async function run(
   input: ChatInput,
   memory: MemoryItem[],
   counters: { calls: number; promptTokens: number; completionTokens: number },
-): Promise<{ reply: AssistantReply; memory: MemoryItem[] }> {
+): Promise<{
+  reply: AssistantReply;
+  memory: MemoryItem[];
+  fallback?: FallbackReason;
+}> {
   const s = input.snapshot;
   const context = dayContext(s);
   const figures: Record<string, string> = { ...contextFigures(s) };
@@ -279,6 +278,7 @@ async function run(
   let final: { mensaje: string; sugerencias?: string[] } | null = null;
   let plain = "";
   let retried = false;
+  let invalidFinal = false;
   for (let round = 0; round < MAX_ROUNDS && !final; round++) {
     const reply = await chat(
       round === MAX_ROUNDS - 1 ? [RESPOND_SPEC] : undefined,
@@ -321,6 +321,7 @@ async function run(
             name: tc.name,
             content: '{"ok":false}',
           });
+          invalidFinal = true;
           round = MAX_ROUNDS; // se usa el respaldo
         }
         continue;
@@ -333,7 +334,7 @@ async function run(
       Object.assign(figures, r.figures);
       const content = JSON.stringify({
         resumen: r.summary,
-        cifras: Object.keys(r.figures),
+        cifras: r.figures,
         datos: r.data,
       });
       sources.push(content);
@@ -345,26 +346,30 @@ async function run(
   let structured = false;
   let verified = true;
   let text = "";
-  let usedFallback = false;
+  let fallback: FallbackReason | undefined;
   if (final) {
     structured = true;
     text = fillFigures(final.mensaje, figures).text;
     verified = !retried;
   } else if (plain) {
-    // Respuesta sin estructura: se acepta solo si sus números vienen del sistema.
+    // Respuesta sin estructura: se acepta solo si sus cifras se resuelven y vienen del sistema.
+    const filled = fillFigures(plain, figures);
     const allowed = allowedNumbers([...sources, ...Object.values(figures)]);
-    if (unverifiedNumbers(plain, allowed).length) usedFallback = true;
-    else text = plain;
+    if (filled.unknown.length) fallback = "expresion_invalida";
+    else if (unverifiedNutritionNumbers(withoutTokens(plain), allowed).length)
+      fallback = "cifras_a_mano";
+    else text = filled.text;
     verified = false; // válida, pero sin estructura
-  } else usedFallback = true;
+  } else fallback = invalidFinal ? "validacion" : "sin_respuesta";
 
-  if (usedFallback || !text) {
+  if (fallback || !text) {
+    fallback ??= "sin_respuesta";
     text =
       summaries.join(" ") ||
       "No tengo ese dato calculado todavía. Pregúntame por tu día, tu entrenamiento, tu progreso o pídeme cambiar una comida.";
     verified = false;
-    usedFallback = true;
   }
+  const usedFallback = !!fallback;
 
   text = stripGreeting(text, started);
   const vocab = enforceVocabulary(text, input.profile);
@@ -387,9 +392,7 @@ async function run(
   }
 
   const suggestions = final?.sugerencias
-    ?.filter(
-      (x) => typeof x === "string" && x.length < 60 && !PLACEHOLDER.test(x),
-    )
+    ?.filter((x) => typeof x === "string" && x.length < 60 && !hasTokens(x))
     .slice(0, 3);
   return {
     reply: {
@@ -404,8 +407,22 @@ async function run(
       remembered,
     },
     memory: mem,
+    fallback: isMock ? undefined : fallback,
   };
 }
+
+/** Por qué una respuesta de la IA no se usó (para métricas y para mejorar el prompt). */
+export type FallbackReason =
+  | "validacion"
+  | "expresion_invalida"
+  | "cifras_a_mano"
+  | "sin_respuesta";
+const FALLBACK_NOTICE: Record<FallbackReason, string> = {
+  validacion: "La respuesta de la IA no pasó la validación de cifras.",
+  expresion_invalida: "La IA intentó un cálculo que no pude verificar.",
+  cifras_a_mano: "La IA escribió cifras que no vienen del motor.",
+  sin_respuesta: "La IA no terminó su respuesta.",
+};
 
 /** Valida la respuesta estructurada: claves conocidas, sin números de nutrición escritos a mano. */
 export function validateFinal(
@@ -423,16 +440,16 @@ export function validateFinal(
   if (unknown.length)
     return {
       ok: false,
-      error: `Estas claves no existen: ${unknown.join(", ")}. Usa solo: ${Object.keys(figures).join(", ")}.`,
+      error: `No pude resolver: ${unknown.map((u) => `{${u}}`).join(", ")}. Dentro de {} va solo una clave, o una resta o suma de dos claves de la misma unidad. Claves disponibles: ${Object.keys(figures).join(", ")}.`,
     };
-  const handWritten = unverifiedNumbers(
-    mensaje.replace(PLACEHOLDER, " "),
+  const handWritten = unverifiedNutritionNumbers(
+    withoutTokens(mensaje),
     allowedNumbers(sources),
   );
   if (handWritten.length)
     return {
       ok: false,
-      error: `No escribas números a mano (${handWritten.join(", ")}): usa {clave}.`,
+      error: `Escribiste a mano ${handWritten.join(", ")}: cada valor nutricional va como {clave}, y la clave ya incluye la unidad.`,
     };
   const sugerencias = Array.isArray(args.sugerencias)
     ? args.sugerencias.map(String)

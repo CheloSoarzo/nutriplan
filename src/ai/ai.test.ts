@@ -574,14 +574,45 @@ describe("memoria del asistente", () => {
 describe("Groq", () => {
   it("la clave va solo en el encabezado del servidor; pide respuesta estructurada y razonamiento bajo", async () => {
     const original = globalThis.fetch;
-    let sent: { url: string; headers: Record<string, string>; body: Record<string, unknown> } | null = null;
+    let sent: {
+      url: string;
+      headers: Record<string, string>;
+      body: Record<string, unknown>;
+    } | null = null;
     globalThis.fetch = (async (url: string, init: RequestInit) => {
-      sent = { url, headers: init.headers as Record<string, string>, body: JSON.parse(String(init.body)) };
-      return new Response(JSON.stringify({ choices: [{ message: { content: null, tool_calls: [{ id: "x", type: "function", function: { name: "responder", arguments: '{"mensaje":"Ok."}' } }] } }] }));
+      sent = {
+        url,
+        headers: init.headers as Record<string, string>,
+        body: JSON.parse(String(init.body)),
+      };
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: null,
+                tool_calls: [
+                  {
+                    id: "x",
+                    type: "function",
+                    function: {
+                      name: "responder",
+                      arguments: '{"mensaje":"Ok."}',
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      );
     }) as typeof fetch;
     try {
       const p = await getProvider({ GROQ_API_KEY: "gsk_prueba" });
-      await p.chat([{ role: "user", content: "hola" }], [{ name: "responder", description: "", parameters: {} }]);
+      await p.chat(
+        [{ role: "user", content: "hola" }],
+        [{ name: "responder", description: "", parameters: {} }],
+      );
       expect(sent!.url).toBe("https://api.groq.com/openai/v1/chat/completions");
       expect(sent!.headers.Authorization).toBe("Bearer gsk_prueba");
       expect(sent!.body.tool_choice).toBe("required");
@@ -598,12 +629,187 @@ describe("Groq", () => {
   });
   it("429 del plan gratis se clasifica como límite", async () => {
     const original = globalThis.fetch;
-    globalThis.fetch = (async () => new Response("{}", { status: 429 })) as unknown as typeof fetch;
+    globalThis.fetch = (async () =>
+      new Response("{}", { status: 429 })) as unknown as typeof fetch;
     try {
       const p = await getProvider({ GROQ_API_KEY: "x" });
-      await expect(p.chat([], [])).rejects.toMatchObject({ kind: "rate_limited" });
+      await expect(p.chat([], [])).rejects.toMatchObject({
+        kind: "rate_limited",
+      });
     } finally {
       globalThis.fetch = original;
     }
+  });
+});
+
+describe("errores vistos con Groq real (10/12)", () => {
+  it("1) no duplica unidades si la IA las escribe después de la clave", () => {
+    const f = {
+      consumido_kcal: "745 kcal",
+      consumido_carbohidratos: "88 g",
+      peso: "78,4 kg",
+    };
+    expect(
+      fillFigures(
+        "Llevas {consumido_kcal} kcal y {consumido_carbohidratos} g de carbos; pesas {peso} kilos.",
+        f,
+      ).text,
+    ).toBe("Llevas 745 kcal y 88 g de carbos; pesas 78,4 kg.");
+    expect(fillFigures("{consumido_carbohidratos} gramos", f).text).toBe(
+      "88 g",
+    );
+    // "g" dentro de otra palabra no se toca
+    expect(fillFigures("{consumido_carbohidratos} grasas", f).text).toBe(
+      "88 g grasas",
+    );
+  });
+
+  it("2) el sistema resuelve la resta de dos claves y rechaza fórmulas que no puede verificar", () => {
+    const f = {
+      objetivo_carbohidratos: "212 g",
+      consumido_carbohidratos: "88 g",
+      objetivo_kcal: "1.930 kcal",
+    };
+    expect(
+      fillFigures(
+        "Te faltan {objetivo_carbohidratos - consumido_carbohidratos}.",
+        f,
+      ),
+    ).toEqual({ text: "Te faltan 124 g.", unknown: [] });
+    expect(
+      fillFigures("{objetivo_kcal - consumido_carbohidratos}", f).unknown,
+    ).toHaveLength(1);
+    expect(fillFigures("{objetivo_carbohidratos * 2}", f).unknown).toHaveLength(
+      1,
+    );
+    expect(
+      validateFinal(
+        { mensaje: "Te faltan {objetivo_carbohidratos * 2}." },
+        f,
+        [],
+      ).ok,
+    ).toBe(false);
+    // Las claves restante_* ya vienen calculadas.
+    const r = runTool("resumen_del_dia", {}, snap);
+    expect(Object.keys(r.figures)).toEqual(
+      expect.arrayContaining([
+        "restante_proteina",
+        "restante_carbohidratos",
+        "restante_grasas",
+        "restante_kcal",
+      ]),
+    );
+  });
+
+  it("3) la comparación entre comidas la calcula el motor y no dice «casi igual» si no lo es", () => {
+    const r = runTool(
+      "proponer_cambio_comida",
+      { momento: "Cena", preferencia: "otra" },
+      snap,
+    );
+    const fig = r.figures;
+    const orig = numbersIn(fig.original_kcal)[0];
+    const prop = numbersIn(fig.propuesta_kcal)[0];
+    const pct = Math.abs(prop - orig) / orig;
+    if (pct > 0.05) expect(r.summary).not.toMatch(/casi/);
+    expect(fig.comparacion).toBeTruthy();
+    expect(fig.diferencia_kcal).toMatch(/kcal$/);
+    // La primera opción es la más parecida.
+    const first = runTool("proponer_cambio_comida", { momento: "Cena" }, snap);
+    expect(
+      Math.abs(numbersIn(first.figures.diferencia_kcal)[0]),
+    ).toBeLessThanOrEqual(Math.abs(numbersIn(fig.diferencia_kcal)[0]));
+  });
+
+  it("4) un tool call mal formado de Groq (400 tool_use_failed) se reintenta una vez", async () => {
+    const original = globalThis.fetch;
+    let n = 0;
+    globalThis.fetch = (async () => {
+      n++;
+      if (n === 1)
+        return new Response(
+          JSON.stringify({
+            error: { code: "tool_use_failed", failed_generation: "..." },
+          }),
+          { status: 400 },
+        );
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: null,
+                tool_calls: [
+                  {
+                    id: "a",
+                    type: "function",
+                    function: {
+                      name: "responder",
+                      arguments: '{"mensaje":"Te quedan {restante_kcal}."}',
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      );
+    }) as unknown as typeof fetch;
+    try {
+      const provider = await getProvider({ GROQ_API_KEY: "x" });
+      const full = await respondFull(ask("¿cuánto me queda?"), { provider });
+      expect(n).toBe(2);
+      expect(full.reply.mode).toBe("ia");
+      expect(full.reply.text).toMatch(/^Te quedan [\d.]+ kcal\.$/);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it("4b) minutos y horas escritos a mano no tumban la respuesta; los gramos inventados sí, con motivo registrado", async () => {
+    const ok = scripted([
+      () => ({
+        content: "",
+        toolCalls: [
+          {
+            id: "1",
+            name: "responder",
+            args: {
+              mensaje:
+                "Come unos 90 minutos antes, son {restante_kcal} por cubrir.",
+            },
+          },
+        ],
+      }),
+    ]);
+    expect((await respond(ask("¿cuándo como?"), { provider: ok })).mode).toBe(
+      "ia",
+    );
+    const bad = scripted([
+      () => ({
+        content: "",
+        toolCalls: [
+          {
+            id: "1",
+            name: "responder",
+            args: { mensaje: "Come 437 g de arroz." },
+          },
+        ],
+      }),
+      () => ({
+        content: "",
+        toolCalls: [
+          {
+            id: "2",
+            name: "responder",
+            args: { mensaje: "Come 437 g de arroz." },
+          },
+        ],
+      }),
+    ]);
+    const full = await respondFull(ask("¿cuánto arroz?"), { provider: bad });
+    expect(full.reply.mode).toBe("respaldo");
+    expect(full.stats.fallback).toBe("validacion");
+    expect(full.reply.notice).toMatch(/validación de cifras/);
   });
 });
