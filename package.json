@@ -1,8 +1,8 @@
 {
-  "name": "nutriplan",
+  "name": "eat4fun",
   "version": "0.1.0",
   "private": true,
-  "description": "NutriPlan — Fase 1: prototipo visual navegable (datos ficticios, IA simulada)",
+  "description": "eat4fun — Fase 1: prototipo visual navegable (datos ficticios, IA simulada)",
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",

@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 0.1.4 — 10/12/2026 · Nuevo nombre: eat4fun
+
+- La app pasa a llamarse **eat4fun** (antes NutriPlan): logo, título, metadatos, nombre en la pantalla de inicio del iPhone, paquete y documentación (ADR-008).
+- Manifest PWA (`/manifest.webmanifest`) e ícono con el nuevo nombre.
+- El repositorio de GitHub mantiene el nombre `nutriplan` hasta que Chelo decida renombrarlo.
+
 ## 0.1.3 — 10/12/2026 · Pulido tras revisión (misma identidad visual)
 
 - **Una sola fuente de datos:** Hoy, Plan, Calendario, Entrenamiento y el asistente leen los mismos entrenamientos y el mismo cálculo del día. Las actividades recientes ya no son una lista aparte; el Plan muestra cualquier semana del calendario; evaluaciones y próxima evaluación salen del mismo registro (ADR-007).

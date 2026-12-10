@@ -3,9 +3,10 @@ import "./globals.css";
 import { PrototypeProvider } from "@/components/prototype-provider";
 
 export const metadata: Metadata = {
-  title: "NutriPlan · Prototipo",
-  description: "Prototipo navegable de NutriPlan (Fase 1). Datos ficticios e IA simulada.",
-  appleWebApp: { capable: true, title: "NutriPlan", statusBarStyle: "black-translucent" },
+  title: "eat4fun · Prototipo",
+  applicationName: "eat4fun",
+  description: "Prototipo navegable de eat4fun (Fase 1). Datos ficticios e IA simulada.",
+  appleWebApp: { capable: true, title: "eat4fun", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {

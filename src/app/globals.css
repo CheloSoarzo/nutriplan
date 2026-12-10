@@ -3,7 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
-  Sistema visual NutriPlan — premium, deportivo, minimalista.
+  Sistema visual eat4fun — premium, deportivo, minimalista.
   Un solo acento (lima) con texto oscuro encima en ambos modos para mantener contraste.
   Colores de macros fijos: proteína azul, carbohidratos ámbar, grasas rosa.
 */

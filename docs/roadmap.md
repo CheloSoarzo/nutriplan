@@ -1,4 +1,4 @@
-# Roadmap de NutriPlan
+# Roadmap de eat4fun
 
 Roadmap vivo del proyecto. Reemplaza a la sección 18 de la propuesta v0.3 (que queda como referencia histórica).
 Última actualización: 10/12/2026, después de la aprobación de la arquitectura v0.3 y de las decisiones D13–D34 (ver [`docs/adr`](adr/README.md)).

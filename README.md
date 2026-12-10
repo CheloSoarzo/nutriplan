@@ -1,4 +1,6 @@
-# NutriPlan
+# eat4fun
+
+> Antes llamada NutriPlan (cambio de nombre del 10/12/2026, ADR-008). El repositorio sigue en `CheloSoarzo/nutriplan`.
 
 Plataforma de nutrición adaptada al entrenamiento, para Templo M y otros gimnasios.
 
