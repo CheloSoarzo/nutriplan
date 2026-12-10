@@ -14,6 +14,7 @@ Una decisión no se edita: si cambia, se agrega una entrada nueva que la reempla
 | [001](#adr-001-estrategia-bootstrap) | Estrategia bootstrap y clasificación de costos | Aceptada |
 | [002](#adr-002-reglas-de-trabajo) | Reglas de trabajo y autorizaciones | Aceptada |
 | [003](#adr-003-fase-1-prototipo-en-la-misma-base-del-producto) | Fase 1: prototipo en la misma base del producto | Aceptada |
+| [004](#adr-004-repositorio-público-en-github) | Repositorio público en GitHub (modifica D12) | Aceptada |
 | [D01–D12](#d01d12-decisiones-de-la-v01) | Decisiones de la v0.1 | Aceptadas |
 | [D13–D24](#d13d24-decisiones-de-la-v02) | Decisiones de la v0.2 | Aceptadas con modificaciones |
 | [D25–D34](#d25d34-decisiones-de-la-v03) | Decisiones de la v0.3 | Aceptadas con modificaciones |
@@ -63,7 +64,7 @@ Una decisión no se edita: si cambia, se agrega una entrada nueva que la reempla
 | D9 | Reglas clínicas como borrador hasta validación |
 | D10 | Validación nutricional antes del piloto |
 | D11 | Revisión legal antes de usuarios reales |
-| D12 | Repositorio privado y Docker local |
+| D12 | Repositorio privado y Docker local · **Modificada el 10/12/2026:** Chelo decidió que el repositorio de GitHub sea público (ver ADR-004) |
 
 ## D13–D24 (decisiones de la v0.2)
 
@@ -111,3 +112,9 @@ Una decisión no se edita: si cambia, se agrega una entrada nueva que la reempla
 - **Decisión:** el prototipo navegable se construye con el mismo stack aprobado (Next.js 16, React 19, TypeScript, Tailwind CSS 4) y en el mismo repositorio, con datos ficticios en `src/mocks` y adaptadores de IA simulados en `src/adapters/ai.ts`. El dominio puro (`src/core`) ya contiene la verificación de factibilidad de macros y el motor de personalidad, con pruebas.
 - **Motivo:** evita construir dos veces (un prototipo desechable y luego el producto); las pantallas validadas se conservan y en las fases siguientes se reemplazan los datos ficticios por repositorios con RLS y los adaptadores simulados por los reales, sin tocar la interfaz.
 - **Consecuencias:** dependencias mínimas: `next`, `react`, `react-dom`, `lucide-react` (ícono, licencia ISC). Desarrollo: `typescript`, `tailwindcss`, `vitest`, `@playwright/test` (todas MIT o Apache-2.0). No hay base de datos, autenticación, PWA ni Docker en esta fase: entran en la Fase 2. Sin servicios externos ni fuentes web externas (se usa la fuente del sistema).
+
+## ADR-004 Repositorio público en GitHub
+
+- **Fecha:** 10/12/2026 · **Estado:** Aceptada · **Modifica:** D12 (repositorio privado)
+- **Decisión:** el código se publica en `github.com/CheloSoarzo/nutriplan` como repositorio **público**, por decisión explícita de Chelo.
+- **Consecuencias:** nunca se suben secretos, archivos `.env`, datos reales de alumnos, informes Kinegun reales ni fotos; los datos de `src/mocks` son ficticios. Las credenciales futuras van solo en variables de entorno locales (`.env` está en `.gitignore`). Si el producto lo requiere, el repositorio puede volver a privado.
