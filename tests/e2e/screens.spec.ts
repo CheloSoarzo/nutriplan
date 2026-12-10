@@ -20,6 +20,7 @@ const SCREENS: [string, string][] = [
   ["16-preparacion", "/comida/2026-12-10-descanso-2"],
   ["17-agregar-inbody", "/progreso/inbody"],
   ["18-medidas", "/medidas"],
+  ["19-consumo-ia", "/ajustes/ia"],
 ];
 
 for (const scheme of ["light", "dark"] as const) {
@@ -213,4 +214,37 @@ test("accesibilidad: botones de la navegación y de quitar tienen al menos 44 px
     expect(box!.height, name).toBeGreaterThanOrEqual(44);
     expect(box!.width, name).toBeGreaterThanOrEqual(44);
   }
+});
+
+test("flujo: el asistente recuerda lo que no te gusta, lo muestra en Perfil y se puede olvidar", async ({ page }) => {
+  await page.goto("/asistente?q=" + encodeURIComponent("No me gusta el salmón"));
+  await expect(page.getByText(/Lo recordaré: salmon/)).toBeVisible();
+  await expect(page.locator('[data-mode="respaldo"]').first()).toContainText("Respaldo sin IA");
+  // La conversación queda guardada para esta sesión.
+  await page.reload();
+  await expect(page.getByText("No me gusta el salmón")).toBeVisible();
+  await page.goto("/ajustes");
+  const list = page.getByTestId("memory-list");
+  await expect(list).toContainText("Evita: salmon");
+  await page.getByRole("button", { name: "Olvidar salmon" }).click();
+  await expect(list).not.toContainText("salmon");
+});
+
+test("flujo: cerrar sesión borra conversación y memoria de este teléfono", async ({ page }) => {
+  await page.goto("/asistente?q=" + encodeURIComponent("Me encanta la palta"));
+  await expect(page.getByText(/Lo recordaré: palta/)).toBeVisible();
+  await page.goto("/ajustes");
+  await page.getByRole("button", { name: "Cerrar sesión y borrar datos de este teléfono" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto("/asistente");
+  await expect(page.getByText("Me encanta la palta")).toHaveCount(0);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("np-")).length)).toBe(0);
+});
+
+test("flujo: consumo de IA muestra métricas sin contenido", async ({ page }) => {
+  await page.goto("/asistente?q=" + encodeURIComponent("¿Cómo va mi día?"));
+  await expect(page.locator('[data-mode]').first()).toBeVisible();
+  await page.goto("/ajustes/ia");
+  await expect(page.getByText("Solicitudes", { exact: true })).toBeVisible();
+  await expect(page.getByText("Respuestas de respaldo")).toBeVisible();
 });

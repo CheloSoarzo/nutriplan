@@ -2,7 +2,13 @@
 // Cada resultado trae `summary`, una frase escrita por el sistema que sirve de respaldo si la IA falla.
 import { buildDay, TARGETS, type PlannedMeal } from "@/mocks/plan";
 import { dayConsumed, dayPlanned, mealMacros } from "@/lib/meals";
-import { DAY_TYPE_LABEL, formatNumber, macrosFor, roundMacros, sumMacros } from "@/core/nutrition";
+import {
+  DAY_TYPE_LABEL,
+  formatNumber,
+  macrosFor,
+  roundMacros,
+  sumMacros,
+} from "@/core/nutrition";
 import { SPORTS, dayTypeFor, familyOf } from "@/core/day-type";
 import { fuelPlan, competitionPrep } from "@/core/sport-fuel";
 import { interpretEval, anthropometricIndicators } from "@/core/body";
@@ -14,45 +20,96 @@ import { daysBetween } from "@/mocks/plan";
 import { longDate } from "@/lib/format";
 import { SWAPS } from "./swaps";
 import type { AssistantAction, ToolSpec, UserSnapshot } from "./types";
+import { avoidedFoods, norm, type MemoryInput } from "./memory";
 
-export type ToolResult = { data: unknown; summary: string; actions?: AssistantAction[] };
+/**
+ * Resultado de una herramienta. `figures` son las cifras citables: la IA las escribe como {clave} y el sistema
+ * pone el valor. Así la respuesta no depende de que el modelo copie bien un número.
+ */
+export type ToolResult = {
+  data: unknown;
+  summary: string;
+  figures: Record<string, string>;
+  actions?: AssistantAction[];
+  remember?: MemoryInput;
+};
 
-const DATE = { type: "string", description: "Fecha AAAA-MM-DD. Si no se indica, hoy." };
-const SLOTS = ["Desayuno", "Colación", "Almuerzo", "Pre-entreno", "Once", "Cena"];
+const kcal = (n: number) => `${formatNumber(n)} kcal`;
+const g = (n: number) => `${formatNumber(n)} g`;
+const figs = (
+  prefix: string,
+  x: { kcal: number; protein: number; carbs: number; fat: number },
+) => ({
+  [`${prefix}_kcal`]: kcal(x.kcal),
+  [`${prefix}_proteina`]: g(x.protein),
+  [`${prefix}_carbohidratos`]: g(x.carbs),
+  [`${prefix}_grasas`]: g(x.fat),
+});
+
+const DATE = {
+  type: "string",
+  description: "Fecha AAAA-MM-DD. Si no se indica, hoy.",
+};
+const SLOTS = [
+  "Desayuno",
+  "Colación",
+  "Almuerzo",
+  "Pre-entreno",
+  "Once",
+  "Cena",
+];
 
 export const TOOL_SPECS: ToolSpec[] = [
   {
     name: "resumen_del_dia",
-    description: "Objetivo, consumido y restante del día (kcal y macros), tipo de día, comidas y entrenamientos. Úsala antes de hablar de números.",
+    description:
+      "Objetivo, consumido y restante del día (kcal y macros), tipo de día, comidas y entrenamientos. Úsala antes de hablar de números.",
     parameters: { type: "object", properties: { fecha: DATE } },
   },
   {
     name: "estrategia_entrenamiento",
-    description: "Qué comer antes, durante y después de cada entrenamiento del día, y la preparación para la próxima competencia.",
+    description:
+      "Qué comer antes, durante y después de cada entrenamiento del día, y la preparación para la próxima competencia.",
     parameters: { type: "object", properties: { fecha: DATE } },
   },
   {
     name: "progreso_corporal",
-    description: "Última evaluación de bioimpedancia comparada con la anterior, y últimas medidas con IMC y cintura/talla.",
+    description:
+      "Última evaluación de bioimpedancia comparada con la anterior, y últimas medidas con IMC y cintura/talla.",
     parameters: { type: "object", properties: {} },
   },
   {
     name: "proponer_cambio_comida",
-    description: "Propone otra comida para un momento del día, con porciones ajustadas por el sistema para mantener los macros. La persona confirma.",
+    description:
+      "Propone otra comida para un momento del día, con porciones ajustadas por el sistema para mantener los macros. La persona confirma.",
     parameters: {
       type: "object",
-      properties: { fecha: DATE, momento: { type: "string", enum: SLOTS }, preferencia: { type: "string", description: "Lo que quiere o no quiere comer. Escribe «otra» para la siguiente alternativa." } },
+      properties: {
+        fecha: DATE,
+        momento: { type: "string", enum: SLOTS },
+        preferencia: {
+          type: "string",
+          description:
+            "Lo que quiere o no quiere comer. Escribe «otra» para la siguiente alternativa.",
+        },
+      },
       required: ["momento"],
     },
   },
   {
     name: "estimar_comida_texto",
-    description: "Estima kcal y macros de una comida descrita en texto libre, con el catálogo del sistema.",
-    parameters: { type: "object", properties: { texto: { type: "string" } }, required: ["texto"] },
+    description:
+      "Estima kcal y macros de una comida descrita en texto libre, con el catálogo del sistema.",
+    parameters: {
+      type: "object",
+      properties: { texto: { type: "string" } },
+      required: ["texto"],
+    },
   },
   {
     name: "proponer_entrenamiento",
-    description: "Propone agregar un entrenamiento y calcula cómo cambia el objetivo del día. La persona confirma.",
+    description:
+      "Propone agregar un entrenamiento y calcula cómo cambia el objetivo del día. La persona confirma.",
     parameters: {
       type: "object",
       properties: {
@@ -65,13 +122,75 @@ export const TOOL_SPECS: ToolSpec[] = [
       required: ["deporte", "minutos"],
     },
   },
+  {
+    name: "recordar",
+    description:
+      "Guarda algo que la persona dijo de sí misma y sirve para próximas conversaciones: comidas que prefiere o evita, objetivos, horarios, contexto. Nunca datos de salud (enfermedades, medicamentos, alergias): esos van en la anamnesis.",
+    parameters: {
+      type: "object",
+      properties: {
+        tipo: {
+          type: "string",
+          enum: ["preferencia", "evita", "objetivo", "contexto"],
+        },
+        texto: {
+          type: "string",
+          description:
+            "Frase corta, por ejemplo «salmón» o «bajar 3 kg antes de marzo»",
+        },
+      },
+      required: ["tipo", "texto"],
+    },
+  },
 ];
 
-const m = (x: { kcal: number; protein: number; carbs: number; fat: number }) => ({ kcal: x.kcal, proteina_g: x.protein, carbohidratos_g: x.carbs, grasas_g: x.fat });
-const dateOf = (args: Record<string, unknown>, s: UserSnapshot) => (typeof args.fecha === "string" && /^\d{4}-\d{2}-\d{2}$/.test(args.fecha) ? args.fecha : s.today);
-const weightOf = (s: UserSnapshot) => s.bodyEvals[s.bodyEvals.length - 1]?.weightKg ?? 80;
+/** Herramienta final obligatoria: la respuesta estructurada que ve la persona. */
+export const RESPOND_SPEC: ToolSpec = {
+  name: "responder",
+  description:
+    "Entrega la respuesta final a la persona. Escribe las cifras como {clave} usando las claves de CIFRAS o de las herramientas (por ejemplo {restante_kcal}); el sistema pone el valor. No escribas números de nutrición a mano.",
+  parameters: {
+    type: "object",
+    properties: {
+      mensaje: {
+        type: "string",
+        description:
+          "1 a 4 frases, en español de Chile, con {clave} para cada cifra",
+      },
+      sugerencias: {
+        type: "array",
+        items: { type: "string" },
+        description:
+          "Hasta 3 preguntas cortas que la persona podría hacer después",
+      },
+    },
+    required: ["mensaje"],
+  },
+};
 
-export function runTool(name: string, args: Record<string, unknown>, s: UserSnapshot): ToolResult {
+const m = (x: {
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+}) => ({
+  kcal: x.kcal,
+  proteina_g: x.protein,
+  carbohidratos_g: x.carbs,
+  grasas_g: x.fat,
+});
+const dateOf = (args: Record<string, unknown>, s: UserSnapshot) =>
+  typeof args.fecha === "string" && /^\d{4}-\d{2}-\d{2}$/.test(args.fecha)
+    ? args.fecha
+    : s.today;
+const weightOf = (s: UserSnapshot) =>
+  s.bodyEvals[s.bodyEvals.length - 1]?.weightKg ?? 80;
+
+export function runTool(
+  name: string,
+  args: Record<string, unknown>,
+  s: UserSnapshot,
+): ToolResult {
   switch (name) {
     case "resumen_del_dia": {
       const date = dateOf(args, s);
@@ -87,13 +206,43 @@ export function runTool(name: string, args: Record<string, unknown>, s: UserSnap
           minuta_planificada: m(dayPlanned(day)),
           consumido: date === s.today ? m(consumed) : null,
           restante_kcal: date === s.today ? left : null,
-          entrenamientos: day.trainings.map((t) => ({ deporte: t.sport, hora: t.time, minutos: t.durationMin, esfuerzo: t.rpe ?? null, competencia: !!t.competition })),
-          comidas: day.meals.map((x) => ({ momento: x.slot, hora: x.time, plato: x.title, kcal: mealMacros(x).kcal, estado: x.status ?? "planificada", libre: !!x.free })),
+          entrenamientos: day.trainings.map((t) => ({
+            deporte: t.sport,
+            hora: t.time,
+            minutos: t.durationMin,
+            esfuerzo: t.rpe ?? null,
+            competencia: !!t.competition,
+          })),
+          comidas: day.meals.map((x) => ({
+            momento: x.slot,
+            hora: x.time,
+            plato: x.title,
+            kcal: mealMacros(x).kcal,
+            estado: x.status ?? "planificada",
+            libre: !!x.free,
+          })),
+        },
+        figures: {
+          ...figs("objetivo", day.target),
+          ...(date === s.today
+            ? { ...figs("consumido", consumed), restante_kcal: kcal(left) }
+            : {}),
+          ...figs("descanso", TARGETS.descanso),
+          ...Object.fromEntries(
+            day.meals
+              .filter((x) => !x.free)
+              .map((x) => [
+                `${norm(x.slot).replace(/[^a-z]/g, "_")}_kcal`,
+                kcal(mealMacros(x).kcal),
+              ]),
+          ),
         },
         summary:
           date === s.today
             ? `Hoy es día de ${DAY_TYPE_LABEL[day.type].toLowerCase()}: tu objetivo es ${formatNumber(day.target.kcal)} kcal y ${day.target.carbs} g de carbohidratos. Llevas ${formatNumber(consumed.kcal)} kcal y te quedan ${formatNumber(left)}.${
-                day.type === "descanso" ? " Si agregas un entrenamiento, el objetivo sube según la sesión." : ""
+                day.type === "descanso"
+                  ? " Si agregas un entrenamiento, el objetivo sube según la sesión."
+                  : ""
               }${pending[0] ? ` Lo que sigue: ${pending[0].slot.toLowerCase()}, ${pending[0].title.toLowerCase()}.` : ""}`
             : `El ${longDate(date)} es día de ${DAY_TYPE_LABEL[day.type].toLowerCase()}, con ${formatNumber(day.target.kcal)} kcal de objetivo.`,
       };
@@ -102,13 +251,40 @@ export function runTool(name: string, args: Record<string, unknown>, s: UserSnap
       const date = dateOf(args, s);
       const day = buildDay(date, s.trainings, s.overrides);
       const w = weightOf(s);
-      const plans = day.trainings.filter((t) => familyOf(t.sport) !== "bajo impacto").map((t) => fuelPlan(t, day.trainings, w));
-      const race = { evento: COMPETITION.name, fecha: COMPETITION.date, dias: daysBetween(s.today, COMPETITION.date), preparacion: competitionPrep(COMPETITION.expectedMin, w) };
+      const plans = day.trainings
+        .filter((t) => familyOf(t.sport) !== "bajo impacto")
+        .map((t) => fuelPlan(t, day.trainings, w));
+      const race = {
+        evento: COMPETITION.name,
+        fecha: COMPETITION.date,
+        dias: daysBetween(s.today, COMPETITION.date),
+        preparacion: competitionPrep(COMPETITION.expectedMin, w),
+      };
       return {
-        data: { fecha: date, sesiones: plans.map((p) => ({ deporte: p.training.sport, hora: p.training.time, minutos: p.training.durationMin, pasos: p.steps })), proxima_competencia: race },
+        data: {
+          fecha: date,
+          sesiones: plans.map((p) => ({
+            deporte: p.training.sport,
+            hora: p.training.time,
+            minutos: p.training.durationMin,
+            pasos: p.steps,
+          })),
+          proxima_competencia: race,
+        },
+        figures: {
+          dias_para_competencia: `${race.dias} días`,
+          ...Object.fromEntries(
+            plans.flatMap((p, i) => [
+              [`sesion${i + 1}_minutos`, `${p.training.durationMin} min`],
+            ]),
+          ),
+        },
         summary: plans.length
           ? plans
-              .map((p) => `Para ${p.training.sport.toLowerCase()} de ${p.training.durationMin} min: ${p.steps.map((x) => `${x.when}, ${x.title.toLowerCase()} (${x.detail})`).join("; ")}.`)
+              .map(
+                (p) =>
+                  `Para ${p.training.sport.toLowerCase()} de ${p.training.durationMin} min: ${p.steps.map((x) => `${x.when}, ${x.title.toLowerCase()} (${x.detail})`).join("; ")}.`,
+              )
               .join(" ")
           : `Ese día no tienes entrenamientos, así que es descanso. Tu próxima competencia es en ${race.dias} días.`,
       };
@@ -125,41 +301,139 @@ export function runTool(name: string, args: Record<string, unknown>, s: UserSnap
           anterior: prev ?? null,
           lectura_del_sistema: insights.map((i) => i.text),
           ultimas_medidas: meas ?? null,
-          indicadores: meas ? anthropometricIndicators(meas).map((i) => ({ nombre: i.label, valor: i.value, nota: i.note })) : [],
+          indicadores: meas
+            ? anthropometricIndicators(meas).map((i) => ({
+                nombre: i.label,
+                valor: i.value,
+                nota: i.note,
+              }))
+            : [],
         },
-        summary: last ? insights.map((i) => i.text).join(" ") : "Aún no tienes evaluaciones de bioimpedancia.",
+        figures: {
+          ...(last?.weightKg != null
+            ? { peso: `${formatNumber(last.weightKg)} kg` }
+            : {}),
+          ...(last?.fatPct != null
+            ? { grasa_pct: `${formatNumber(last.fatPct)} %` }
+            : {}),
+          ...(last?.muscleKg != null
+            ? { musculo: `${formatNumber(last.muscleKg)} kg` }
+            : {}),
+          ...(last && prev && last.weightKg != null && prev.weightKg != null
+            ? {
+                cambio_peso: `${formatNumber(Math.round((last.weightKg - prev.weightKg) * 10) / 10)} kg`,
+              }
+            : {}),
+        },
+        summary: last
+          ? insights.map((i) => i.text).join(" ")
+          : "Aún no tienes evaluaciones de bioimpedancia.",
       };
     }
     case "proponer_cambio_comida": {
       const date = dateOf(args, s);
       const day = buildDay(date, s.trainings, s.overrides);
       const slot = String(args.momento ?? "");
-      const meal = day.meals.find((x) => x.slot === slot) ?? day.meals.find((x) => x.slot.toLowerCase() === slot.toLowerCase());
-      if (!meal || meal.free) return { data: { error: "No hay una comida cambiable en ese momento del día." }, summary: "No encontré esa comida en tu plan de ese día." };
+      const meal =
+        day.meals.find((x) => x.slot === slot) ??
+        day.meals.find((x) => x.slot.toLowerCase() === slot.toLowerCase());
+      if (!meal || meal.free)
+        return {
+          data: {
+            error: "No hay una comida cambiable en ese momento del día.",
+          },
+          summary: "No encontré esa comida en tu plan de ese día.",
+          figures: {},
+        };
       const pref = String(args.preferencia ?? "").toLowerCase();
-      const options = (SWAPS[meal.slot] ?? []).filter((o) => o.title !== meal.title);
-      const avoid = (o: (typeof options)[number]) => o.items.some((it) => pref.includes(food(it.foodId).name.toLowerCase().split(" ")[0]) && /sin|no /.test(pref));
+      const dislikes = avoidedFoods(s.memory);
+      const options = (SWAPS[meal.slot] ?? []).filter(
+        (o) => o.title !== meal.title,
+      );
+      // Se evita lo que la persona pidió sacar ahora y lo que la memoria dice que no le gusta.
+      const avoid = (o: (typeof options)[number]) =>
+        o.items.some((it) => {
+          const name = norm(food(it.foodId).name);
+          const first = name.split(" ")[0];
+          return (
+            (pref.includes(first) && /sin|no /.test(pref)) ||
+            dislikes.some((d) =>
+              d.split(" ").some((w) => w.length > 3 && name.includes(w)),
+            )
+          );
+        });
       const ok = options.filter((o) => !avoid(o));
       const opt = /\botra\b/.test(pref)
         ? (ok[1] ?? ok[0])
-        : (ok.find((o) => (pref ? o.title.toLowerCase().split(" ").some((w) => w.length > 3 && pref.includes(w)) : true)) ?? ok[0]);
-      if (!opt) return { data: { error: "Sin alternativas para ese momento." }, summary: "Por ahora no tengo otra opción para esa comida." };
+        : (ok.find((o) =>
+            pref
+              ? o.title
+                  .toLowerCase()
+                  .split(" ")
+                  .some((w) => w.length > 3 && pref.includes(w))
+              : true,
+          ) ?? ok[0]);
+      if (!opt)
+        return {
+          data: { error: "Sin alternativas para ese momento." },
+          summary:
+            "Por ahora no tengo otra opción para esa comida que respete lo que no te gusta.",
+          figures: {},
+        };
       const target = mealMacros(meal);
-      const grams = fitPortions(opt.items.map((it) => ({ food: food(it.foodId), grams: it.grams })), target);
-      const newMeal: PlannedMeal = { ...meal, title: opt.title, items: opt.items.map((it, i) => ({ ...it, grams: grams[i] })), note: undefined, prep: undefined };
-      const nm = roundMacros(sumMacros(newMeal.items.map((it) => macrosFor(food(it.foodId), it.grams))));
+      const grams = fitPortions(
+        opt.items.map((it) => ({ food: food(it.foodId), grams: it.grams })),
+        target,
+      );
+      const newMeal: PlannedMeal = {
+        ...meal,
+        title: opt.title,
+        items: opt.items.map((it, i) => ({ ...it, grams: grams[i] })),
+        note: undefined,
+        prep: undefined,
+      };
+      const nm = roundMacros(
+        sumMacros(
+          newMeal.items.map((it) => macrosFor(food(it.foodId), it.grams)),
+        ),
+      );
       return {
-        data: { actual: { plato: meal.title, ...m(target) }, propuesta: { plato: newMeal.title, ingredientes: newMeal.items.map((it) => `${food(it.foodId).name} ${it.grams} ${food(it.foodId).unit ?? "g"}`), ...m(nm) } },
+        data: {
+          actual: { plato: meal.title, ...m(target) },
+          propuesta: {
+            plato: newMeal.title,
+            ingredientes: newMeal.items.map(
+              (it) =>
+                `${food(it.foodId).name} ${it.grams} ${food(it.foodId).unit ?? "g"}`,
+            ),
+            ...m(nm),
+          },
+        },
+        figures: { ...figs("propuesta", nm), ...figs("original", target) },
         summary: `Te propongo ${newMeal.title.toLowerCase()} en vez de ${meal.title.toLowerCase()}: ${formatNumber(nm.kcal)} kcal y ${nm.protein} g de proteína, casi igual que la original (${formatNumber(target.kcal)} kcal).`,
-        actions: [{ kind: "swap", label: `Cambiar ${meal.slot.toLowerCase()} por ${newMeal.title.toLowerCase()}`, mealId: meal.id, meal: newMeal }],
+        actions: [
+          {
+            kind: "swap",
+            label: `Cambiar ${meal.slot.toLowerCase()} por ${newMeal.title.toLowerCase()}`,
+            mealId: meal.id,
+            meal: newMeal,
+          },
+        ],
       };
     }
     case "estimar_comida_texto": {
       const items = localParser.parse(String(args.texto ?? ""));
       const known = items.filter((i) => i.foodId);
-      const total = roundMacros(sumMacros(known.map((i) => macrosFor(food(i.foodId!), i.grams))));
+      const total = roundMacros(
+        sumMacros(known.map((i) => macrosFor(food(i.foodId!), i.grams))),
+      );
       return {
-        data: { reconocidos: known.map((i) => `${i.label} ${i.grams} g`), no_reconocidos: items.filter((i) => !i.foodId).map((i) => i.label), total: m(total) },
+        data: {
+          reconocidos: known.map((i) => `${i.label} ${i.grams} g`),
+          no_reconocidos: items.filter((i) => !i.foodId).map((i) => i.label),
+          total: m(total),
+        },
+        figures: known.length ? figs("estimado", total) : {},
         summary: known.length
           ? `Calculo ${formatNumber(total.kcal)} kcal: ${known.map((i) => `${i.label.toLowerCase()} ${i.grams} g`).join(", ")}. Puedes registrarlo desde el botón +.`
           : "No reconocí alimentos en ese texto. Prueba con nombres simples, por ejemplo «arroz con pollo».",
@@ -167,25 +441,83 @@ export function runTool(name: string, args: Record<string, unknown>, s: UserSnap
     }
     case "proponer_entrenamiento": {
       const date = dateOf(args, s);
-      const sport = SPORTS.find((x) => x.name.toLowerCase() === String(args.deporte ?? "").toLowerCase())?.name ?? "Running";
+      const sport =
+        SPORTS.find(
+          (x) =>
+            x.name.toLowerCase() === String(args.deporte ?? "").toLowerCase(),
+        )?.name ?? "Running";
       const minutes = Math.max(10, Math.min(600, Number(args.minutos) || 60));
-      const time = typeof args.hora === "string" && /^\d{1,2}:\d{2}$/.test(args.hora) ? args.hora.padStart(5, "0") : "18:00";
+      const time =
+        typeof args.hora === "string" && /^\d{1,2}:\d{2}$/.test(args.hora)
+          ? args.hora.padStart(5, "0")
+          : "18:00";
       const rpe = Math.max(1, Math.min(10, Number(args.esfuerzo) || 6));
       const before = buildDay(date, s.trainings, s.overrides);
-      const training = { date, sport, time, durationMin: minutes, rpe, done: false, source: "Asistente" };
-      const after = buildDay(date, [...s.trainings, { ...training, id: "propuesto" }], s.overrides);
+      const training = {
+        date,
+        sport,
+        time,
+        durationMin: minutes,
+        rpe,
+        done: false,
+        source: "Asistente",
+      };
+      const after = buildDay(
+        date,
+        [...s.trainings, { ...training, id: "propuesto" }],
+        s.overrides,
+      );
       return {
-        data: { antes: { tipo: DAY_TYPE_LABEL[before.type], ...m(before.target) }, despues: { tipo: DAY_TYPE_LABEL[after.type], ...m(after.target) } },
+        data: {
+          antes: { tipo: DAY_TYPE_LABEL[before.type], ...m(before.target) },
+          despues: { tipo: DAY_TYPE_LABEL[after.type], ...m(after.target) },
+        },
+        figures: {
+          ...figs("antes", before.target),
+          ...figs("nuevo_objetivo", after.target),
+          minutos: `${minutes} min`,
+        },
         summary:
           after.type === before.type && after.target.kcal === before.target.kcal
             ? `Con ${sport.toLowerCase()} de ${minutes} min tu objetivo sigue en ${formatNumber(after.target.kcal)} kcal.`
             : `Con ${sport.toLowerCase()} de ${minutes} min el día pasa de ${DAY_TYPE_LABEL[before.type].toLowerCase()} a ${DAY_TYPE_LABEL[after.type].toLowerCase()}: ${formatNumber(after.target.kcal)} kcal y ${after.target.carbs} g de carbohidratos.`,
-        actions: [{ kind: "addTraining", label: `Agregar ${sport.toLowerCase()} de ${minutes} min`, training }],
+        actions: [
+          {
+            kind: "addTraining",
+            label: `Agregar ${sport.toLowerCase()} de ${minutes} min`,
+            training,
+          },
+        ],
+      };
+    }
+    case "recordar": {
+      const texto = String(args.texto ?? "").trim();
+      return {
+        data: { guardado: texto },
+        summary: "",
+        figures: {},
+        remember: { kind: String(args.tipo ?? "contexto"), text: texto },
       };
     }
     default:
-      return { data: { error: `Herramienta desconocida: ${name}` }, summary: "" };
+      return {
+        data: { error: `Herramienta desconocida: ${name}` },
+        summary: "",
+        figures: {},
+      };
   }
+}
+
+/** Cifras citables que van siempre en el contexto. */
+export function contextFigures(s: UserSnapshot): Record<string, string> {
+  const day = buildDay(s.today, s.trainings, s.overrides);
+  const c = dayConsumed(day);
+  return {
+    ...figs("objetivo", day.target),
+    ...figs("consumido", c),
+    restante_kcal: kcal(day.target.kcal - c.kcal),
+    ...figs("descanso", TARGETS.descanso),
+  };
 }
 
 /** Contexto mínimo que va siempre con la pregunta (sin nombre, correo ni anamnesis). */
@@ -200,7 +532,9 @@ export function dayContext(s: UserSnapshot) {
     restante_kcal: day.target.kcal - c.kcal,
     objetivo_descanso_carbohidratos_g: TARGETS.descanso.carbs,
     objetivo_hoy_carbohidratos_g: day.target.carbs,
-    entrenamientos_hoy: day.trainings.map((t) => `${t.sport} ${t.time} ${t.durationMin} min`),
+    entrenamientos_hoy: day.trainings.map(
+      (t) => `${t.sport} ${t.time} ${t.durationMin} min`,
+    ),
     tipo_si_no_entrena: DAY_TYPE_LABEL[dayTypeFor([])],
   };
 }

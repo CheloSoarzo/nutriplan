@@ -4,22 +4,25 @@
 
 Plataforma de nutrición adaptada al entrenamiento, para Templo M y otros gimnasios.
 
-**Estado: Fase 1 — prototipo navegable con asistente de IA local (0.2.0).** Datos ficticios, sin base de datos ni servicios externos por defecto.
+**Estado: Fase 1 — prototipo navegable con asistente de IA (0.3.0).** Datos ficticios. La IA es una API externa (Groq, plan gratis) llamada solo desde el servidor.
 Arquitectura aprobada: propuesta v0.3 + registro de decisiones en [`docs/adr`](docs/adr/README.md). Plan de trabajo en [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Lector de informes (OCR local)
 
 `npm install` copia los archivos del OCR a `public/ocr` (no se versionan). La lectura de informes de bioimpedancia ocurre en el navegador, sin servicios externos. Ver ADR-009.
 
-## Asistente con IA (Ollama, gratis y local)
+## Asistente con IA (Groq, plan gratis)
 
-El asistente funciona sin configurar nada (modo simulado). Para conversar con IA real en tu computador:
+La IA se llama **desde el servidor** de eat4fun, nunca desde el teléfono, y ningún modelo corre en tu computador (ADR-011). Sin clave, el asistente funciona igual con el **respaldo del sistema** (sin IA, marcado en cada respuesta).
 
-1. Instala Ollama desde https://ollama.com (gratis, código abierto).
-2. Descarga el modelo: `ollama pull qwen3:8b` (con 8 GB de RAM usa `qwen3:4b` y ponlo en `OLLAMA_MODEL`).
-3. Deja Ollama abierto y corre la app (`npm run dev`). Con `AI_PROVIDER=auto` (por defecto) la app lo detecta sola; en el asistente verás "IA local".
+1. Entra a https://console.groq.com e inicia sesión (Google o correo). No pide tarjeta.
+2. Ve a **API Keys → Create API Key**, ponle un nombre (por ejemplo `eat4fun-dev`) y copia la clave (se muestra una sola vez).
+3. En la carpeta del proyecto: `cp .env.example .env.local` y pega la clave en `GROQ_API_KEY=`.
+4. Recomendado: en **Settings → Data Controls** activa la retención cero (Zero Data Retention).
+5. **No** entres a Billing ni actives el plan Developer: así no hay cobros posibles.
+6. Reinicia la app (`npm run dev`). En Hoy, el asistente dirá "IA · Groq".
 
-Opcional: `cp .env.example .env.local` para cambiar proveedor o modelo. Las claves de Groq, Gemini o Cloudflare van **solo** en `.env.local` (nunca en el repositorio) y solo se usan si activas "Permitir IA en la nube" en Perfil → Privacidad. Ver ADR-010.
+Datos: en desarrollo solo datos ficticios (`AI_DATA_MODE=ficticios`). Límites, cupo diario y precios para estimar costos se configuran en `.env.local` (ver `.env.example`). Consumo en Perfil → Consumo de IA.
 
 ## Ejecutar localmente
 
@@ -47,7 +50,7 @@ Luego, en el iPhone, abre `http://IP-DE-TU-COMPUTADOR:3000` (en macOS la IP apar
 npm run typecheck   # TypeScript
 npm test            # pruebas unitarias del núcleo (Vitest)
 npx playwright install chromium   # solo la primera vez
-npm run test:e2e    # recorre las 18 pantallas en claro y oscuro (iPhone) y 13 flujos
+npm run test:e2e    # recorre las 19 pantallas en claro y oscuro (iPhone) y 16 flujos
 ```
 
 Las capturas quedan en `test-results/screens/{light,dark}/`.
@@ -74,7 +77,8 @@ src/
     (app)/medidas/     18 Medidas antropométricas
   core/                Dominio puro, sin BD ni IA: nutrición, tipo de día, composición corporal y personalidad (con pruebas)
   ai/                  Asistente: orquestador, herramientas del motor, verificador, instrucciones y proveedores (ADR-010)
-  app/api/chat/        Endpoint local del asistente (las claves solo se leen aquí)
+  app/api/             Asistente, memoria, sesión y métricas (las claves solo se leen en el servidor)
+  server/              Sesión firmada, almacenamiento por usuario (.data/, temporal), límites y métricas
   adapters/ai.ts       Interfaces de visión y voz (simuladas) y parser local de texto
   mocks/               Datos ficticios (catálogo aproximado, semana de plan, usuario, gimnasio)
   components/          Interfaz compartida

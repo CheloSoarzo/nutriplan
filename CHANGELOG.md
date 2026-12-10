@@ -1,5 +1,18 @@
 # Registro de cambios
 
+## 0.3.0 — 10/12/2026 · Asistente con Groq, memoria y control de consumo (rama etapa-a-asistente)
+
+- **IA externa desde el backend:** Groq (plan gratis) como proveedor principal y Cloudflare Workers AI como alternativa; sin modelos en el computador de Chelo ni en el servidor. La clave vive solo en `.env.local` del servidor (ADR-011).
+- **Respuestas estructuradas:** la IA responde con la herramienta `responder` y cita las cifras como `{clave}`; el sistema pone los valores del motor y rechaza claves o números inventados (ADR-010).
+- **Memoria por persona:** recuerda lo que prefieres, lo que evitas y tus objetivos; el motor no te propone lo que no te gusta. Se ve y se borra en Perfil. Nunca guarda datos de salud.
+- **Conversación guardada** por sesión: al volver o recargar sigue ahí. "Nueva conversación" la borra.
+- **Origen visible en cada respuesta:** IA, respaldo sin IA o sistema, con el motivo del respaldo.
+- **Menos repetición:** sin saludos a mitad de conversación, sin repetir el objetivo del día, humor solo cuando sale natural.
+- **Control de consumo:** límites por persona y cupo diario del proyecto bajo el plan gratis, tiempo máximo por llamada y manejo de errores del proveedor. Métricas de tokens, latencia, errores y llamadas por usuario, sin contenido, en Perfil → Consumo de IA.
+- **Seguridad:** sesión firmada en cookie httpOnly, datos por usuario validados en el servidor, respuestas sin caché, y "Cerrar sesión y borrar datos de este teléfono".
+- Pruebas: 80 unitarias (incluye aislamiento entre sesiones, límites, métricas sin contenido y formato de Groq) y 54 de navegador.
+
+
 ## 0.2.0 — 10/12/2026 · Asistente con IA real (Etapa A)
 
 - **El asistente es el protagonista de Hoy:** va justo después del saludo, responde ahí mismo, muestra los últimos intercambios y sugerencias según la respuesta, y "Ver conversación completa" abre el chat con la misma conversación.

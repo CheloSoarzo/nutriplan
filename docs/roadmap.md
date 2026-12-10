@@ -24,7 +24,7 @@ Regla de todas las fases: cada fase termina con pruebas en verde, documentación
 | 7 | Compras y meal prep | Pendiente | Hito: alfa interna |
 | 8 | Actividad física y calendario: manual, planificadas, recurrentes, competencias, FIT/TCX/GPX, deduplicación | Pendiente | Polar con cuenta propia de desarrollador; adaptadores Garmin, Suunto y Wahoo preparados sin solicitar acceso (D26). Strava postergado (D25) |
 | 9 | IA multimodal: benchmark con platos chilenos (D30), foto del plato, etiqueta, refrigerador, carta, voz | Pendiente | Voz: primero el reconocimiento del dispositivo, luego Whisper local, API pagada como respaldo (D32). Cuotas configurables, pruebas con 5 fotos diarias (D29). Fotos eliminadas al confirmar por defecto (D28) |
-| 10 | Eventos, personalidad, perfil de comunicación y asistente IA | **Adelantada en parte** (asistente con IA local, ADR-010) | Biblioteca de mensajes escrita por el equipo con IA (D14); vocabulario según preferencias de cada adulto (D33) |
+| 10 | Eventos, personalidad, perfil de comunicación y asistente IA | **Adelantada en parte** (asistente con IA, ADR-010 y ADR-011) | Biblioteca de mensajes escrita por el equipo con IA (D14); vocabulario según preferencias de cada adulto (D33) |
 | 11 | Composición corporal y panel Templo M | Pendiente | Requiere informes Kinegun de ejemplo. Extracción local primero, IA como respaldo (D17) |
 | 12 | Seguimiento, progreso, despensa y notificaciones | Pendiente | |
 | — | Validación nutricional y de privacidad, revisión legal (D10, D11, D23) | Pendiente | Hito: piloto gratuito en Templo M |
@@ -49,6 +49,6 @@ Clasificación obligatoria de ADR-001. Las cifras de IA vienen de la proyección
 
 Revisión personal de la Fase 1 por Chelo. Con su aprobación (y los ajustes que pida), sigue la Fase 2.
 
-Asistente con IA real (Etapa A, 0.2.0, ADR-010): listo en local con Ollama. Siguen la Etapa B (login con Google y enlace por correo, Apple preparado y apagado, base de datos local) y la Etapa C (PWA instalable y sin conexión), según la decisión de Chelo sobre la propuesta técnica.
+Asistente con IA real (Etapa A, 0.3.0, ADR-010 y ADR-011): Groq gratis desde el backend, respuestas estructuradas, memoria por persona, límites y métricas. Siguen, con aprobación de Chelo, la Etapa B (login con Google y enlace por correo, Apple preparado y apagado, base de datos local) y la Etapa C (PWA instalable y sin conexión), según la decisión de Chelo sobre la propuesta técnica.
 
 Lector de bioimpedancia: Fitdays listo con OCR local (ADR-009). Pendiente: PDF con texto y formato InBody propio cuando haya un ejemplo.

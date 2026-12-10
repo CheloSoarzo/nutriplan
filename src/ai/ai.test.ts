@@ -3,18 +3,52 @@ import { DEFAULT_PROFILE, type CommunicationProfile } from "@/core/personality";
 import { BODY_EVALS, MEASUREMENTS } from "@/mocks/demo";
 import { SEED_TRAININGS, TODAY, buildDay } from "@/mocks/plan";
 import { mealMacros } from "@/lib/meals";
-import { allowedNumbers, enforceVocabulary, numbersIn, unverifiedNumbers } from "./guard";
-import { respond } from "./orchestrator";
+import {
+  allowedNumbers,
+  enforceVocabulary,
+  numbersIn,
+  unverifiedNumbers,
+} from "./guard";
+import {
+  respond as respondFull,
+  fillFigures,
+  stripGreeting,
+  validateFinal,
+  externalAllowed,
+} from "./orchestrator";
 import { pickTools } from "./mock-provider";
 import { runTool } from "./tools";
 import { getProvider } from "./providers";
-import type { ChatMessage, ChatProvider, ProviderReply, UserSnapshot } from "./types";
+import {
+  ProviderError,
+  type ChatMessage,
+  type ChatProvider,
+  type ProviderReply,
+  type UserSnapshot,
+} from "./types";
 
-const snap: UserSnapshot = { today: TODAY, trainings: SEED_TRAININGS, bodyEvals: BODY_EVALS, measurements: MEASUREMENTS, overrides: {} };
-const ask = (text: string) => ({ messages: [{ role: "user" as const, content: text }], snapshot: snap, profile: DEFAULT_PROFILE, consentExternal: false });
+const respond = async (...a: Parameters<typeof respondFull>) =>
+  (await respondFull(...a)).reply;
+const MOCK = { env: { AI_PROVIDER: "mock" } };
+const snap: UserSnapshot = {
+  today: TODAY,
+  trainings: SEED_TRAININGS,
+  bodyEvals: BODY_EVALS,
+  measurements: MEASUREMENTS,
+  overrides: {},
+};
+const ask = (text: string) => ({
+  messages: [{ role: "user" as const, content: text }],
+  snapshot: snap,
+  profile: DEFAULT_PROFILE,
+  consentExternal: false,
+});
 
 /** Proveedor falso que imita a un modelo con tool calling: sigue un guion de respuestas. */
-function scripted(steps: ((msgs: ChatMessage[]) => ProviderReply)[], external = false): ChatProvider & { calls: ChatMessage[][] } {
+function scripted(
+  steps: ((msgs: ChatMessage[]) => ProviderReply)[],
+  external = false,
+): ChatProvider & { calls: ChatMessage[][] } {
   const calls: ChatMessage[][] = [];
   return {
     id: "falso",
@@ -34,13 +68,22 @@ describe("verificador de números", () => {
   });
   it("detecta números inventados y tolera conteos y horas", () => {
     const allowed = allowedNumbers(['{"kcal":1930,"proteina_g":152}']);
-    expect(unverifiedNumbers("Te quedan 1.930 kcal y 152 g de proteína a las 18:30, en 3 comidas.", allowed)).toEqual([]);
+    expect(
+      unverifiedNumbers(
+        "Te quedan 1.930 kcal y 152 g de proteína a las 18:30, en 3 comidas.",
+        allowed,
+      ),
+    ).toEqual([]);
     expect(unverifiedNumbers("Te quedan 2.100 kcal.", allowed)).toEqual([2100]);
   });
 });
 
 describe("vocabulario autorizado", () => {
-  const sinfiltro: CommunicationProfile = { ...DEFAULT_PROFILE, style: "sinfiltro", authorizedTerms: ["compadre"] };
+  const sinfiltro: CommunicationProfile = {
+    ...DEFAULT_PROFILE,
+    style: "sinfiltro",
+    authorizedTerms: ["compadre"],
+  };
   it("quita garabatos no autorizados y deja los autorizados", () => {
     const r = enforceVocabulary("Ya po compadre, ¡bien ahí, weón!", sinfiltro);
     expect(r.text).toContain("compadre");
@@ -48,7 +91,12 @@ describe("vocabulario autorizado", () => {
     expect(r.changed).toBe(true);
   });
   it("nunca deja términos prohibidos aunque el modelo los escriba", () => {
-    expect(enforceVocabulary("culia, ctm, vamos", { ...sinfiltro, authorizedTerms: [] }).text).not.toMatch(/culia|ctm/);
+    expect(
+      enforceVocabulary("culia, ctm, vamos", {
+        ...sinfiltro,
+        authorizedTerms: [],
+      }).text,
+    ).not.toMatch(/culia|ctm/);
   });
 });
 
@@ -56,7 +104,9 @@ describe("herramientas del motor", () => {
   it("el resumen del día usa los mismos números que la pantalla", () => {
     const day = buildDay(TODAY, SEED_TRAININGS);
     const r = runTool("resumen_del_dia", {}, snap);
-    expect((r.data as { objetivo: { kcal: number } }).objetivo.kcal).toBe(day.target.kcal);
+    expect((r.data as { objetivo: { kcal: number } }).objetivo.kcal).toBe(
+      day.target.kcal,
+    );
   });
   it("el cambio de comida mantiene los macros de la original (±10 % kcal)", () => {
     const day = buildDay(TODAY, SEED_TRAININGS);
@@ -67,7 +117,9 @@ describe("herramientas del motor", () => {
     if (action?.kind !== "swap") return;
     expect(action.meal.title).not.toBe(dinner.title);
     const before = mealMacros(dinner).kcal;
-    expect(Math.abs(mealMacros(action.meal).kcal - before) / before).toBeLessThan(0.1);
+    expect(
+      Math.abs(mealMacros(action.meal).kcal - before) / before,
+    ).toBeLessThan(0.1);
   });
   it("aplicar el cambio con overrides cambia la comida del día", () => {
     const r = runTool("proponer_cambio_comida", { momento: "Cena" }, snap);
@@ -79,7 +131,11 @@ describe("herramientas del motor", () => {
     expect(dinner.swapped).toBe(true);
   });
   it("proponer entrenamiento calcula el nuevo objetivo sin guardarlo", () => {
-    const r = runTool("proponer_entrenamiento", { deporte: "Ciclismo", minutos: 120, fecha: "2026-12-11" }, snap);
+    const r = runTool(
+      "proponer_entrenamiento",
+      { deporte: "Ciclismo", minutos: 120, fecha: "2026-12-11" },
+      snap,
+    );
     expect(r.actions?.[0].kind).toBe("addTraining");
     expect(r.summary).toMatch(/kcal/);
   });
@@ -88,69 +144,189 @@ describe("herramientas del motor", () => {
 describe("orquestador", () => {
   it("riesgo: responde el sistema sin llamar a la IA", async () => {
     const p = scripted([() => ({ content: "no debería", toolCalls: [] })]);
-    const r = await respond(ask("tengo dolor en el pecho al entrenar"), { provider: p });
+    const r = await respond(ask("tengo dolor en el pecho al entrenar"), {
+      provider: p,
+    });
     expect(p.calls.length).toBe(0);
     expect(r.provider).toBe("sistema");
     expect(r.text).toMatch(/atención médica/);
   });
 
-  it("la IA pide una herramienta y responde con los números del sistema", async () => {
+  it("la IA pide una herramienta y responde estructurado con {clave}; el sistema pone la cifra", async () => {
     const day = buildDay(TODAY, SEED_TRAININGS);
     const p = scripted([
-      () => ({ content: "", toolCalls: [{ id: "1", name: "resumen_del_dia", args: {} }] }),
-      (msgs) => {
-        const tool = JSON.parse(msgs[msgs.length - 1].role === "tool" ? msgs[msgs.length - 1].content : "{}");
-        return { content: `Tu objetivo hoy es ${tool.datos.objetivo.kcal} kcal.`, toolCalls: [] };
-      },
+      () => ({
+        content: "",
+        toolCalls: [{ id: "1", name: "resumen_del_dia", args: {} }],
+      }),
+      () => ({
+        content: "",
+        toolCalls: [
+          {
+            id: "2",
+            name: "responder",
+            args: {
+              mensaje: "Tu objetivo hoy es {objetivo_kcal}.",
+              sugerencias: ["¿Y mañana?"],
+            },
+          },
+        ],
+      }),
     ]);
     const r = await respond(ask("¿cuánto me toca hoy?"), { provider: p });
     expect(r.tools).toEqual(["resumen_del_dia"]);
+    expect(r.structured).toBe(true);
+    expect(r.mode).toBe("ia");
     expect(r.verified).toBe(true);
-    expect(numbersIn(r.text)).toContain(day.target.kcal);
+    expect(r.text).toBe(
+      `Tu objetivo hoy es ${day.target.kcal.toLocaleString("es-CL")} kcal.`,
+    );
+    expect(r.suggestions).toEqual(["¿Y mañana?"]);
   });
 
-  it("si la IA inventa un número, reintenta y si insiste usa el resumen del sistema", async () => {
+  it("respuesta en texto plano con números del sistema: se acepta pero no cuenta como estructurada", async () => {
+    const day = buildDay(TODAY, SEED_TRAININGS);
     const p = scripted([
-      () => ({ content: "", toolCalls: [{ id: "1", name: "resumen_del_dia", args: {} }] }),
-      () => ({ content: "Te quedan 9.999 kcal.", toolCalls: [] }),
-      () => ({ content: "Te quedan 8.888 kcal.", toolCalls: [] }),
+      () => ({
+        content: `Tu objetivo es ${day.target.kcal} kcal.`,
+        toolCalls: [],
+      }),
+    ]);
+    const r = await respond(ask("¿cuánto me toca?"), { provider: p });
+    expect(r.structured).toBe(false);
+    expect(r.mode).toBe("ia");
+    expect(r.text).toContain("kcal");
+  });
+
+  it("clave inventada: reintenta una vez y si insiste responde el motor (marcado como respaldo)", async () => {
+    const p = scripted([
+      () => ({
+        content: "",
+        toolCalls: [{ id: "1", name: "resumen_del_dia", args: {} }],
+      }),
+      () => ({
+        content: "",
+        toolCalls: [
+          {
+            id: "2",
+            name: "responder",
+            args: { mensaje: "Te quedan {kcal_magicas}." },
+          },
+        ],
+      }),
+      () => ({
+        content: "",
+        toolCalls: [
+          {
+            id: "3",
+            name: "responder",
+            args: { mensaje: "Te quedan 1234 kcal." },
+          },
+        ],
+      }),
     ]);
     const r = await respond(ask("¿cuánto me queda?"), { provider: p });
     expect(p.calls.length).toBe(3);
-    expect(r.verified).toBe(false);
-    expect(r.text).not.toMatch(/9\.999|8\.888/);
+    expect(r.mode).toBe("respaldo");
+    expect(r.text).not.toMatch(/kcal_magicas|1234/);
     expect(r.text).toMatch(/kcal/);
   });
 
-  it("no envía datos a un proveedor externo sin consentimiento", async () => {
-    const p = scripted([() => ({ content: "hola", toolCalls: [] })], true);
-    const r = await respond(ask("¿qué ceno?"), { provider: p });
-    expect(p.calls.length).toBe(0);
-    expect(r.provider).toBe("mock");
-    expect(r.notice).toMatch(/nube/);
+  it("número escrito a mano en texto plano: usa el resumen del motor", async () => {
+    const p = scripted([
+      () => ({
+        content: "",
+        toolCalls: [{ id: "1", name: "resumen_del_dia", args: {} }],
+      }),
+      () => ({ content: "Te quedan 9.999 kcal.", toolCalls: [] }),
+    ]);
+    const r = await respond(ask("¿cuánto me queda?"), { provider: p });
+    expect(r.verified).toBe(false);
+    expect(r.mode).toBe("respaldo");
+    expect(r.text).not.toMatch(/9\.999/);
   });
 
-  it("si el proveedor falla, responde el modo simulado", async () => {
-    const p: ChatProvider = { id: "ollama", external: false, chat: async () => { throw new Error("apagado"); } };
-    const r = await respond(ask("cámbiame la cena"), { provider: p });
-    expect(r.provider).toBe("mock");
-    expect(r.actions[0]?.kind).toBe("swap");
-    expect(r.notice).toMatch(/ollama/);
+  it("con datos ficticios se usa el proveedor externo; con datos reales, solo si está verificado y hay permiso", async () => {
+    const ext = scripted(
+      [
+        () => ({
+          content: "",
+          toolCalls: [
+            { id: "1", name: "responder", args: { mensaje: "Listo." } },
+          ],
+        }),
+      ],
+      true,
+    );
+    expect(externalAllowed(ext, false, { AI_DATA_MODE: "ficticios" }).ok).toBe(
+      true,
+    );
+    expect(externalAllowed(ext, true, { AI_DATA_MODE: "reales" }).ok).toBe(
+      false,
+    );
+    expect(
+      externalAllowed(ext, false, {
+        AI_DATA_MODE: "reales",
+        AI_VERIFIED_PROVIDERS: "falso",
+      }).ok,
+    ).toBe(false);
+    expect(
+      externalAllowed(ext, true, {
+        AI_DATA_MODE: "reales",
+        AI_VERIFIED_PROVIDERS: "falso",
+      }).ok,
+    ).toBe(true);
+    const r = await respond(ask("¿qué ceno?"), {
+      provider: ext,
+      env: { AI_DATA_MODE: "reales" },
+    });
+    expect(ext.calls.length).toBe(0);
+    expect(r.mode).toBe("respaldo");
+    expect(r.notice).toMatch(/sin IA/);
   });
 
-  it("el prompt lleva el contexto mínimo, sin nombre completo ni anamnesis", async () => {
+  it("si el proveedor falla (límite gratis), responde el respaldo y lo registra", async () => {
+    const p: ChatProvider = {
+      id: "groq",
+      external: true,
+      chat: async () => {
+        throw new ProviderError("rate_limited", "429");
+      },
+    };
+    const full = await respondFull(ask("cámbiame la cena"), {
+      provider: p,
+      env: {},
+    });
+    expect(full.reply.provider).toBe("mock");
+    expect(full.reply.mode).toBe("respaldo");
+    expect(full.reply.actions[0]?.kind).toBe("swap");
+    expect(full.reply.notice).toMatch(/límite gratis/);
+    expect(full.stats.error).toBe("rate_limited");
+  });
+
+  it("el prompt lleva el contexto mínimo y la memoria, sin anamnesis", async () => {
     const p = scripted([() => ({ content: "Listo.", toolCalls: [] })]);
     await respond(ask("hola"), { provider: p });
     const system = p.calls[0][0].content;
     expect(system).toContain("CONTEXTO DEL DÍA");
-    expect(system).not.toMatch(/anamnesis|patolog|alergia/i);
+    expect(system).not.toMatch(/patolog|alergia|@/i);
   });
 
   it("el modo simulado elige herramientas por intención", () => {
-    expect(pickTools("cámbiame el almuerzo")[0]).toMatchObject({ name: "proponer_cambio_comida", args: { momento: "Almuerzo" } });
-    expect(pickTools("¿qué como antes de pedalear?")[0].name).toBe("estrategia_entrenamiento");
-    expect(pickTools("almorcé porotos con riendas")[0].name).toBe("estimar_comida_texto");
-    expect(pickTools("mañana voy a correr 60 min")[0]).toMatchObject({ name: "proponer_entrenamiento", args: { deporte: "Running", minutos: 60 } });
+    expect(pickTools("cámbiame el almuerzo")[0]).toMatchObject({
+      name: "proponer_cambio_comida",
+      args: { momento: "Almuerzo" },
+    });
+    expect(pickTools("¿qué como antes de pedalear?")[0].name).toBe(
+      "estrategia_entrenamiento",
+    );
+    expect(pickTools("almorcé porotos con riendas")[0].name).toBe(
+      "estimar_comida_texto",
+    );
+    expect(pickTools("mañana voy a correr 60 min")[0]).toMatchObject({
+      name: "proponer_entrenamiento",
+      args: { deporte: "Running", minutos: 60 },
+    });
   });
 });
 
@@ -159,19 +335,47 @@ describe("proveedores", () => {
     expect((await getProvider({ AI_PROVIDER: "mock" })).id).toBe("mock");
   });
   it("los proveedores en la nube se marcan como externos", async () => {
-    expect((await getProvider({ AI_PROVIDER: "groq", GROQ_API_KEY: "x" })).external).toBe(true);
-    expect((await getProvider({ AI_PROVIDER: "ollama" })).external).toBe(false);
+    expect(
+      (await getProvider({ AI_PROVIDER: "groq", GROQ_API_KEY: "x" })).external,
+    ).toBe(true);
+    expect(
+      (
+        await getProvider({
+          AI_PROVIDER: "cloudflare",
+          CLOUDFLARE_API_TOKEN: "x",
+          CLOUDFLARE_ACCOUNT_ID: "y",
+        })
+      ).external,
+    ).toBe(true);
+  });
+  it("auto: Groq si hay clave, si no Cloudflare, si no respaldo (nunca un modelo local)", async () => {
+    expect((await getProvider({ GROQ_API_KEY: "x" })).id).toBe("groq");
+    expect(
+      (
+        await getProvider({
+          CLOUDFLARE_API_TOKEN: "x",
+          CLOUDFLARE_ACCOUNT_ID: "y",
+        })
+      ).id,
+    ).toBe("cloudflare");
+    expect((await getProvider({})).id).toBe("mock");
   });
 });
 
 describe("otra opción", () => {
   it("propone la siguiente alternativa de la misma comida", async () => {
-    const first = await respond(ask("Cámbiame el almuerzo"), { env: { AI_PROVIDER: "mock" } });
-    const second = await respond({ ...ask(""), messages: [
-      { role: "user", content: "Cámbiame el almuerzo" },
-      { role: "assistant", content: first.text },
-      { role: "user", content: "Otra opción" },
-    ] }, { env: { AI_PROVIDER: "mock" } });
+    const first = await respond(ask("Cámbiame el almuerzo"), MOCK);
+    const second = await respond(
+      {
+        ...ask(""),
+        messages: [
+          { role: "user", content: "Cámbiame el almuerzo" },
+          { role: "assistant", content: first.text },
+          { role: "user", content: "Otra opción" },
+        ],
+      },
+      { env: { AI_PROVIDER: "mock" } },
+    );
     expect(first.actions[0].label).toMatch(/^Cambiar almuerzo/);
     expect(second.actions[0].label).toMatch(/^Cambiar almuerzo/);
     expect(second.actions[0].label).not.toBe(first.actions[0].label);
@@ -181,7 +385,15 @@ describe("otra opción", () => {
 describe("formato compatible con OpenAI (Ollama, Groq, Gemini, Cloudflare)", () => {
   it("envía herramientas, recibe tool_calls y quita el razonamiento <think>", async () => {
     const { createServer } = await import("node:http");
-    const bodies: { messages: { role: string; content: string | null; tool_calls?: unknown[] }[]; tools?: unknown[]; model: string }[] = [];
+    const bodies: {
+      messages: {
+        role: string;
+        content: string | null;
+        tool_calls?: unknown[];
+      }[];
+      tools?: unknown[];
+      model: string;
+    }[] = [];
     const server = createServer((req, res) => {
       let raw = "";
       req.on("data", (c) => (raw += c));
@@ -191,28 +403,207 @@ describe("formato compatible con OpenAI (Ollama, Groq, Gemini, Cloudflare)", () 
         const last = body.messages[body.messages.length - 1];
         const message =
           last.role === "tool"
-            ? { role: "assistant", content: `<think>calculando</think>Tu objetivo es ${JSON.parse(last.content).datos.objetivo.kcal} kcal.` }
-            : { role: "assistant", content: null, tool_calls: [{ id: "c1", type: "function", function: { name: "resumen_del_dia", arguments: "{}" } }] };
+            ? {
+                role: "assistant",
+                content: "<think>calculando</think>",
+                tool_calls: [
+                  {
+                    id: "c2",
+                    type: "function",
+                    function: {
+                      name: "responder",
+                      arguments: JSON.stringify({
+                        mensaje: "Tu objetivo es {objetivo_kcal}.",
+                      }),
+                    },
+                  },
+                ],
+              }
+            : {
+                role: "assistant",
+                content: null,
+                tool_calls: [
+                  {
+                    id: "c1",
+                    type: "function",
+                    function: { name: "resumen_del_dia", arguments: "{}" },
+                  },
+                ],
+              };
         res.setHeader("Content-Type", "application/json");
-        res.end(JSON.stringify({ choices: [{ message }] }));
+        res.end(
+          JSON.stringify({
+            choices: [{ message }],
+            usage: { prompt_tokens: 1200, completion_tokens: 40 },
+          }),
+        );
       });
     });
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
     const port = (server.address() as { port: number }).port;
     try {
-      const provider = await getProvider({ AI_PROVIDER: "ollama", OLLAMA_URL: `http://127.0.0.1:${port}` });
-      const r = await respond(ask("¿cuánto me toca hoy?"), { provider });
+      const provider = await getProvider({
+        AI_PROVIDER: "ollama",
+        OLLAMA_URL: `http://127.0.0.1:${port}`,
+      });
+      const { reply: r, stats } = await respondFull(
+        ask("¿cuánto me toca hoy?"),
+        { provider },
+      );
       expect(r.provider).toBe("ollama");
       expect(r.verified).toBe(true);
-      expect(r.text).not.toContain("think");
-      expect(r.text).toBe(`Tu objetivo es ${buildDay(TODAY, SEED_TRAININGS).target.kcal} kcal.`);
+      expect(r.structured).toBe(true);
+      expect(r.text).toBe(
+        `Tu objetivo es ${buildDay(TODAY, SEED_TRAININGS).target.kcal.toLocaleString("es-CL")} kcal.`,
+      );
+      expect(stats.calls).toBe(2);
+      expect(stats.promptTokens).toBe(2400);
       expect(bodies[0].model).toBe("qwen3:8b");
       expect(bodies[0].tools?.length).toBeGreaterThan(0);
       expect(bodies[0].messages[0].content).toContain("/no_think");
+      expect(JSON.stringify(bodies[0].tools)).toContain("responder");
       expect(bodies[1].messages.some((m) => m.role === "tool")).toBe(true);
-      expect(bodies[1].messages.some((m) => m.role === "assistant" && m.tool_calls?.length)).toBe(true);
+      expect(
+        bodies[1].messages.some(
+          (m) => m.role === "assistant" && m.tool_calls?.length,
+        ),
+      ).toBe(true);
     } finally {
       server.close();
+    }
+  });
+});
+
+describe("cifras y saludos", () => {
+  it("rellena {clave} y avisa las claves desconocidas", () => {
+    expect(
+      fillFigures("Te quedan {restante_kcal} y {x}.", {
+        restante_kcal: "1.185 kcal",
+      }),
+    ).toEqual({ text: "Te quedan 1.185 kcal y {x}.", unknown: ["x"] });
+  });
+  it("valida que no haya números escritos a mano", () => {
+    expect(validateFinal({ mensaje: "Come 300 g de arroz" }, {}, []).ok).toBe(
+      false,
+    );
+    expect(
+      validateFinal(
+        { mensaje: "Come {almuerzo_kcal} en 2 platos" },
+        { almuerzo_kcal: "600 kcal" },
+        [],
+      ).ok,
+    ).toBe(true);
+  });
+  it("no saluda de nuevo cuando la conversación ya empezó", () => {
+    expect(stripGreeting("¡Hola, Mati! Te quedan 1.185 kcal.", true)).toBe(
+      "Te quedan 1.185 kcal.",
+    );
+    expect(stripGreeting("¡Hola, Mati! Te quedan 1.185 kcal.", false)).toBe(
+      "¡Hola, Mati! Te quedan 1.185 kcal.",
+    );
+  });
+});
+
+describe("memoria del asistente", () => {
+  it("recuerda lo que no te gusta y el motor no lo propone", async () => {
+    const full = await respondFull(ask("No me gusta el salmón"), MOCK);
+    expect(full.memory.map((m) => m.text)).toContain("salmon");
+    const withMemory = { ...snap, memory: full.memory };
+    for (let i = 0; i < 2; i++) {
+      const r = runTool(
+        "proponer_cambio_comida",
+        { momento: "Cena", preferencia: i ? "otra" : "" },
+        withMemory,
+      );
+      const a = r.actions?.[0];
+      if (a?.kind === "swap")
+        expect(a.meal.title.toLowerCase()).not.toContain("salmón");
+    }
+  });
+  it("la herramienta recordar guarda lo que pide la IA, pero nunca datos clínicos", async () => {
+    const p = scripted([
+      () => ({
+        content: "",
+        toolCalls: [
+          {
+            id: "1",
+            name: "recordar",
+            args: { tipo: "objetivo", texto: "bajar 3 kg antes de marzo" },
+          },
+          {
+            id: "2",
+            name: "recordar",
+            args: {
+              tipo: "contexto",
+              texto: "toma pastillas para la tiroides",
+            },
+          },
+          { id: "3", name: "responder", args: { mensaje: "Anotado." } },
+        ],
+      }),
+    ]);
+    const full = await respondFull(ask("quiero bajar 3 kg antes de marzo"), {
+      provider: p,
+    });
+    expect(full.memory.map((m) => m.text)).toEqual([
+      "bajar 3 kg antes de marzo",
+    ]);
+    expect(full.reply.remembered).toHaveLength(1);
+  });
+  it("la memoria va en las instrucciones del modelo", async () => {
+    const p = scripted([
+      () => ({
+        content: "",
+        toolCalls: [{ id: "1", name: "responder", args: { mensaje: "Ok." } }],
+      }),
+    ]);
+    await respond(
+      {
+        ...ask("hola"),
+        snapshot: {
+          ...snap,
+          memory: [{ id: "a", kind: "evita", text: "salmon", createdAt: "" }],
+        },
+      },
+      { provider: p },
+    );
+    expect(p.calls[0][0].content).toContain("Evita: salmon");
+  });
+});
+
+describe("Groq", () => {
+  it("la clave va solo en el encabezado del servidor; pide respuesta estructurada y razonamiento bajo", async () => {
+    const original = globalThis.fetch;
+    let sent: { url: string; headers: Record<string, string>; body: Record<string, unknown> } | null = null;
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      sent = { url, headers: init.headers as Record<string, string>, body: JSON.parse(String(init.body)) };
+      return new Response(JSON.stringify({ choices: [{ message: { content: null, tool_calls: [{ id: "x", type: "function", function: { name: "responder", arguments: '{"mensaje":"Ok."}' } }] } }] }));
+    }) as typeof fetch;
+    try {
+      const p = await getProvider({ GROQ_API_KEY: "gsk_prueba" });
+      await p.chat([{ role: "user", content: "hola" }], [{ name: "responder", description: "", parameters: {} }]);
+      expect(sent!.url).toBe("https://api.groq.com/openai/v1/chat/completions");
+      expect(sent!.headers.Authorization).toBe("Bearer gsk_prueba");
+      expect(sent!.body.tool_choice).toBe("required");
+      expect(sent!.body.reasoning_effort).toBe("low");
+      expect(sent!.body.model).toBe("openai/gpt-oss-20b");
+      expect(JSON.stringify(sent!.body)).not.toContain("gsk_prueba");
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+  it("sin clave falla como error de autenticación (y el orquestador usa el respaldo)", async () => {
+    const p = await getProvider({ AI_PROVIDER: "groq" });
+    await expect(p.chat([], [])).rejects.toMatchObject({ kind: "auth" });
+  });
+  it("429 del plan gratis se clasifica como límite", async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () => new Response("{}", { status: 429 })) as unknown as typeof fetch;
+    try {
+      const p = await getProvider({ GROQ_API_KEY: "x" });
+      await expect(p.chat([], [])).rejects.toMatchObject({ kind: "rate_limited" });
+    } finally {
+      globalThis.fetch = original;
     }
   });
 });

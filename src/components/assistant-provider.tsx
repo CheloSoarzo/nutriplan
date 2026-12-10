@@ -1,12 +1,30 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import { usePrototype } from "./prototype-provider";
 import { TODAY } from "@/mocks/plan";
 import type { AssistantReply } from "@/ai/types";
 
-export type ChatMsg = { role: "user" | "assistant"; text: string; reply?: AssistantReply; applied?: number[] };
-export type ProviderInfo = { provider: string; external: boolean };
+/** `local` = no quedó guardado en el servidor (por ejemplo, un error de conexión). */
+export type ChatMsg = {
+  role: "user" | "assistant";
+  text: string;
+  reply?: AssistantReply;
+  applied?: number[];
+  local?: boolean;
+};
+export type ProviderInfo = {
+  provider: string;
+  external: boolean;
+  model?: string | null;
+  dataMode?: string;
+};
 
 type Ctx = {
   msgs: ChatMsg[];
@@ -21,15 +39,35 @@ const AssistantContext = createContext<Ctx | null>(null);
 
 // Conversación compartida entre el dashboard y la pantalla del asistente. Vive en memoria: no se guarda en el teléfono.
 export function AssistantProvider({ children }: { children: React.ReactNode }) {
-  const { profile, trainings, bodyEvals, measurements, mealOverrides, setMealOverride, addTraining, aiCloudConsent } = usePrototype();
+  const {
+    profile,
+    trainings,
+    bodyEvals,
+    measurements,
+    mealOverrides,
+    setMealOverride,
+    addTraining,
+    aiCloudConsent,
+  } = usePrototype();
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState<ProviderInfo | null>(null);
 
+  // Estado del asistente y conversación guardada en el servidor para esta sesión.
   useEffect(() => {
-    fetch("/api/chat")
+    fetch("/api/chat", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => j && setInfo(j))
+      .then((j) => {
+        if (!j) return;
+        setInfo({
+          provider: j.provider,
+          external: j.external,
+          model: j.model,
+          dataMode: j.dataMode,
+        });
+        if (Array.isArray(j.history) && j.history.length)
+          setMsgs((m) => (m.length ? m : j.history));
+      })
       .catch(() => {});
   }, []);
 
@@ -37,31 +75,54 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
     async (text: string) => {
       const q = text.trim();
       if (!q || busy) return;
-      const history = [...msgs, { role: "user" as const, text: q }];
-      setMsgs(history);
+      setMsgs((m) => [...m, { role: "user" as const, text: q }]);
       setBusy(true);
       try {
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          cache: "no-store",
           body: JSON.stringify({
-            messages: history.map((m) => ({ role: m.role, content: m.text })),
-            snapshot: { today: TODAY, trainings, bodyEvals, measurements, overrides: mealOverrides },
+            message: q,
+            snapshot: {
+              today: TODAY,
+              trainings,
+              bodyEvals,
+              measurements,
+              overrides: mealOverrides,
+            },
             profile,
             consentExternal: aiCloudConsent,
           }),
         });
-        if (!res.ok) throw new Error(String(res.status));
-        const reply = (await res.json()) as AssistantReply;
+        const json = (await res.json().catch(() => null)) as {
+          reply?: AssistantReply;
+        } | null;
+        if (!json?.reply) throw new Error(String(res.status));
+        const reply = json.reply;
         setMsgs((m) => [...m, { role: "assistant", text: reply.text, reply }]);
-        setInfo((i) => (i && i.provider === reply.provider ? i : { provider: reply.provider, external: i?.external ?? false }));
       } catch {
-        setMsgs((m) => [...m, { role: "assistant", text: "No pude responder ahora. Revisa que la app siga corriendo y vuelve a intentarlo." }]);
+        setMsgs((m) => [
+          ...m.map((x, i) => (i === m.length - 1 ? { ...x, local: true } : x)),
+          {
+            role: "assistant",
+            text: "No pude responder ahora. Revisa tu conexión y vuelve a intentarlo.",
+            local: true,
+          },
+        ]);
       } finally {
         setBusy(false);
       }
     },
-    [busy, msgs, trainings, bodyEvals, measurements, mealOverrides, profile, aiCloudConsent],
+    [
+      busy,
+      trainings,
+      bodyEvals,
+      measurements,
+      mealOverrides,
+      profile,
+      aiCloudConsent,
+    ],
   );
 
   const apply = (msgIndex: number, actionIndex: number) => {
@@ -69,10 +130,32 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
     if (!a || msgs[msgIndex].applied?.includes(actionIndex)) return;
     if (a.kind === "swap") setMealOverride(a.mealId, a.meal);
     else addTraining(a.training);
-    setMsgs((all) => all.map((m, i) => (i === msgIndex ? { ...m, applied: [...(m.applied ?? []), actionIndex] } : m)));
+    setMsgs((all) =>
+      all.map((m, i) =>
+        i === msgIndex
+          ? { ...m, applied: [...(m.applied ?? []), actionIndex] }
+          : m,
+      ),
+    );
+    void fetch("/api/chat", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        index: msgs.slice(0, msgIndex).filter((m) => !m.local).length,
+        action: actionIndex,
+      }),
+    }).catch(() => {});
+  };
+  const clear = () => {
+    setMsgs([]);
+    void fetch("/api/chat", { method: "DELETE" }).catch(() => {});
   };
 
-  return <AssistantContext.Provider value={{ msgs, busy, info, send, apply, clear: () => setMsgs([]) }}>{children}</AssistantContext.Provider>;
+  return (
+    <AssistantContext.Provider value={{ msgs, busy, info, send, apply, clear }}>
+      {children}
+    </AssistantContext.Provider>
+  );
 }
 
 export function useAssistant(): Ctx {
@@ -87,14 +170,14 @@ export function providerLabel(p: string | undefined): string {
     case "ollama":
       return "IA local";
     case "groq":
-      return "IA en la nube · Groq";
+      return "IA · Groq";
     case "gemini":
-      return "IA en la nube · Gemini";
+      return "IA · Gemini";
     case "cloudflare":
-      return "IA en la nube · Cloudflare";
+      return "IA · Cloudflare";
     case "sistema":
       return "Respuesta del sistema";
     default:
-      return "IA simulada";
+      return "Sin IA · respaldo";
   }
 }
