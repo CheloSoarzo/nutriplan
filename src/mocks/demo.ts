@@ -75,14 +75,8 @@ export const COMPETITION = {
   priority: "A",
 };
 
-export type BodyEval = {
-  date: string;
-  weightKg: number;
-  fatPct: number;
-  muscleKg: number;
-  visceral: number;
-  waterPct: number;
-};
+export type { BodyEval } from "@/core/body";
+import type { BodyEval, Measurement } from "@/core/body";
 
 // Evaluaciones de bioimpedancia ficticias (formato genérico, no es un informe Kinegun real).
 export const BODY_EVALS: BodyEval[] = [
@@ -90,6 +84,12 @@ export const BODY_EVALS: BodyEval[] = [
   { date: "2026-10-01", weightKg: 83.1, fatPct: 23.2, muscleKg: 36.3, visceral: 9, waterPct: 54.8 },
   { date: "2026-11-03", weightKg: 82.0, fatPct: 22.1, muscleKg: 36.6, visceral: 9, waterPct: 55.3 },
   { date: "2026-12-01", weightKg: 81.0, fatPct: 21.2, muscleKg: 36.8, visceral: 8, waterPct: 55.9 },
+];
+
+// Medidas antropométricas ficticias para el prototipo.
+export const MEASUREMENTS: Measurement[] = [
+  { date: "2026-09-02", weightKg: 84.6, heightCm: 178, waistCm: 94, hipCm: 102, neckCm: 40, armCm: 34, thighCm: 58 },
+  { date: "2026-12-01", weightKg: 81.0, heightCm: 178, waistCm: 89, hipCm: 100, neckCm: 39, armCm: 34.5, thighCm: 57 },
 ];
 
 export const WEIGHT_LOG = [

@@ -36,6 +36,9 @@ En el iPhone, en la misma red Wi-Fi: `npm run build && npm run start:lan` y abri
 | 13 | Progreso | `/progreso` | Métricas, peso semanal, tabla de bioimpedancia, permiso del gimnasio revocable |
 | 14 | Configuración | `/ajustes` | Tema claro/oscuro/sistema, perfil de comunicación, privacidad (fotos se borran al confirmar por defecto), notificaciones, suscripción |
 | 15 | Panel Templo M | `/org/templo-m` | KPI, agenda, pendientes, estadísticas con grupos menores de 5 ocultos |
+| 16 | Detalle de comida | `/comida/[id]` | Ingredientes, preparación paso a paso, tiempo y dificultad (0.1.2) |
+| 17 | Agregar InBody | `/progreso/inbody` | Subir informe, revisar valores leídos, interpretación y guardar (0.1.2, ADR-006) |
+| 18 | Medidas | `/medidas` | Medidas antropométricas, indicadores e historial (0.1.2) |
 
 Transversales: modo claro y oscuro (sigue al sistema o se elige), navegación inferior con botón central (toque abre el abanico; mantener apretado va a voz), acceso al asistente desde cualquier pantalla, marcas visibles de "Datos ficticios" e "IA simulada".
 
@@ -55,9 +58,9 @@ Ver la estructura en el [README](../README.md#estructura). Resumen:
 | Prueba | Resultado |
 | --- | --- |
 | `npm run typecheck` (TypeScript estricto) | Sin errores |
-| `npm test` (Vitest): factibilidad de macros, rechazo del error de la v0.1, minuta de cada día dentro de ±3 % del objetivo, validación de etiquetas, reglas de personalidad (neutro sin apelativos con género, solo apelativos autorizados, «weona» con autorización adulta, «culiao» con autorización separada, «culia» nunca, palabras bloqueadas, push sin garabatos, modo prudente, números intactos), parser local | 15 de 15 |
+| `npm test` (Vitest): factibilidad de macros, rechazo del error de la v0.1, minuta de cada día dentro de ±3 % del objetivo, validación de etiquetas, reglas de personalidad (neutro sin apelativos con género, solo apelativos autorizados, «weona» con autorización adulta, «culiao» con autorización separada, «culia» nunca, palabras bloqueadas, push sin garabatos, modo prudente, números intactos), parser local | 27 de 27 (0.1.2) |
 | `npm run build` (producción) | Compila las 17 rutas |
-| `npm run test:e2e` (Playwright, viewport iPhone 15 Pro, Chromium): 15 pantallas en claro y oscuro sin errores de consola + 4 flujos (foto → confirmar, texto libre, asistente, cambio de trato) | 34 de 34 |
+| `npm run test:e2e` (Playwright, viewport iPhone 15 Pro, Chromium): 15 pantallas en claro y oscuro sin errores de consola + 4 flujos (foto → confirmar, texto libre, asistente, cambio de trato) | 44 de 44 (0.1.2) |
 | Revisión visual de capturas en ambos modos | Hecha; se corrigieron mayúsculas tras «¡», el selector de estilos y el ajuste de textos en el panel |
 
 No se probó en un iPhone físico ni en Safari (el entorno de pruebas usa Chromium); eso queda para tu revisión.

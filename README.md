@@ -31,7 +31,7 @@ Luego, en el iPhone, abre `http://IP-DE-TU-COMPUTADOR:3000` (en macOS la IP apar
 npm run typecheck   # TypeScript
 npm test            # pruebas unitarias del núcleo (Vitest)
 npx playwright install chromium   # solo la primera vez
-npm run test:e2e    # recorre las 15 pantallas en claro y oscuro (iPhone) y 4 flujos
+npm run test:e2e    # recorre las 18 pantallas en claro y oscuro (iPhone) y 8 flujos
 ```
 
 Las capturas quedan en `test-results/screens/{light,dark}/`.
@@ -51,10 +51,12 @@ src/
     (app)/asistente/   9  Asistente conversacional
     (app)/registro/    10 Registro rápido (cámara, voz, texto, código) · resultado/ 11 Resultado editable
     (app)/entrenamiento/ 12 Registro de entrenamiento
-    (app)/progreso/    13 Progreso y composición corporal
+    (app)/progreso/    13 Progreso y composición corporal · progreso/inbody/ 17 Agregar InBody
     (app)/ajustes/     14 Configuración del usuario
     org/templo-m/      15 Panel básico de Templo M
-  core/                Dominio puro, sin BD ni IA: nutrición y personalidad (con pruebas)
+    (app)/comida/[id]/ 16 Detalle de comida con preparación
+    (app)/medidas/     18 Medidas antropométricas
+  core/                Dominio puro, sin BD ni IA: nutrición, tipo de día, composición corporal y personalidad (con pruebas)
   adapters/ai.ts       Interfaces de IA + adaptadores simulados y parser local de texto
   mocks/               Datos ficticios (catálogo aproximado, semana de plan, usuario, gimnasio)
   components/          Interfaz compartida

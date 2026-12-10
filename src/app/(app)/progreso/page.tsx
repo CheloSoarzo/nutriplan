@@ -1,12 +1,22 @@
-import { CalendarClock, ShieldCheck, TrendingDown, TrendingUp } from "lucide-react";
-import { Card, DemoBadge, PageHeader, SectionTitle, cx } from "@/components/ui";
-import { ADHERENCE, BODY_EVALS, WEIGHT_LOG } from "@/mocks/demo";
+"use client";
+
+import Link from "next/link";
+import { CalendarClock, ChevronRight, Plus, Ruler, ShieldCheck, TrendingDown, TrendingUp } from "lucide-react";
+import { usePrototype } from "@/components/prototype-provider";
+import { Card, DemoBadge, LinkButton, PageHeader, SectionTitle, cx } from "@/components/ui";
+import { InsightList } from "@/components/insights";
+import { interpretEval } from "@/core/body";
+import { ADHERENCE, WEIGHT_LOG } from "@/mocks/demo";
 import { shortDate } from "@/lib/format";
 
 // Pantalla 13 — Progreso y composición corporal
 export default function Progreso() {
-  const first = BODY_EVALS[0];
-  const last = BODY_EVALS[BODY_EVALS.length - 1];
+  const { bodyEvals, measurements } = usePrototype();
+  const first = bodyEvals[0];
+  const last = bodyEvals[bodyEvals.length - 1];
+  const prev = bodyEvals.length > 1 ? bodyEvals[bodyEvals.length - 2] : undefined;
+  const since = `desde el ${shortDate(first.date)}`;
+  const lastM = measurements[measurements.length - 1];
   const fmt = (n: number, d = 1) => n.toLocaleString("es-CL", { minimumFractionDigits: d, maximumFractionDigits: d });
   const delta = (a: number, b: number, d = 1) => `${b - a > 0 ? "+" : "−"}${fmt(Math.abs(b - a), d)}`;
 
@@ -28,11 +38,24 @@ export default function Progreso() {
             <p className="tabular mt-1 text-[24px] font-semibold leading-none">{m.value}</p>
             <p className={cx("tabular mt-1.5 inline-flex items-center gap-1 text-[12px] font-semibold", m.good ? "text-ok" : "text-ink-2")}>
               {m.down ? <TrendingDown className="size-3.5" /> : <TrendingUp className="size-3.5" />}
-              {m.d} desde septiembre
+              {m.d} {since}
             </p>
           </Card>
         ))}
       </div>
+
+      <LinkButton href="/progreso/inbody" className="mt-3 w-full">
+        <Plus className="size-5" /> Agregar InBody
+      </LinkButton>
+
+      <SectionTitle>Lectura de tu última evaluación</SectionTitle>
+      <Card>
+        <p className="mb-2 text-[12px] text-ink-3">
+          {shortDate(last.date)}
+          {prev ? ` comparada con ${shortDate(prev.date)}` : ""}
+        </p>
+        <InsightList items={interpretEval(last, prev)} />
+      </Card>
 
       <SectionTitle>Peso semanal</SectionTitle>
       <Card>
@@ -52,7 +75,7 @@ export default function Progreso() {
             </tr>
           </thead>
           <tbody>
-            {[...BODY_EVALS].reverse().map((e, i) => (
+            {[...bodyEvals].reverse().map((e, i) => (
               <tr key={e.date} className={cx("border-t border-line", i === 0 && "font-semibold")}>
                 <td className="px-4 py-2.5">{shortDate(e.date)}</td>
                 <td className="px-2 py-2.5 text-right">{fmt(e.weightKg)}</td>
@@ -67,6 +90,19 @@ export default function Progreso() {
       <p className="mt-2 px-1 text-[12px] text-ink-3">
         La bioimpedancia varía con la hidratación y la hora: compara evaluaciones hechas en condiciones parecidas.
       </p>
+
+      <Link href="/medidas" className="mt-3 block">
+        <Card className="flex items-center gap-3">
+          <Ruler className="size-5 shrink-0 text-ink-2" />
+          <div className="flex-1">
+            <p className="text-[15px] font-semibold">Medidas antropométricas</p>
+            <p className="text-[12px] text-ink-3">
+              {lastM ? `Última: ${shortDate(lastM.date)}${lastM.waistCm ? ` · cintura ${lastM.waistCm.toLocaleString("es-CL")} cm` : ""}` : "Aún sin medidas"}
+            </p>
+          </div>
+          <ChevronRight className="size-4 text-ink-3" />
+        </Card>
+      </Link>
 
       <div className="mt-3 grid grid-cols-2 gap-3">
         <Card>

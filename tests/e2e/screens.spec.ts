@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// Recorre las 15 pantallas en modo claro y oscuro, verifica que carguen sin errores y guarda capturas tamaño iPhone.
+// Recorre las pantallas en modo claro y oscuro, verifica que carguen sin errores y guarda capturas tamaño iPhone.
 const SCREENS: [string, string][] = [
   ["01-bienvenida", "/"],
   ["02-anamnesis", "/anamnesis"],
@@ -17,6 +17,9 @@ const SCREENS: [string, string][] = [
   ["13-progreso", "/progreso"],
   ["14-ajustes", "/ajustes"],
   ["15-panel-templo-m", "/org/templo-m"],
+  ["16-preparacion", "/comida/2026-12-10-descanso-2"],
+  ["17-agregar-inbody", "/progreso/inbody"],
+  ["18-medidas", "/medidas"],
 ];
 
 for (const scheme of ["light", "dark"] as const) {
@@ -81,4 +84,50 @@ test("flujo: el día parte en descanso y cambia al agregar un entrenamiento", as
   await expect(page.getByText("de 2.160 kcal")).toBeVisible();
   await page.getByRole("button", { name: "Quitar Pesas" }).click();
   await expect(page.getByText("de 1.930 kcal")).toBeVisible();
+});
+
+test("flujo: tocar una comida muestra su preparación", async ({ page }) => {
+  await page.goto("/hoy");
+  await page.waitForLoadState("networkidle");
+  await page.locator('a[href^="/comida/"]').filter({ hasText: "Almuerzo" }).first().click();
+  await expect(page).toHaveURL(/\/comida\//);
+  await expect(page.getByRole("heading", { name: "Preparación" })).toBeVisible();
+  await expect(page.getByText("Ingredientes")).toBeVisible();
+});
+
+test("flujo: agregar InBody, revisar, interpretar y guardar", async ({ page }) => {
+  await page.goto("/progreso");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("link", { name: "Agregar InBody" }).click();
+  await page.getByTestId("inbody-file").setInputFiles({ name: "informe.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 demo") });
+  await expect(page.getByText("Revisa lo que leímos")).toBeVisible();
+  await expect(page.getByText("Lectura dudosa, revísala")).toBeVisible();
+  await expect(page.getByTestId("insights")).toContainText("Grasa corporal estable (−0,7 puntos)");
+  await page.getByLabel("Grasa corporal").fill("23,5");
+  await expect(page.getByTestId("insights")).toContainText("La grasa corporal subió 2,3 puntos");
+  await page.getByLabel("Grasa corporal").fill("20,5");
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(page).toHaveURL(/\/progreso$/);
+  await expect(page.getByText("10 dic comparada con 1 dic")).toBeVisible();
+  await expect(page.getByText("20,5 %").first()).toBeVisible();
+});
+
+test("flujo: medidas antropométricas en el perfil", async ({ page }) => {
+  await page.goto("/ajustes");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("link", { name: /Medidas antropométricas/ }).click();
+  await expect(page.getByTestId("indicators")).toContainText("25,6");
+  await page.getByLabel("Peso").fill("80");
+  await page.getByLabel("Cintura").fill("87");
+  await page.getByLabel("Cadera").fill("99");
+  await expect(page.getByTestId("indicators")).toContainText("0,49");
+  await page.getByLabel("Cuello").fill("5");
+  await expect(page.getByText("Entre 20 y 70 cm")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Guardar medidas" })).toBeDisabled();
+  await page.getByLabel("Cuello").fill("");
+  await page.getByRole("button", { name: "Guardar medidas" }).click();
+  await expect(page.getByText("Medidas guardadas")).toBeVisible();
+  await expect(page.getByTestId("measure-history").locator("tbody tr").first()).toContainText("10 dic");
+  await page.reload();
+  await expect(page.getByTestId("measure-history").locator("tbody tr")).toHaveCount(3);
 });

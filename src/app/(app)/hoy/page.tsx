@@ -147,7 +147,8 @@ export default function Hoy() {
           const mm = mealMacros(m);
           const SourceIcon = m.source ? SOURCE_ICON[m.source] : null;
           return (
-            <Card key={m.id} className={cx("flex items-center gap-3 py-3", m.status === "pendiente" && "ring-2 ring-accent")}>
+            <Link key={m.id} href={`/comida/${m.id}`} className="block">
+            <Card className={cx("flex items-center gap-3 py-3", m.status === "pendiente" && "ring-2 ring-accent")}>
               <div
                 className={cx(
                   "grid size-10 shrink-0 place-items-center rounded-2xl text-[12px] font-semibold",
@@ -168,6 +169,7 @@ export default function Hoy() {
                 {SourceIcon ? <SourceIcon className="ml-auto mt-1 size-3.5 text-ink-3" /> : <p className="text-[11px] text-ink-3">kcal</p>}
               </div>
             </Card>
+            </Link>
           );
         })}
       </div>

@@ -2,16 +2,19 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronRight, CreditCard, Download, Image as ImageIcon, MessageSquare, Monitor, Moon, Sun, Trash2 } from "lucide-react";
+import { Activity, ChevronRight, CreditCard, Ruler, Download, Image as ImageIcon, MessageSquare, Monitor, Moon, Sun, Trash2 } from "lucide-react";
 import { CommunicationEditor } from "@/components/communication-editor";
 import { usePrototype, type ThemePref } from "@/components/prototype-provider";
 import { Card, DemoBadge, PageHeader, SectionTitle, Toggle, cx } from "@/components/ui";
 import { DEFAULT_PROFILE } from "@/core/personality";
 import { DEMO_USER } from "@/mocks/demo";
+import { shortDate } from "@/lib/format";
 
 // Pantalla 14 — Configuración del usuario
 export default function Ajustes() {
-  const { theme, setTheme, setProfile, resetTrainings } = usePrototype();
+  const { theme, setTheme, setProfile, resetTrainings, resetBody, measurements, bodyEvals } = usePrototype();
+  const lastM = measurements[measurements.length - 1];
+  const lastE = bodyEvals[bodyEvals.length - 1];
   const [keepPhotos, setKeepPhotos] = useState(false);
   const [push, setPush] = useState(true);
 
@@ -35,6 +38,24 @@ export default function Ajustes() {
         </div>
         <Link href="/anamnesis" className="text-[13px] font-semibold text-accent-strong">
           Editar
+        </Link>
+      </Card>
+
+      <SectionTitle>Mi cuerpo</SectionTitle>
+      <Card className="divide-y divide-line p-0">
+        <Link href="/medidas" className="block">
+          <Row
+            icon={Ruler}
+            title="Medidas antropométricas"
+            sub={lastM ? `${lastM.waistCm ? `Cintura ${lastM.waistCm.toLocaleString("es-CL")} cm · ` : ""}${shortDate(lastM.date)}` : "Agrega tus primeras medidas"}
+          >
+            <ChevronRight className="size-4 text-ink-3" />
+          </Row>
+        </Link>
+        <Link href="/progreso/inbody" className="block">
+          <Row icon={Activity} title="Agregar InBody" sub={lastE ? `Última evaluación: ${shortDate(lastE.date)}` : "Sube tu informe de bioimpedancia"}>
+            <ChevronRight className="size-4 text-ink-3" />
+          </Row>
         </Link>
       </Card>
 
@@ -102,6 +123,7 @@ export default function Ajustes() {
           setProfile(DEFAULT_PROFILE);
           setTheme("system");
           resetTrainings();
+          resetBody();
         }}
         className="mt-6 w-full py-3 text-[13px] font-medium text-ink-3"
       >

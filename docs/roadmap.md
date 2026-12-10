@@ -15,7 +15,7 @@ Regla de todas las fases: cada fase termina con pruebas en verde, documentación
 
 | # | Fase | Estado | Notas |
 | --- | --- | --- | --- |
-| 1 | Diseño y prototipo navegable | **En revisión** | 15 pantallas, modo claro y oscuro, datos ficticios, IA simulada. Ver [`fase-1.md`](fase-1.md) |
+| 1 | Diseño y prototipo navegable | **En revisión** | 18 pantallas (incluye detalle de comida con preparación, Agregar InBody y medidas), modo claro y oscuro, datos ficticios, IA simulada. Ver [`fase-1.md`](fase-1.md) |
 | 2 | Base: Docker local, PostgreSQL con roles y RLS, Better Auth, organizaciones, consentimientos, almacenamiento cifrado, auditoría, PWA | Pendiente | Todo autoadministrado y open source (ADR-001) |
 | 3 | Motor nutricional y seguridad clínica: jerarquía de restricciones, factibilidad, tipos de día por entrenamiento | Pendiente | Reglas clínicas como borrador (D9) |
 | 4 | Catálogo y recetas, código de barras (ZXing), Open Food Facts (ODbL), catálogo colaborativo con revisión (D31) | Pendiente | |
@@ -48,3 +48,5 @@ Clasificación obligatoria de ADR-001. Las cifras de IA vienen de la proyección
 ## Próximo paso
 
 Revisión personal de la Fase 1 por Chelo. Con su aprobación (y los ajustes que pida), sigue la Fase 2.
+
+Pendiente para el lector real de InBody (ADR-006): un informe de ejemplo anonimizado para calibrar la extracción local.

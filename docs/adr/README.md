@@ -126,3 +126,12 @@ Una decisión no se edita: si cambia, se agrega una entrada nueva que la reempla
 - **Decisión:** todos los días parten como **descanso**. No hay patrón semanal fijo ni días de entrenamiento supuestos. Cuando la persona agrega un entrenamiento (planificado o realizado) a un día, el tipo de día se recalcula (`src/core/day-type.ts`) y la minuta de ese día se ajusta sola. Quitarlo devuelve el día a descanso.
 - **Regla (borrador hasta validación nutricional, D9):** fuerza → fuerza; resistencia < 90 min → aeróbico; resistencia ≥ 90 min → prolongado; esfuerzo percibido ≥ 8 → intenso; dos sesiones → doble sesión; caminata y movilidad no cambian el día.
 - **Consecuencias:** el cambio de minuta por agregar un entrenamiento no pide una confirmación aparte, porque agregar el entrenamiento ya es la acción de la persona; se muestra qué cambió y se puede deshacer. Las kcal del reloj siguen sin sumarse.
+
+## ADR-006 Informes de bioimpedancia y medidas antropométricas
+
+- **Fecha:** 10/12/2026 · **Estado:** Aceptada para el prototipo · **Origen:** revisión de la Fase 1 por Chelo
+- **Decisión:** la persona puede subir su informe InBody (u otro equipo de bioimpedancia). Los valores se extraen con un `ReportExtractor` (`src/adapters/ai.ts`), se muestran **editables y con nivel de confianza**, y solo se guardan cuando la persona confirma. La interpretación es **determinista y local** (`src/core/body.ts`): compara con la evaluación anterior, trata como "estable" los cambios menores a la variación del equipo y nunca diagnostica.
+- **Extracción:** en la Fase 1 es simulada. Después: texto del PDF y OCR en el servidor propio (D17); IA externa solo como respaldo, sin anamnesis y con el archivo borrado al confirmar salvo que la persona elija conservarlo (D28). Para construir el lector real se necesita un informe de ejemplo **anonimizado**; no se sube al repositorio.
+- **Medidas antropométricas:** registro manual en el perfil con IMC, cintura/talla y cintura/cadera. Las notas usan referencias generales y derivan al nutricionista; no hay categorías clínicas.
+- **Borrador hasta validación nutricional (D9, D10):** umbrales de "variación del equipo" (grasa 1 punto, músculo 0,5 kg, peso 0,5 kg, visceral 1 nivel), textos de interpretación y uso del metabolismo basal. El plan no cambia automáticamente con estos datos.
+

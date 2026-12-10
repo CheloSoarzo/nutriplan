@@ -4,6 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { DEFAULT_PROFILE, type CommunicationProfile } from "@/core/personality";
 import type { Training } from "@/core/day-type";
 import { SEED_TRAININGS, buildDay, type PlanDay } from "@/mocks/plan";
+import type { BodyEval, Measurement } from "@/core/body";
+import { BODY_EVALS, MEASUREMENTS } from "@/mocks/demo";
 
 export type ThemePref = "system" | "light" | "dark";
 
@@ -17,7 +19,20 @@ type Ctx = {
   addTraining: (t: Omit<Training, "id">) => string;
   removeTraining: (id: string) => void;
   resetTrainings: () => void;
+  bodyEvals: BodyEval[];
+  addBodyEval: (e: BodyEval) => void;
+  measurements: Measurement[];
+  addMeasurement: (m: Measurement) => void;
+  resetBody: () => void;
 };
+
+const byDate = <T extends { date: string }>(list: T[]) => [...list].sort((a, b) => a.date.localeCompare(b.date));
+
+function save(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {}
+}
 
 const PrototypeContext = createContext<Ctx | null>(null);
 
@@ -26,6 +41,8 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfileState] = useState<CommunicationProfile>(DEFAULT_PROFILE);
   const [theme, setThemeState] = useState<ThemePref>("system");
   const [trainings, setTrainingsState] = useState<Training[]>(SEED_TRAININGS);
+  const [bodyEvals, setBodyEvals] = useState<BodyEval[]>(BODY_EVALS);
+  const [measurements, setMeasurements] = useState<Measurement[]>(MEASUREMENTS);
 
   useEffect(() => {
     try {
@@ -35,6 +52,10 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
       if (t) setThemeState(t);
       const tr = localStorage.getItem("np-trainings");
       if (tr) setTrainingsState(JSON.parse(tr));
+      const be = localStorage.getItem("np-body-evals");
+      if (be) setBodyEvals(JSON.parse(be));
+      const ms = localStorage.getItem("np-measurements");
+      if (ms) setMeasurements(JSON.parse(ms));
     } catch {
       /* sin almacenamiento: se usan valores por defecto */
     }
@@ -82,9 +103,29 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
   const removeTraining = (id: string) => setTrainings(trainings.filter((t) => t.id !== id));
   const resetTrainings = () => setTrainings(SEED_TRAININGS);
 
+  // Una evaluación o medición por fecha: si ya existe ese día, se reemplaza.
+  const addBodyEval = (e: BodyEval) => {
+    const list = byDate([...bodyEvals.filter((x) => x.date !== e.date), e]);
+    setBodyEvals(list);
+    save("np-body-evals", list);
+  };
+  const addMeasurement = (m: Measurement) => {
+    const list = byDate([...measurements.filter((x) => x.date !== m.date), m]);
+    setMeasurements(list);
+    save("np-measurements", list);
+  };
+  const resetBody = () => {
+    setBodyEvals(BODY_EVALS);
+    setMeasurements(MEASUREMENTS);
+    try {
+      localStorage.removeItem("np-body-evals");
+      localStorage.removeItem("np-measurements");
+    } catch {}
+  };
+
   return (
     <PrototypeContext.Provider
-      value={{ profile, setProfile, updateProfile, theme, setTheme, trainings, addTraining, removeTraining, resetTrainings }}
+      value={{ profile, setProfile, updateProfile, theme, setTheme, trainings, addTraining, removeTraining, resetTrainings, bodyEvals, addBodyEval, measurements, addMeasurement, resetBody }}
     >
       {children}
     </PrototypeContext.Provider>

@@ -115,7 +115,9 @@ function Minuta() {
                   <p className="text-[12px] text-ink-3">
                     {m.slot} · {m.time}
                   </p>
-                  <p className="text-[16px] font-semibold leading-snug">{m.title}</p>
+                  <Link href={`/comida/${m.id}`} className="text-[16px] font-semibold leading-snug underline-offset-4 hover:underline">
+                    {m.title}
+                  </Link>
                 </div>
                 <p className="tabular shrink-0 text-[16px] font-semibold">
                   {formatNumber(mm.kcal)} <span className="text-[11px] font-normal text-ink-3">kcal</span>
@@ -143,6 +145,11 @@ function Minuta() {
                   <Chip>
                     <ChefHat className="size-3.5" /> Meal prep
                   </Chip>
+                )}
+                {!m.free && (
+                  <Link href={`/comida/${m.id}`} className="inline-flex items-center gap-1 text-[13px] font-semibold text-ink-2">
+                    <ChefHat className="size-3.5" /> Preparación
+                  </Link>
                 )}
                 <Link
                   href={`/asistente?q=${encodeURIComponent(`Cámbiame ${m.slot.toLowerCase()}: ${m.title}`)}`}
