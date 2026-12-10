@@ -13,8 +13,8 @@
   --surface-2: #eeeee9;
   --line: #e2e2dc;
   --ink: #0d0f0e;
-  --ink-2: #5b605c;
-  --ink-3: #8b908c;
+  --ink-2: #474c48;
+  --ink-3: #62675f;
   --accent: #c4f235;
   --accent-ink: #0d0f0e;
   --accent-strong: #4d7c0f;
@@ -32,8 +32,8 @@
   --surface-2: #1c1f1c;
   --line: #262a26;
   --ink: #f2f4f1;
-  --ink-2: #a4aaa5;
-  --ink-3: #6d736e;
+  --ink-2: #bfc5c0;
+  --ink-3: #9ba29c;
   --accent: #c4f235;
   --accent-ink: #0d0f0e;
   --accent-strong: #c4f235;
@@ -113,5 +113,21 @@ body {
   .rise,
   .pulse-ring {
     animation: none;
+  }
+}
+
+/* Foco visible para teclado y lectores de pantalla (no aparece al tocar). */
+:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+/* iOS: evita el zoom automático al enfocar campos con texto menor a 16 px. */
+@supports (-webkit-touch-callout: none) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
   }
 }

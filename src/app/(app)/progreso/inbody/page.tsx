@@ -123,7 +123,7 @@ export default function AgregarInbody() {
           <Card className="divide-y divide-line p-0">
             <label className="flex items-center gap-3 px-4 py-3">
               <span className="flex-1 text-[15px]">Fecha de la evaluación</span>
-              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded-lg bg-surface-2 px-2 py-1 text-[14px]" />
+              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-11 rounded-lg bg-surface-2 px-2 text-[14px]" />
             </label>
             {report.fields.map((f) => (
               <label key={f.key} className="flex items-center gap-3 px-4 py-3">
@@ -138,7 +138,7 @@ export default function AgregarInbody() {
                   aria-label={LABELS[f.key].label}
                   value={values[f.key] ?? ""}
                   onChange={(e) => setValues({ ...values, [f.key]: e.target.value })}
-                  className="tabular w-20 rounded-lg bg-surface-2 px-2 py-1 text-right text-[15px] font-semibold"
+                  className="tabular w-20 h-11 rounded-lg bg-surface-2 px-2 text-right text-[15px] font-semibold"
                 />
                 <span className="w-10 text-[12px] text-ink-3">{LABELS[f.key].unit}</span>
               </label>

@@ -53,7 +53,7 @@ export default function Ajustes() {
           </Row>
         </Link>
         <Link href="/progreso/inbody" className="block">
-          <Row icon={Activity} title="Agregar InBody" sub={lastE ? `Última evaluación: ${shortDate(lastE.date)}` : "Sube tu informe de bioimpedancia"}>
+          <Row icon={Activity} title="Registrar bioimpedancia (InBody)" sub={lastE ? `Última evaluación: ${shortDate(lastE.date)}` : "Sube tu informe de bioimpedancia"}>
             <ChevronRight className="size-4 text-ink-3" />
           </Row>
         </Link>

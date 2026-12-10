@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowUp, Camera, Check, Mic, Sparkles } from "lucide-react";
 import { usePrototype, useDay } from "@/components/prototype-provider";
-import { dayConsumed } from "@/lib/meals";
+import { dayConsumed, mealMacros } from "@/lib/meals";
+import { fuelPlan } from "@/core/sport-fuel";
 import { DemoBadge, PageHeader, cx } from "@/components/ui";
 import { mockChat, type ChatReply } from "@/adapters/ai";
 import { render } from "@/core/personality";
@@ -14,14 +15,21 @@ import { TODAY } from "@/mocks/plan";
 type Msg = { role: "user" | "assistant"; text: string; reply?: ChatReply; applied?: boolean };
 
 export function AssistantChat() {
-  const { profile } = usePrototype();
+  const { profile, bodyEvals } = usePrototype();
   const params = useSearchParams();
   const day = useDay(TODAY);
   const [msgs, setMsgs] = useState<Msg[]>([
     {
       role: "assistant",
-      text: render("saludo", profile, { tipo: DAY_TYPE_LABEL[day.type].toLowerCase(), kcal: formatNumber(day.target.kcal) }),
-      reply: { text: "", suggestions: ["¿Por qué tantos carbohidratos hoy?", "Cámbiame la cena", "Voy a un restaurante"] },
+      text: render("intro_asistente", profile, { tipo: DAY_TYPE_LABEL[day.type].toLowerCase(), kcal: formatNumber(day.target.kcal) }),
+      reply: {
+        text: "",
+        suggestions: [
+          day.trainings[0] ? `¿Qué como antes de ${day.trainings[0].sport.toLowerCase()}?` : "¿Por qué tantos carbohidratos hoy?",
+          "Cámbiame la cena",
+          "Voy a un restaurante",
+        ],
+      },
     },
   ]);
   const [input, setInput] = useState("");
@@ -34,7 +42,16 @@ export function AssistantChat() {
     setInput("");
     setMsgs((m) => [...m, { role: "user", text }]);
     setBusy(true);
-    const reply = await mockChat.reply(text, { type: day.type, target: day.target, remainingKcal: day.target.kcal - dayConsumed(day).kcal });
+    const weight = bodyEvals[bodyEvals.length - 1]?.weightKg ?? 80;
+    const main = [...day.trainings].sort((a, b) => b.durationMin - a.durationMin)[0];
+    const dinner = day.meals.find((m) => m.slot === "Cena");
+    const reply = await mockChat.reply(text, {
+      type: day.type,
+      target: day.target,
+      remainingKcal: day.target.kcal - dayConsumed(day).kcal,
+      fuel: main ? fuelPlan(main, day.trainings, weight) : undefined,
+      dinner: dinner ? { title: dinner.title, kcal: mealMacros(dinner).kcal } : undefined,
+    });
     setMsgs((m) => [...m, { role: "assistant", text: reply.text, reply }]);
     setBusy(false);
   }

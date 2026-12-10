@@ -135,3 +135,11 @@ Una decisión no se edita: si cambia, se agrega una entrada nueva que la reempla
 - **Medidas antropométricas:** registro manual en el perfil con IMC, cintura/talla y cintura/cadera. Las notas usan referencias generales y derivan al nutricionista; no hay categorías clínicas.
 - **Borrador hasta validación nutricional (D9, D10):** umbrales de "variación del equipo" (grasa 1 punto, músculo 0,5 kg, peso 0,5 kg, visceral 1 nivel), textos de interpretación y uso del metabolismo basal. El plan no cambia automáticamente con estos datos.
 
+## ADR-007 Fuente única, energía Atwater y estrategia deportiva por sesión
+
+- **Fecha:** 10/12/2026 · **Estado:** Aceptada para el prototipo · **Origen:** revisión de Chelo (pulido sin rediseño; dirección visual oscura con lima aprobada)
+- **Fuente única:** todas las pantallas calculan el día con `buildDay(fecha, entrenamientos)` desde el mismo estado. No hay listas paralelas de actividades ni fechas de evaluación fijas en las pantallas.
+- **Energía:** la kcal de cada alimento se calcula con 4/4/9 desde sus macros, igual que los objetivos, para que kcal y macros cuadren en todas partes. La kcal de la etiqueta se usa solo para validar coherencia (±15 %).
+- **Ajuste de porciones:** `src/core/fit.ts` escala los alimentos según su macro dominante (entre 50 % y 180 % de la porción base, redondeo a 5 g). Tolerancia: energía ±2 %, cada macro ±5 %. Es un borrador del generador heurístico (D6).
+- **Estrategia deportiva:** `src/core/sport-fuel.ts`, basada en guías generales (Burke y cols. 2011; Jeukendrup 2014; posición ACSM/AND/DC 2016): durante la sesión 0 g/h bajo 60 min, 30 g/h hasta 2 h, 60 g/h hasta 2,5 h y 75 g/h sobre eso; comida previa de 1 a 2 g/kg; 0,3 g/kg de proteína después; recarga rápida si hay otra sesión en menos de 8 h; carga de carbohidratos de 10 a 12 g/kg solo para competencias de 90 min o más. **Borrador hasta validación nutricional (D9).**
+

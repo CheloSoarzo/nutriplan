@@ -87,7 +87,7 @@ export const RECIPES: Record<string, Recipe> = {
     difficulty: "Fácil",
     steps: [
       "Cuece los fideos en abundante agua con sal según el envase.",
-      "Corta la posta en tiras y séllala en sartén caliente 3 a 4 minutos.",
+      "Corta la posta en tiras y séllala con el aceite en sartén caliente 3 a 4 minutos.",
       "Agrega la salsa de tomate a la carne y calienta 5 minutos.",
       "Mezcla con los fideos escurridos.",
     ],

@@ -8,7 +8,14 @@ export function cx(...c: (string | false | null | undefined)[]) {
 }
 
 export function Card({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cx("rounded-3xl border border-line bg-surface p-4", className)}>{children}</div>;
+  // El padding por defecto solo se aplica si la tarjeta no define el suyo (p-0, px-3, py-3…).
+  const c = className ?? "";
+  const p = /(^|\s)p-/.test(c);
+  return (
+    <div className={cx("rounded-3xl border border-line bg-surface", !p && !/(^|\s)px-/.test(c) && "px-4", !p && !/(^|\s)py-/.test(c) && "py-4", className)}>
+      {children}
+    </div>
+  );
 }
 
 export function SectionTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
@@ -38,7 +45,7 @@ export function PageHeader({
           <Link
             href={back}
             aria-label="Volver"
-            className="-ml-2 grid size-9 place-items-center rounded-full text-ink-2 hover:bg-surface-2"
+            className="-ml-3 grid size-11 place-items-center rounded-full text-ink-2 hover:bg-surface-2"
           >
             <ChevronLeft className="size-6" />
           </Link>

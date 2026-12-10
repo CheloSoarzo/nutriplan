@@ -11,67 +11,11 @@ export const DEMO_USER = {
   plan: "Prueba gratuita · quedan 9 días",
 };
 
-export type Activity = {
-  id: string;
-  date: string;
-  sport: string;
-  family: "fuerza" | "resistencia" | "mixto" | "bajo impacto";
-  title: string;
-  durationMin: number;
-  distanceKm?: number;
-  elevationM?: number;
-  avgHr?: number;
-  rpe?: number;
-  source: "Manual" | "Archivo FIT" | "Polar (simulado)" | "Garmin (simulado)";
-  dedupedFrom?: string[];
-  reportedKcal?: number;
-};
-
-export const ACTIVITIES: Activity[] = [
-  {
-    id: "a1",
-    date: "2026-12-07",
-    sport: "Pesas",
-    family: "fuerza",
-    title: "Tren inferior",
-    durationMin: 62,
-    rpe: 8,
-    source: "Manual",
-  },
-  {
-    id: "a2",
-    date: "2026-12-08",
-    sport: "Natación",
-    family: "resistencia",
-    title: "Piscina · 2.000 m",
-    durationMin: 45,
-    distanceKm: 2,
-    avgHr: 138,
-    rpe: 6,
-    source: "Polar (simulado)",
-    reportedKcal: 520,
-  },
-  {
-    id: "a3",
-    date: "2026-12-05",
-    sport: "Ciclismo",
-    family: "resistencia",
-    title: "Ruta costera",
-    durationMin: 128,
-    distanceKm: 58.4,
-    elevationM: 540,
-    avgHr: 142,
-    rpe: 7,
-    source: "Archivo FIT",
-    dedupedFrom: ["Archivo FIT", "Garmin (simulado)"],
-    reportedKcal: 1480,
-  },
-];
-
 export const COMPETITION = {
   name: "Triatlón sprint de la costa (evento ficticio)",
   date: "2027-01-17",
-  daysLeft: 38,
+  /** Duración esperada: define la preparación (carga de carbohidratos solo sobre 90 min). */
+  expectedMin: 80,
   priority: "A",
 };
 
@@ -85,6 +29,9 @@ export const BODY_EVALS: BodyEval[] = [
   { date: "2026-11-03", weightKg: 82.0, fatPct: 22.1, muscleKg: 36.6, visceral: 9, waterPct: 55.3 },
   { date: "2026-12-01", weightKg: 81.0, fatPct: 21.2, muscleKg: 36.8, visceral: 8, waterPct: 55.9 },
 ];
+
+/** Próxima evaluación agendada en el gimnasio (misma fecha en Progreso y Calendario). */
+export const NEXT_EVAL = { date: "2026-12-29", time: "10:00", place: "Templo M" };
 
 // Medidas antropométricas ficticias para el prototipo.
 export const MEASUREMENTS: Measurement[] = [

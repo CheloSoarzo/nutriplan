@@ -1,5 +1,17 @@
 # Registro de cambios
 
+## 0.1.3 — 10/12/2026 · Pulido tras revisión (misma identidad visual)
+
+- **Una sola fuente de datos:** Hoy, Plan, Calendario, Entrenamiento y el asistente leen los mismos entrenamientos y el mismo cálculo del día. Las actividades recientes ya no son una lista aparte; el Plan muestra cualquier semana del calendario; evaluaciones y próxima evaluación salen del mismo registro (ADR-007).
+- **Cálculos consistentes:** la minuta se ajusta para calzar con el objetivo (energía ±2 % y cada macro ±5 %; antes la proteína podía quedar 20 % arriba). La energía siempre es 4P+4C+9G, igual que los objetivos. Comidas y total del día cuadran exacto en pantalla.
+- **Estrategia deportiva según la sesión real:** antes, durante y después según deporte, duración, esfuerzo, hora, peso y si hay otra sesión el mismo día. Las sesiones de más de 2,5 h suben el objetivo del día. La competencia indica carga de carbohidratos solo si dura 90 min o más (la del ejemplo, 80 min, no la necesita).
+- **Asistente en Hoy** con sugerencias según el día; el botón flotante sigue en las demás pantallas. Nuevas respuestas: qué comer antes de entrenar y qué cenar con lo que te queda.
+- Botones visibles de **Bioimpedancia** y **Medidas** en Progreso y en el registro rápido (+).
+- Ingredientes que se **expanden y contraen** en Hoy y Plan; tocar la comida abre la preparación completa.
+- Saludo corto y sin números; mensajes con variantes que rotan y máximo un remate por mensaje.
+- Contraste de textos secundarios sobre 4,9:1 en claro y oscuro, áreas táctiles de 44 px, foco visible, safe areas laterales y sin zoom automático en iOS.
+- Pruebas: 36 unitarias y 48 de navegador.
+
 ## 0.1.2 — 10/12/2026 · Preparación, InBody y medidas
 
 - Tocar cualquier comida (en Hoy o en la Minuta) abre su detalle: kcal y macros, ingredientes con gramos, preparación paso a paso que se puede ir marcando, tiempo, dificultad y un consejo. Recetas de ejemplo para las 13 comidas.

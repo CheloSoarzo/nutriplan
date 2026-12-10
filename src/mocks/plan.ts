@@ -1,5 +1,8 @@
 import type { DayType, Macros } from "@/core/nutrition";
-import { dayTypeFor, type Training } from "@/core/day-type";
+import { dayTypeFor, familyOf, type Training } from "@/core/day-type";
+import { carbsPerHour } from "@/core/sport-fuel";
+import { fitPortions } from "@/core/fit";
+import { food } from "@/mocks/catalog";
 
 // DATOS FICTICIOS de demostración. Semana del lunes 7 al domingo 13 de diciembre de 2026.
 
@@ -163,6 +166,7 @@ const dinnerPasta = (pasta = 260): PlannedMeal => ({
     { foodId: "fideos", grams: pasta },
     { foodId: "salsa_tomate", grams: 120 },
     { foodId: "carne", grams: 120 },
+    { foodId: "aceite", grams: 8 },
   ],
 });
 
@@ -202,6 +206,66 @@ const duringRide = (): PlannedMeal => ({
   ],
 });
 
+const toMin = (t: string) => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(t);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
+const hhmm = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+
+/**
+ * Ubica las comidas deportivas según la sesión real: pre-entreno 90 min antes, recuperación 30 min después,
+ * y la alimentación "durante" calculada con la duración (g de carbohidratos por hora). Luego ordena por hora.
+ */
+function timeAround(meals: PlannedMeal[], trainings: Training[]): PlannedMeal[] {
+  const main = [...trainings].filter((t) => familyOf(t.sport) !== "bajo impacto").sort((a, b) => b.durationMin - a.durationMin)[0];
+  const start = main ? toMin(main.time) : null;
+  const out = meals.map((m) => {
+    if (!main) return m;
+    if (m.slot === "Pre-entreno" && start !== null) {
+      // Entrenando temprano, el pre-entreno pasa a ser después: no hay tiempo de digerir un sándwich.
+      return start < 9 * 60 ? { ...m, slot: "Colación" as const, time: hhmm(start + main.durationMin + 30), title: m.title, note: "Entrenas temprano: antes, solo el plátano; el resto después." } : { ...m, time: hhmm(Math.max(0, start - 90)) };
+    }
+    if (m.time === "Post" && start !== null) return { ...m, time: hhmm(start + main.durationMin + 30) };
+    if (m.slot === "Durante") {
+      const h = main.durationMin / 60;
+      const carbs = Math.round(carbsPerHour(main) * h);
+      const iso = Math.round((500 * h) / 50) * 50; // 30 g/h desde la bebida
+      const gels = Math.max(0, Math.round((carbs - iso * 0.06) / 25));
+      return {
+        ...m,
+        time: start !== null ? hhmm(start) : "En ruta",
+        title: `Durante ${main.sport.toLowerCase()} (${main.durationMin} min)`,
+        note: `${carbs} g de carbohidratos: ${iso} ml de bebida isotónica${gels ? ` y ${gels} gel${gels > 1 ? "es" : ""} de 25 g` : ""}, desde los 20–30 min.`,
+        items: [{ foodId: "bebida_isotonica", grams: iso }, ...(gels ? [{ foodId: "gel", grams: gels * 40 }] : [])],
+      };
+    }
+    return m;
+  });
+  return out.every((m) => toMin(m.time) !== null) ? out.sort((a, b) => toMin(a.time)! - toMin(b.time)!) : out;
+}
+
+/**
+ * Objetivo del día. Para sesiones de resistencia de más de 2,5 h (base de TARGETS.prolongado), los carbohidratos
+ * extra que se consumen durante la sesión se suman al objetivo: 4 h en bicicleta no puede tener el mismo objetivo que 2 h.
+ */
+export function targetFor(type: DayType, trainings: Training[]): Macros {
+  const base = TARGETS[type];
+  if (type !== "prolongado" && type !== "competencia") return base;
+  const extra = trainings
+    .filter((t) => familyOf(t.sport) === "resistencia")
+    .reduce((a, t) => a + Math.max(0, carbsPerHour(t) * (t.durationMin / 60) - 150), 0);
+  const carbs = Math.round(extra / 5) * 5;
+  return carbs ? { ...base, carbs: base.carbs + carbs, kcal: base.kcal + carbs * 4 } : base;
+}
+
+/** Ajusta las porciones de la minuta para que el día calce con su objetivo (fuente única para todas las pantallas). */
+function fitMenu(meals: PlannedMeal[], target: Macros): PlannedMeal[] {
+  const flat = meals.flatMap((m) => m.items.map((it) => ({ food: food(it.foodId), grams: it.grams, fixed: m.slot === "Durante" })));
+  const grams = fitPortions(flat, target);
+  let k = 0;
+  return meals.map((m) => ({ ...m, items: m.items.map((it) => ({ ...it, grams: grams[k++] })) }));
+}
+
 // Minutas de demostración por tipo de día. En la Fase 6 las arma el generador heurístico.
 function menuFor(type: DayType, variant: number): PlannedMeal[] {
   switch (type) {
@@ -226,6 +290,18 @@ function menuFor(type: DayType, variant: number): PlannedMeal[] {
 
 export const TODAY = "2026-12-10";
 
+/** Lunes a domingo de la semana que contiene la fecha. */
+export function weekOf(date: string): string[] {
+  const d = new Date(`${date}T12:00:00Z`);
+  const monday = new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86400000);
+  return Array.from({ length: 7 }, (_, i) => new Date(monday.getTime() + i * 86400000).toISOString().slice(0, 10));
+}
+
+/** Días entre dos fechas ISO. */
+export function daysBetween(a: string, b: string) {
+  return Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
+}
+
 const WEEKDAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
 /** Semana visible en la minuta: lunes 7 a domingo 13 de diciembre de 2026. */
@@ -236,7 +312,9 @@ export function buildDay(date: string, all: Training[]): PlanDay {
   const type = dayTypeFor(trainings);
   const d = new Date(`${date}T12:00:00Z`);
   const weekday = WEEKDAYS[d.getUTCDay()];
-  const meals = menuFor(type, d.getUTCDate()).map((m, i) => {
+  const target = targetFor(type, trainings);
+  const menu = fitMenu(timeAround(menuFor(type, d.getUTCDate()), trainings), target);
+  const meals = menu.map((m, i) => {
     const meal: PlannedMeal = { ...m, id: `${date}-${type}-${i}` };
     // Comida libre fija del sábado en la noche (atributo de la comida planificada, D5).
     if (d.getUTCDay() === 6 && m.slot === "Cena") Object.assign(meal, { free: true, title: "Comida libre · pizza con amigos" });
@@ -247,11 +325,18 @@ export function buildDay(date: string, all: Training[]): PlanDay {
     }
     return meal;
   });
-  return { date, weekday, short: weekday.slice(0, 3), type, target: TARGETS[type], trainings, meals };
+  return { date, weekday, short: weekday.slice(0, 3), type, target, trainings, meals };
 }
 
 /** Entrenamientos con los que parte el prototipo: solo los ya realizados esta semana. Todo lo demás es descanso. */
 export const SEED_TRAININGS: Training[] = [
-  { id: "t1", date: "2026-12-07", sport: "Pesas", time: "19:00", durationMin: 62, rpe: 8, done: true, source: "Manual" },
-  { id: "t2", date: "2026-12-08", sport: "Natación", time: "07:00", durationMin: 45, distanceKm: 2, rpe: 6, done: true, source: "Polar (simulado)" },
+  {
+    id: "t0", date: "2026-12-05", sport: "Ciclismo", time: "08:00", durationMin: 128, distanceKm: 58.4, elevationM: 540, avgHr: 142, rpe: 7,
+    done: true, source: "Archivo FIT", title: "Ruta costera", reportedKcal: 1480, dedupedFrom: ["Archivo FIT", "Garmin (simulado)"],
+  },
+  { id: "t1", date: "2026-12-07", sport: "Pesas", time: "19:00", durationMin: 62, rpe: 8, done: true, source: "Manual", title: "Tren inferior" },
+  {
+    id: "t2", date: "2026-12-08", sport: "Natación", time: "07:00", durationMin: 45, distanceKm: 2, avgHr: 138, rpe: 6,
+    done: true, source: "Polar (simulado)", title: "Piscina · 2.000 m", reportedKcal: 520,
+  },
 ];

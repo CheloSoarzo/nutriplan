@@ -4,12 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
+  Activity,
   Camera,
   CalendarDays,
   Dumbbell,
   House,
   Mic,
   Plus,
+  Ruler,
   ScanBarcode,
   Sparkles,
   TrendingUp,
@@ -32,6 +34,8 @@ const QUICK = [
   { href: "/registro?modo=texto", label: "Texto", icon: Type },
   { href: "/registro?modo=codigo", label: "Código de barras", icon: ScanBarcode },
   { href: "/entrenamiento", label: "Entrenamiento", icon: Dumbbell },
+  { href: "/progreso/inbody", label: "Bioimpedancia", icon: Activity },
+  { href: "/medidas", label: "Medidas", icon: Ruler },
   { href: "/asistente", label: "Asistente", icon: Sparkles },
 ];
 
@@ -49,11 +53,12 @@ export function BottomNav() {
 
   return (
     <>
-      {pathname !== "/asistente" && (
+      {/* En Hoy el asistente ya está dentro del dashboard; en el resto de pantallas queda el botón flotante. */}
+      {pathname !== "/asistente" && pathname !== "/hoy" && (
         <Link
           href="/asistente"
           aria-label="Abrir asistente"
-          className="fixed bottom-[calc(env(safe-area-inset-bottom)+92px)] right-[max(16px,calc(50vw-224px+16px))] z-30 grid size-12 place-items-center rounded-full border border-line bg-surface text-ink shadow-lg shadow-black/10"
+          className="fixed bottom-[calc(env(safe-area-inset-bottom)+92px)] right-[max(calc(env(safe-area-inset-right)+16px),calc(50vw-224px+16px))] z-30 grid size-12 place-items-center rounded-full border border-line bg-surface text-ink shadow-lg shadow-black/10"
         >
           <Sparkles className="size-5" />
         </Link>
@@ -65,13 +70,13 @@ export function BottomNav() {
           <div className="rise absolute inset-x-0 bottom-0 mx-auto max-w-md rounded-t-[28px] border border-line bg-surface px-5 pb-[calc(env(safe-area-inset-bottom)+104px)] pt-3">
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line" />
             <p className="mb-3 text-[13px] font-semibold uppercase tracking-[0.08em] text-ink-3">Registro rápido</p>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-4 gap-2.5">
               {QUICK.map((q) => (
                 <Link
                   key={q.href}
                   href={q.href}
                   className={cx(
-                    "flex aspect-square flex-col items-center justify-center gap-2 rounded-3xl text-center text-[13px] font-semibold",
+                    "flex aspect-square flex-col items-center justify-center gap-1.5 rounded-3xl px-1 text-center text-[11px] font-semibold leading-tight",
                     q.primary ? "bg-accent text-accent-ink" : "bg-surface-2 text-ink",
                   )}
                 >
@@ -85,7 +90,7 @@ export function BottomNav() {
         </div>
       )}
 
-      <nav className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-md border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
+      <nav aria-label="Navegación principal" className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-md border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur-xl">
         <div className="grid grid-cols-5 items-center px-2 pt-1.5">
           {left.map((t) => (
             <TabLink key={t.href} {...t} active={isActive(t.href)} />
@@ -104,7 +109,7 @@ export function BottomNav() {
 
 function TabLink({ href, label, icon: Icon, active }: { href: string; label: string; icon: typeof House; active: boolean }) {
   return (
-    <Link href={href} className={cx("flex flex-col items-center gap-0.5 py-1.5 text-[11px] font-medium", active ? "text-ink" : "text-ink-3")}>
+    <Link href={href} aria-current={active ? "page" : undefined} className={cx("flex min-h-12 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-medium", active ? "text-ink" : "text-ink-2")}>
       <Icon className={cx("size-[22px]", active && "stroke-[2.4]")} />
       {label}
     </Link>

@@ -5,9 +5,18 @@
 import { CATALOG } from "@/mocks/catalog";
 import { DAY_TYPE_LABEL, formatNumber, type DayType, type Macros } from "@/core/nutrition";
 import { TARGETS } from "@/mocks/plan";
+import type { FuelPlan } from "@/core/sport-fuel";
 
 /** Contexto mínimo del día que el servidor entrega al asistente (nunca la anamnesis completa). */
-export type ChatContext = { type: DayType; target: Macros; remainingKcal: number };
+export type ChatContext = {
+  type: DayType;
+  target: Macros;
+  remainingKcal: number;
+  /** Estrategia de la sesión principal del día, si hay. */
+  fuel?: FuelPlan;
+  /** Cena planificada (título y kcal), para responder "¿qué ceno?". */
+  dinner?: { title: string; kcal: number };
+};
 
 export type VisionCandidate = {
   label: string;
@@ -127,6 +136,34 @@ export const mockChat: ChatAdapter = {
           : `Hoy es día de ${DAY_TYPE_LABEL[ctx.type].toLowerCase()}: tu objetivo sube a ${ctx.target.carbs} g de carbohidratos (vs ${rest} g en descanso) para que rindas y te recuperes. El extra va alrededor del entrenamiento.`;
       return { text, suggestions: ["Cámbiame la cena", "Voy a un restaurante"] };
     }
+    if (/menos carbo/.test(m)) {
+      return {
+        text: `Hoy es día de ${DAY_TYPE_LABEL[ctx.type].toLowerCase()}: tu objetivo es ${ctx.target.carbs} g de carbohidratos. Los días que entrenas sube según la sesión; en descanso no los necesitas para rendir.`,
+        suggestions: ["Cámbiame la cena"],
+      };
+    }
+    if (/antes de|pre.?entreno|durante|entren|competencia|carrera|triatl|pedale|trote/.test(m)) {
+      if (!ctx.fuel) {
+        return {
+          text: "Hoy no tienes entrenamiento agregado, así que es día de descanso. Si vas a entrenar, agrégalo en Hoy y te armo qué comer antes, durante y después según la duración y el esfuerzo.",
+          suggestions: ["¿Por qué menos carbohidratos hoy?"],
+        };
+      }
+      const t = ctx.fuel.training;
+      const lines = ctx.fuel.steps.map((s) => `${s.when[0].toUpperCase()}${s.when.slice(1)}: ${s.title}. ${s.detail}`).join(" ");
+      return {
+        text: `Para ${t.sport.toLowerCase()} de ${t.durationMin} min a las ${t.time}: ${lines}`,
+        suggestions: ["Cámbiame la cena"],
+      };
+    }
+    if (/cen(o|ar|a\b)|me quedan/.test(m) && !/cambi/.test(m)) {
+      return {
+        text: ctx.dinner
+          ? `Te quedan ${remainingToday()} kcal. Tu cena planificada es ${ctx.dinner.title.toLowerCase()} (${formatNumber(ctx.dinner.kcal)} kcal) y ya calza con lo que te falta. Si quieres otra, te la cambio manteniendo la proteína.`
+          : `Te quedan ${remainingToday()} kcal para hoy.`,
+        suggestions: ["Cámbiame la cena", "Voy a un restaurante"],
+      };
+    }
     if (/cambi|reemplaz|no tengo|no me gusta/.test(m)) {
       return {
         text: "Te propongo una alternativa para la cena: posta negra a la plancha con papas y ensalada. El motor ajusta las porciones para que mantenga tu proteína y quede dentro de tu objetivo de hoy.",
@@ -134,7 +171,7 @@ export const mockChat: ChatAdapter = {
         suggestions: ["Otra opción", "Déjalo así"],
       };
     }
-    if (/restaurant|carta|salir a comer|completo|sushi/.test(m)) {
+    if (/restaurant|carta|salir a comer|comer fuera|almorzar fuera|completo|sushi/.test(m)) {
       return {
         text: `Sácale una foto a la carta y te marco las opciones que mejor calzan con lo que te queda hoy (${remainingToday()} kcal). Pregúntale al garzón por alérgenos.`,
         suggestions: ["Abrir cámara para la carta"],
@@ -142,7 +179,7 @@ export const mockChat: ChatAdapter = {
     }
     if (/hambre|ansiedad|antojo/.test(m)) {
       return {
-        text: `Te quedan ${remainingToday()} kcal para hoy. Una opción: adelantar la mitad del pre-entreno ahora y tomar agua. Si el hambre es constante varios días, lo revisamos con calma.`,
+        text: `Te quedan ${remainingToday()} kcal para hoy. Una opción: adelantar la colación que sigue y tomar agua. Si el hambre se repite varios días, revisamos el plan con calma.`,
         suggestions: ["¿Qué colación me sirve?"],
       };
     }

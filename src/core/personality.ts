@@ -106,7 +106,14 @@ export function canUseTerm(profile: CommunicationProfile, term: string): boolean
   return true;
 }
 
-export type MessageKey = "almuerzo_pendiente" | "entreno_completado" | "regreso" | "saludo" | "foto_confirmada";
+export type MessageKey =
+  | "almuerzo_pendiente"
+  | "entreno_completado"
+  | "entreno_sin_cambio"
+  | "regreso"
+  | "saludo"
+  | "intro_asistente"
+  | "foto_confirmada";
 
 type Vars = Record<string, string | number>;
 
@@ -115,48 +122,64 @@ type Vars = Record<string, string | number>;
   {sw:x} = garabato situacional x si está permitido, o nada.
   {g:masc|fem|neutro} = concordancia según trato.
   Los números entran como {n:clave} y el servidor los rellena desde el motor.
+  Una lista = variantes que rotan (ctx.variant, p. ej. el día del mes) para no repetir el mismo chiste a diario.
+  Regla de tono: máximo un remate por mensaje; los datos van claros y sin chiste encima.
 */
-const TEMPLATES: Record<MessageKey, Record<Style, string>> = {
+type T = string | string[];
+const TEMPLATES: Record<MessageKey, Record<Style, T>> = {
   saludo: {
-    profesional: "Buenos días, {nombre}. Hoy es día de {n:tipo}: tu objetivo es {n:kcal} kcal.",
-    amigable: "¡Hola, {nombre}! Hoy toca {n:tipo}. Tu objetivo: {n:kcal} kcal.",
-    divertido: "¡{nombre}! Hoy es día de {n:tipo} y la comida viene con refuerzos: {n:kcal} kcal.",
-    chileno: "{sw:ya po}, {nombre}, hoy toca {n:tipo}. Son {n:kcal} kcal, {sw:bacán}.",
-    sinfiltro: "Ya po {ap:wn|weón|weona|compadre|amiga}, hoy toca {n:tipo}. {sw:puta la wea}, son {n:kcal} kcal: a comer bien.",
+    profesional: "Hola, {nombre}",
+    amigable: "¡Hola, {nombre}!",
+    divertido: ["¡Hola, {nombre}!", "¡Buenas, {nombre}!", "¡Vamos, {nombre}!"],
+    chileno: ["¿Cómo va, {nombre}?", "¡Buenas, {nombre}!", "¿Qué tal, {nombre}?"],
+    sinfiltro: ["¿Qué onda, {ap:wn|weón|weona|compadre|amiga}?", "¡Buenas, {ap:compadre|crack|amiga|wn}!", "¿Cómo va, {nombre}?"],
+  },
+  intro_asistente: {
+    profesional: "Hoy es día de {n:tipo}: tu objetivo es {n:kcal} kcal. ¿En qué te ayudo?",
+    amigable: "Hoy toca {n:tipo}, con {n:kcal} kcal de objetivo. ¿En qué te ayudo?",
+    divertido: "Hoy toca {n:tipo}: {n:kcal} kcal de objetivo. ¿Qué necesitas?",
+    chileno: "Hoy toca {n:tipo}, con {n:kcal} kcal. ¿En qué te ayudo?",
+    sinfiltro: "Hoy toca {n:tipo}, {n:kcal} kcal. ¿Qué necesitai, {ap:compadre|crack|amiga|wn}?",
   },
   almuerzo_pendiente: {
     profesional: "Aún no registras el almuerzo. ¿Quieres hacerlo ahora?",
     amigable: "¿Y el almuerzo? Regístralo en un toque con una foto.",
-    divertido: "Tu almuerzo está en modo incógnito. ¿Le sacamos una foto?",
-    chileno: "Ya po, ¿almorzamos o no? Regístralo en un toque.",
-    sinfiltro: "Ya po, {ap:wn|weón|weona|compadre|amiga}, ¿almorzaste o te comiste el aire?",
+    divertido: ["¿Ya almorzaste? Una foto y listo.", "El almuerzo sigue sin registrar. ¿Foto?"],
+    chileno: ["¿Almorzaste? Regístralo en un toque.", "Falta el almuerzo. Una foto y listo."],
+    sinfiltro: ["Ya po, {ap:wn|weón|weona|compadre|amiga}, ¿almorzaste o no?", "Falta el almuerzo, {ap:compadre|crack|amiga|wn}. Una foto y listo."],
   },
   entreno_completado: {
-    profesional:
-      "Entrenamiento registrado. Tu cena de hoy incluye {n:carbs} g más de carbohidratos para recuperarte.",
-    amigable: "¡Bien hecho! Entrenamiento listo. Tu cena trae {n:carbs} g más de carbohidratos.",
-    divertido: "Entrenamiento: completado. Músculos: pidiendo comida. La cena trae {n:carbs} g más de carbohidratos.",
-    chileno: "¡{sw:la raja}! Entrenamiento listo. Esta noche tu cena trae {n:carbs} g más de carbohidratos.",
+    profesional: "Entrenamiento registrado. Tu día suma {n:carbs} g de carbohidratos para recuperarte.",
+    amigable: "¡Bien hecho! Tu día suma {n:carbs} g de carbohidratos para recuperarte.",
+    divertido: ["¡Bien ahí! Tu día suma {n:carbs} g de carbohidratos.", "Sesión lista. Sumamos {n:carbs} g de carbohidratos a tu día."],
+    chileno: ["¡{sw:la raja}! Sesión lista: tu día suma {n:carbs} g de carbohidratos.", "¡Bien ahí! Tu día suma {n:carbs} g de carbohidratos."],
     sinfiltro:
-      "¡{ap:crack|seca|reina|compadre|culiao}! {sw:puta la wea}, le pegaste duro hoy. Ojo, la cena trae {n:carbs} g más de carbohidratos.",
+      "¡{ap:crack|seca|reina|compadre|culiao}! {sw:puta la wea}, le pegaste duro. Tu día suma {n:carbs} g de carbohidratos.",
+  },
+  entreno_sin_cambio: {
+    profesional: "Entrenamiento registrado. Tu objetivo de hoy no cambia.",
+    amigable: "¡Bien hecho! Quedó registrado; tu objetivo de hoy sigue igual.",
+    divertido: "Sesión registrada. Tu objetivo de hoy sigue igual.",
+    chileno: "¡Bien ahí! Quedó registrado; tu objetivo sigue igual.",
+    sinfiltro: "¡Bien ahí, {ap:crack|compadre|amiga}! Quedó registrado; el objetivo sigue igual.",
   },
   regreso: {
     profesional: "{g:Bienvenido|Bienvenida|Te damos la bienvenida} de vuelta. Retomamos el plan desde hoy.",
     amigable: "¡Qué bueno verte! Partimos de nuevo desde hoy, sin drama.",
-    divertido: "¡Volviste! El plan te esperaba con café. Partimos hoy.",
+    divertido: "¡Volviste! Partimos de nuevo hoy, sin culpas.",
     chileno: "¡Qué bueno verte! Partimos de nuevo desde hoy, sin culpas.",
     sinfiltro: "¿Dónde estabai, {ap:compadre|cabra|hermano|amiga}? Nada de culpas, partimos de nuevo hoy.",
   },
   foto_confirmada: {
     profesional: "Comida registrada: {n:kcal} kcal.",
     amigable: "¡Listo! Registré {n:kcal} kcal.",
-    divertido: "Foto procesada, plato registrado: {n:kcal} kcal. Cero filtros de Instagram.",
+    divertido: "Plato registrado: {n:kcal} kcal.",
     chileno: "{sw:bacán}, quedó registrado: {n:kcal} kcal.",
-    sinfiltro: "Listo {ap:wn|weona|compadre|amiga}, {n:kcal} kcal registradas. {sw:la raja}.",
+    sinfiltro: "Listo {ap:wn|weona|compadre|amiga}, {n:kcal} kcal registradas.",
   },
 };
 
-export type RenderContext = { channel?: "app" | "push"; risk?: boolean };
+export type RenderContext = { channel?: "app" | "push"; risk?: boolean; variant?: number };
 
 export function render(key: MessageKey, profile: CommunicationProfile, vars: Vars, ctx: RenderContext = {}): string {
   let style = profile.style;
@@ -165,7 +188,8 @@ export function render(key: MessageKey, profile: CommunicationProfile, vars: Var
   else if (ctx.channel === "push" && (style === "sinfiltro" || style === "chileno")) style = "amigable";
 
   const effective: CommunicationProfile = { ...profile, style };
-  let out = TEMPLATES[key][style];
+  const tpl = TEMPLATES[key][style];
+  let out = Array.isArray(tpl) ? tpl[Math.abs(ctx.variant ?? 0) % tpl.length] : tpl;
 
   out = out.replace(/\{ap:([^}]+)\}/g, (_, list: string) => {
     const term = list.split("|").find((t) => canUseTerm(effective, t));

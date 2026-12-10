@@ -8,7 +8,7 @@ import { useDay } from "@/components/prototype-provider";
 import { Button, Card, Chip, DemoBadge, MacroInline, PageHeader, SectionTitle, cx } from "@/components/ui";
 import { formatNumber, roundMacros } from "@/core/nutrition";
 import { itemMacros, mealMacros } from "@/lib/meals";
-import { foodName } from "@/lib/format";
+import { foodName, unitOf } from "@/lib/format";
 import { RECIPES } from "@/mocks/recipes";
 import { TODAY } from "@/mocks/plan";
 
@@ -86,7 +86,7 @@ export default function Comida() {
                   </div>
                   <div className="shrink-0 whitespace-nowrap text-right">
                     <p className="tabular text-[15px] font-semibold">
-                      {it.grams} {it.foodId === "leche" || it.foodId === "bebida_isotonica" || it.foodId === "aceite" ? "ml" : "g"}
+                      {it.grams} {unitOf(it.foodId)}
                     </p>
                     <p className="tabular text-[12px] text-ink-3">{formatNumber(im.kcal)} kcal</p>
                   </div>

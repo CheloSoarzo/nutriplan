@@ -37,6 +37,14 @@ export type Training = {
   rpe?: number;
   done: boolean;
   source?: string;
+  title?: string;
+  avgHr?: number;
+  elevationM?: number;
+  /** Kcal que informa el reloj: solo referencia, no se suman al plan. */
+  reportedKcal?: number;
+  dedupedFrom?: string[];
+  /** Es una competencia (no un entrenamiento). */
+  competition?: boolean;
 };
 
 /** Umbral de sesión prolongada de resistencia, en minutos. Borrador hasta validación nutricional (D9). */
@@ -46,6 +54,7 @@ export function dayTypeFor(trainings: Training[]): DayType {
   // Caminata y movilidad no cambian el día: siguen siendo descanso.
   const relevant = trainings.filter((t) => familyOf(t.sport) !== "bajo impacto");
   if (relevant.length === 0) return "descanso";
+  if (relevant.some((t) => t.competition)) return "competencia";
   if (relevant.length >= 2) return "doble";
   const t = relevant[0];
   const fam = familyOf(t.sport);

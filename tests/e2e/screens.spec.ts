@@ -82,6 +82,11 @@ test("flujo: el día parte en descanso y cambia al agregar un entrenamiento", as
   await expect(page.getByText(/Tu objetivo pasa a 2.160 kcal/)).toBeVisible();
   await page.getByRole("button", { name: "Listo" }).click();
   await expect(page.getByText("de 2.160 kcal")).toBeVisible();
+  // La estrategia deportiva aparece con la sesión real y se ve igual en el Plan.
+  await expect(page.getByText("Antes", { exact: true })).toBeVisible();
+  await page.goto("/plan");
+  await expect(page.getByText("de 2.160").first()).toBeVisible();
+  await page.goto("/hoy");
   await page.getByRole("button", { name: "Quitar Pesas" }).click();
   await expect(page.getByText("de 1.930 kcal")).toBeVisible();
 });
@@ -98,7 +103,7 @@ test("flujo: tocar una comida muestra su preparación", async ({ page }) => {
 test("flujo: agregar InBody, revisar, interpretar y guardar", async ({ page }) => {
   await page.goto("/progreso");
   await page.waitForLoadState("networkidle");
-  await page.getByRole("link", { name: "Agregar InBody" }).click();
+  await page.getByRole("link", { name: "Bioimpedancia" }).click();
   await page.getByTestId("inbody-file").setInputFiles({ name: "informe.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 demo") });
   await expect(page.getByText("Revisa lo que leímos")).toBeVisible();
   await expect(page.getByText("Lectura dudosa, revísala")).toBeVisible();
@@ -130,4 +135,49 @@ test("flujo: medidas antropométricas en el perfil", async ({ page }) => {
   await expect(page.getByTestId("measure-history").locator("tbody tr").first()).toContainText("10 dic");
   await page.reload();
   await expect(page.getByTestId("measure-history").locator("tbody tr")).toHaveCount(3);
+});
+
+test("flujo: el asistente está en el dashboard con sugerencias del día", async ({ page }) => {
+  await page.goto("/hoy");
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("link", { name: "Abrir asistente" })).toHaveCount(0);
+  await page.getByRole("button", { name: "¿Por qué menos carbohidratos hoy?" }).click();
+  await expect(page).toHaveURL(/\/asistente\?q=/);
+  await expect(page.getByText(/día de descanso: tu objetivo es 212 g/)).toBeVisible();
+  await page.goto("/plan");
+  await expect(page.getByRole("link", { name: "Abrir asistente" })).toBeVisible();
+});
+
+test("flujo: ingredientes se expanden y contraen sin salir de la pantalla", async ({ page }) => {
+  await page.goto("/plan");
+  await page.waitForLoadState("networkidle");
+  const toggle = page.getByRole("button", { name: /Ingredientes \(/ }).first();
+  await toggle.click();
+  await expect(page.getByRole("button", { name: "Ocultar ingredientes" })).toHaveAttribute("aria-expanded", "true");
+  await expect(page).toHaveURL(/\/plan$/);
+  await page.getByRole("button", { name: "Ocultar ingredientes" }).click();
+  await expect(page.getByRole("button", { name: "Ocultar ingredientes" })).toHaveCount(0);
+});
+
+test("flujo: una tirada larga cambia el objetivo, la minuta y la alimentación durante", async ({ page }) => {
+  await page.goto("/plan?dia=2026-12-12");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Agregar entrenamiento a este día" }).click();
+  await page.getByRole("button", { name: "Ciclismo" }).click();
+  await page.getByLabel("Duración en minutos").fill("240");
+  await page.getByRole("button", { name: "Agregar al día" }).click();
+  await page.getByRole("button", { name: "Listo" }).click();
+  await expect(page.getByText("Día de prolongado")).toBeVisible();
+  await expect(page.getByText("75 g de carbohidratos por hora")).toBeVisible();
+  await expect(page.getByText(/Durante ciclismo \(240 min\)/)).toBeVisible();
+});
+
+test("accesibilidad: botones de la navegación y de quitar tienen al menos 44 px", async ({ page }) => {
+  await page.goto("/hoy");
+  await page.waitForLoadState("networkidle");
+  for (const name of ["Registro rápido", "Agregar entrenamiento", "Enviar pregunta"]) {
+    const box = await page.getByRole("button", { name }).first().boundingBox();
+    expect(box!.height, name).toBeGreaterThanOrEqual(44);
+    expect(box!.width, name).toBeGreaterThanOrEqual(44);
+  }
 });

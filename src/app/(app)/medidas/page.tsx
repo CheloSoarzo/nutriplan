@@ -61,7 +61,7 @@ export default function Medidas() {
       <Card className="divide-y divide-line p-0">
         <label className="flex items-center gap-3 px-4 py-3">
           <span className="flex-1 text-[15px]">Fecha</span>
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded-lg bg-surface-2 px-2 py-1 text-[14px]" />
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-11 rounded-lg bg-surface-2 px-2 text-[14px]" />
         </label>
         {MEASURE_FIELDS.map((f) => {
           const bad = invalid.includes(f);
@@ -88,7 +88,7 @@ export default function Medidas() {
                   setSaved(false);
                   setValues({ ...values, [f.key]: e.target.value });
                 }}
-                className={cx("tabular w-20 rounded-lg bg-surface-2 px-2 py-1 text-right text-[15px] font-semibold", bad && "ring-2 ring-danger")}
+                className={cx("tabular w-20 h-11 rounded-lg bg-surface-2 px-2 text-right text-[15px] font-semibold", bad && "ring-2 ring-danger")}
               />
               <span className="w-6 text-[12px] text-ink-3">{f.unit}</span>
             </label>

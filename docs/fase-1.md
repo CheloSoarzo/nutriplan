@@ -58,9 +58,9 @@ Ver la estructura en el [README](../README.md#estructura). Resumen:
 | Prueba | Resultado |
 | --- | --- |
 | `npm run typecheck` (TypeScript estricto) | Sin errores |
-| `npm test` (Vitest): factibilidad de macros, rechazo del error de la v0.1, minuta de cada día dentro de ±3 % del objetivo, validación de etiquetas, reglas de personalidad (neutro sin apelativos con género, solo apelativos autorizados, «weona» con autorización adulta, «culiao» con autorización separada, «culia» nunca, palabras bloqueadas, push sin garabatos, modo prudente, números intactos), parser local | 27 de 27 (0.1.2) |
+| `npm test` (Vitest): factibilidad de macros, rechazo del error de la v0.1, minuta de cada día dentro de ±3 % del objetivo, validación de etiquetas, reglas de personalidad (neutro sin apelativos con género, solo apelativos autorizados, «weona» con autorización adulta, «culiao» con autorización separada, «culia» nunca, palabras bloqueadas, push sin garabatos, modo prudente, números intactos), parser local | 36 de 36 (0.1.3) |
 | `npm run build` (producción) | Compila las 17 rutas |
-| `npm run test:e2e` (Playwright, viewport iPhone 15 Pro, Chromium): 15 pantallas en claro y oscuro sin errores de consola + 4 flujos (foto → confirmar, texto libre, asistente, cambio de trato) | 44 de 44 (0.1.2) |
+| `npm run test:e2e` (Playwright, viewport iPhone 15 Pro, Chromium): 15 pantallas en claro y oscuro sin errores de consola + 4 flujos (foto → confirmar, texto libre, asistente, cambio de trato) | 48 de 48 (0.1.3) |
 | Revisión visual de capturas en ambos modos | Hecha; se corrigieron mayúsculas tras «¡», el selector de estilos y el ajuste de textos en el panel |
 
 No se probó en un iPhone físico ni en Safari (el entorno de pruebas usa Chromium); eso queda para tu revisión.

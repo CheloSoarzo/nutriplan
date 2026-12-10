@@ -6,8 +6,8 @@ import { usePrototype } from "@/components/prototype-provider";
 import { Card, DemoBadge, LinkButton, PageHeader, SectionTitle, cx } from "@/components/ui";
 import { InsightList } from "@/components/insights";
 import { interpretEval } from "@/core/body";
-import { ADHERENCE, WEIGHT_LOG } from "@/mocks/demo";
-import { shortDate } from "@/lib/format";
+import { ADHERENCE, NEXT_EVAL, WEIGHT_LOG } from "@/mocks/demo";
+import { longDate, shortDate } from "@/lib/format";
 
 // Pantalla 13 — Progreso y composición corporal
 export default function Progreso() {
@@ -44,9 +44,14 @@ export default function Progreso() {
         ))}
       </div>
 
-      <LinkButton href="/progreso/inbody" className="mt-3 w-full">
-        <Plus className="size-5" /> Agregar InBody
-      </LinkButton>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <LinkButton href="/progreso/inbody">
+          <Plus className="size-5" /> Bioimpedancia
+        </LinkButton>
+        <LinkButton href="/medidas" variant="secondary">
+          <Ruler className="size-5" /> Medidas
+        </LinkButton>
+      </div>
 
       <SectionTitle>Lectura de tu última evaluación</SectionTitle>
       <Card>
@@ -116,8 +121,10 @@ export default function Progreso() {
           <p className="flex items-center gap-1 text-[12px] text-ink-3">
             <CalendarClock className="size-3.5" /> Próxima evaluación
           </p>
-          <p className="mt-1 text-[18px] font-semibold">29 de diciembre</p>
-          <p className="text-[12px] text-ink-3">Templo M · 10:00</p>
+          <p className="mt-1 text-[18px] font-semibold">{longDate(NEXT_EVAL.date)}</p>
+          <p className="text-[12px] text-ink-3">
+            {NEXT_EVAL.place} · {NEXT_EVAL.time}
+          </p>
         </Card>
       </div>
 
@@ -126,7 +133,7 @@ export default function Progreso() {
         <div className="text-[13px]">
           <p className="font-semibold">Templo M puede cargar y ver tus evaluaciones</p>
           <p className="text-ink-3">Autorizado el 2 de septiembre. No ve tus comidas, fotos, conversaciones ni anamnesis.</p>
-          <button className="mt-1 font-semibold text-danger">Revocar acceso</button>
+          <button className="-ml-1 mt-0.5 h-11 px-1 font-semibold text-danger">Revocar acceso</button>
         </div>
       </Card>
     </main>

@@ -3,7 +3,9 @@ import { energyFromMacros, isFeasible, labelEnergyIsCoherent } from "./nutrition
 import { TARGETS, WEEK_DATES, buildDay } from "@/mocks/plan";
 import type { DayType } from "./nutrition";
 import type { Training } from "./day-type";
-import { dayPlanned } from "@/lib/meals";
+import { dayPlanned, itemMacros, mealMacros } from "@/lib/meals";
+import { roundMacros, sumMacros } from "./nutrition";
+import { withinTarget } from "./fit";
 
 describe("motor nutricional (Fase 1)", () => {
   it("rechaza el objetivo incompatible detectado en la v0.1 (1.930 kcal vs ≈2.194 kcal)", () => {
@@ -14,7 +16,7 @@ describe("motor nutricional (Fase 1)", () => {
     for (const t of Object.values(TARGETS)) expect(isFeasible(t)).toBe(true);
   });
 
-  it("la minuta de demostración de cada tipo de día queda dentro de ±3 % de su objetivo", () => {
+  it("la minuta de cada tipo de día calza con su objetivo: energía ±2 % y cada macro ±5 %", () => {
     const sessions: Record<string, Omit<Training, "id" | "date">[]> = {
       descanso: [],
       fuerza: [{ sport: "Pesas", time: "19:00", durationMin: 60, done: false }],
@@ -25,15 +27,31 @@ describe("motor nutricional (Fase 1)", () => {
         { sport: "Pesas", time: "19:00", durationMin: 60, done: false },
       ],
       prolongado: [{ sport: "Ciclismo", time: "08:00", durationMin: 130, done: false }],
+      competencia: [{ sport: "Running", time: "09:00", durationMin: 80, rpe: 9, done: false, competition: true }],
     };
     for (const date of WEEK_DATES) {
       for (const [type, list] of Object.entries(sessions)) {
         const d = buildDay(date, list.map((t, i) => ({ ...t, id: String(i), date })));
         expect(d.type).toBe(type as DayType);
         const p = dayPlanned(d);
-        expect(Math.abs(p.kcal - d.target.kcal) / d.target.kcal).toBeLessThan(0.03);
+        expect(withinTarget(p, d.target), `${date} ${type} ${JSON.stringify(p)}`).toBe(true);
       }
     }
+  });
+
+  it("las sesiones largas reales también calzan (2 h 30 y 4 h de ciclismo, tirada larga temprano)", () => {
+    for (const [sport, time, durationMin] of [["Ciclismo", "08:00", 150], ["Ciclismo", "07:00", 240], ["Running", "06:30", 100]] as const) {
+      const d = buildDay("2026-12-12", [{ id: "x", date: "2026-12-12", sport, time, durationMin, done: false }]);
+      expect(withinTarget(dayPlanned(d), d.target), `${sport} ${durationMin}`).toBe(true);
+    }
+  });
+
+  it("comidas y día cuadran exacto en pantalla, y la energía es 4P+4C+9G", () => {
+    const d = buildDay("2026-12-10", []);
+    for (const m of d.meals) expect(mealMacros(m)).toEqual(roundMacros(sumMacros(m.items.map(itemMacros))));
+    const p = dayPlanned(d);
+    expect(p).toEqual(sumMacros(d.meals.map(mealMacros)));
+    expect(Math.abs(p.kcal - energyFromMacros(p))).toBeLessThanOrEqual(d.meals.length * 9);
   });
 
   it("valida etiquetas: energía coherente ±15 %", () => {

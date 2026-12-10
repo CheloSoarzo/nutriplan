@@ -2,14 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, FileUp, Layers, Link2, Undo2, Watch } from "lucide-react";
+import { ArrowRight, FileUp, Layers, Link2, Trash2, Undo2, Watch } from "lucide-react";
 import { usePrototype, useDay } from "@/components/prototype-provider";
-import { SPORTS as SPORT_LIST, dayTypeFor, familyOf } from "@/core/day-type";
-import { DAY_TYPE_LABEL, formatNumber, type DayType } from "@/core/nutrition";
-import { TARGETS, TODAY } from "@/mocks/plan";
+import { SPORTS as SPORT_LIST, familyOf } from "@/core/day-type";
+import { DAY_TYPE_LABEL, formatNumber, type Macros, type DayType } from "@/core/nutrition";
+import { TODAY, buildDay } from "@/mocks/plan";
 import { Button, Card, Chip, DemoBadge, PageHeader, SectionTitle, cx } from "@/components/ui";
 import { render } from "@/core/personality";
-import { ACTIVITIES } from "@/mocks/demo";
 import { shortDate } from "@/lib/format";
 
 // Pantalla 12 — Registro de entrenamiento
@@ -30,23 +29,39 @@ export default function Entrenamiento() {
   const [duration, setDuration] = useState(60);
   const [distance, setDistance] = useState(10);
   const [rpe, setRpe] = useState(7);
-  const [saved, setSaved] = useState<{ id: string; before: DayType } | null>(null);
+  const [time, setTime] = useState("18:00");
+  const [hr, setHr] = useState("");
+  const [elev, setElev] = useState("");
+  const [saved, setSaved] = useState<{ id: string; before: DayType; beforeTarget: Macros } | null>(null);
   const isEndurance = familyOf(sport) === "resistencia" || sport === "Caminata";
-  const after = dayTypeFor(trainings.filter((t) => t.date === TODAY));
+  const afterDay = today;
+  const after = afterDay.type;
+  const recent = [...trainings].filter((t) => t.date <= TODAY).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)).slice(0, 6);
 
   const save = () => {
-    const id = addTraining({ date: TODAY, sport, time: "Hoy", durationMin: duration, distanceKm: isEndurance ? distance : undefined, rpe, done: true, source: "Manual" });
-    setSaved({ id, before: today.type });
+    const id = addTraining({
+      date: TODAY,
+      sport,
+      time,
+      durationMin: duration,
+      distanceKm: isEndurance ? distance : undefined,
+      rpe,
+      avgHr: Number(hr) || undefined,
+      elevationM: isEndurance ? Number(elev) || undefined : undefined,
+      done: true,
+      source: "Manual",
+    });
+    setSaved({ id, before: today.type, beforeTarget: today.target });
   };
 
   if (saved) {
-    const dKcal = TARGETS[after].kcal - TARGETS[saved.before].kcal;
-    const dCarbs = TARGETS[after].carbs - TARGETS[saved.before].carbs;
+    const dKcal = afterDay.target.kcal - saved.beforeTarget.kcal;
+    const dCarbs = afterDay.target.carbs - saved.beforeTarget.carbs;
     return (
       <main>
         <PageHeader title="Entrenamiento listo" back="/hoy" right={<DemoBadge />} />
         <Card className="rise">
-          <p className="text-[18px] font-semibold leading-snug">{render("entreno_completado", profile, { carbs: Math.max(dCarbs, 0) })}</p>
+          <p className="text-[18px] font-semibold leading-snug">{render(dCarbs > 0 ? "entreno_completado" : "entreno_sin_cambio", profile, { carbs: dCarbs })}</p>
           <p className="mt-2 text-[13px] text-ink-3">
             {sport} · {duration} min{isEndurance ? ` · ${distance} km` : ""} · esfuerzo {rpe}/10
           </p>
@@ -60,8 +75,8 @@ export default function Entrenamiento() {
           </div>
           <p className="tabular mt-3 text-[15px]">
             {dKcal === 0
-              ? "El tipo de día no cambió, así que tu objetivo sigue igual."
-              : `Objetivo de hoy: ${formatNumber(TARGETS[after].kcal)} kcal (${dKcal > 0 ? "+" : ""}${formatNumber(dKcal)}) y ${TARGETS[after].carbs} g de carbohidratos (${dCarbs > 0 ? "+" : ""}${dCarbs} g). La minuta de hoy ya se ajustó.`}
+              ? "Tu objetivo de hoy sigue igual."
+              : `Objetivo de hoy: ${formatNumber(afterDay.target.kcal)} kcal (${dKcal > 0 ? "+" : ""}${formatNumber(dKcal)}) y ${afterDay.target.carbs} g de carbohidratos (${dCarbs > 0 ? "+" : ""}${dCarbs} g). La minuta de hoy ya se ajustó.`}
           </p>
           <p className="mt-2 text-[12px] text-ink-3">Las kcal del reloj no se suman: el ajuste depende del tipo de día.</p>
           <div className="mt-3 flex gap-2">
@@ -98,6 +113,12 @@ export default function Entrenamiento() {
       </div>
 
       <Card className="mt-4 space-y-5">
+        {isEndurance && (
+          <label className="flex items-center justify-between text-[14px]">
+            <span>Hora</span>
+            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="h-11 rounded-xl bg-surface-2 px-3 text-[15px] font-semibold" aria-label="Hora" />
+          </label>
+        )}
         <Slider label="Duración" value={duration} unit="min" min={10} max={300} step={5} onChange={setDuration} />
         {isEndurance && <Slider label="Distancia" value={distance} unit="km" min={1} max={180} step={1} onChange={setDistance} />}
         <div>
@@ -111,7 +132,7 @@ export default function Entrenamiento() {
                 key={i}
                 aria-label={`Esfuerzo ${i + 1}`}
                 onClick={() => setRpe(i + 1)}
-                className={cx("h-8 rounded-lg text-[12px] font-semibold", i < rpe ? "bg-accent text-accent-ink" : "bg-surface-2 text-ink-3")}
+                className={cx("h-11 rounded-lg text-[12px] font-semibold", i < rpe ? "bg-accent text-accent-ink" : "bg-surface-2 text-ink-3")}
               >
                 {i + 1}
               </button>
@@ -121,11 +142,15 @@ export default function Entrenamiento() {
         <div className="grid grid-cols-2 gap-2 text-[13px]">
           <label className="rounded-2xl bg-surface-2 px-3 py-2">
             <span className="block text-ink-3">FC media (opcional)</span>
-            <input inputMode="numeric" placeholder="—" className="w-full bg-transparent text-[15px] font-semibold outline-none" />
+            <input inputMode="numeric" placeholder="—" value={hr} onChange={(e) => setHr(e.target.value)} className="w-full bg-transparent text-[15px] font-semibold outline-none" />
           </label>
           <label className="rounded-2xl bg-surface-2 px-3 py-2">
-            <span className="block text-ink-3">{isEndurance ? "Desnivel (m)" : "Notas"}</span>
-            <input placeholder="—" className="w-full bg-transparent text-[15px] font-semibold outline-none" />
+            <span className="block text-ink-3">{isEndurance ? "Desnivel (m)" : "Hora"}</span>
+            {isEndurance ? (
+              <input inputMode="numeric" placeholder="—" value={elev} onChange={(e) => setElev(e.target.value)} className="w-full bg-transparent text-[15px] font-semibold outline-none" />
+            ) : (
+              <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="w-full bg-transparent text-[15px] font-semibold outline-none" aria-label="Hora" />
+            )}
           </label>
         </div>
       </Card>
@@ -139,23 +164,29 @@ export default function Entrenamiento() {
 
       <SectionTitle>Recientes</SectionTitle>
       <div className="space-y-2">
-        {ACTIVITIES.map((a) => (
+        {recent.map((a) => (
           <Card key={a.id} className="py-3">
-            <div className="flex items-center justify-between">
-              <p className="text-[15px] font-semibold">
-                {a.sport} · {a.title}
+            <div className="flex items-center justify-between gap-2">
+              <p className="min-w-0 flex-1 truncate text-[15px] font-semibold">
+                {a.sport}
+                {a.title ? ` · ${a.title}` : ""}
               </p>
-              <span className="text-[12px] text-ink-3">{shortDate(a.date)}</span>
+              <span className="shrink-0 text-[12px] text-ink-3">
+                {a.date === TODAY ? "Hoy" : shortDate(a.date)} · {a.time}
+              </span>
+              <button aria-label={`Quitar ${a.sport}`} onClick={() => removeTraining(a.id)} className="-mr-2 grid size-11 shrink-0 place-items-center rounded-full text-ink-3">
+                <Trash2 className="size-4" />
+              </button>
             </div>
-            <p className="tabular mt-0.5 text-[13px] text-ink-2">
+            <p className="tabular text-[13px] text-ink-2">
               {a.durationMin} min
               {a.distanceKm ? ` · ${a.distanceKm.toLocaleString("es-CL")} km` : ""}
               {a.elevationM ? ` · ${a.elevationM} m+` : ""}
               {a.avgHr ? ` · ${a.avgHr} ppm` : ""}
-              {a.rpe ? ` · RPE ${a.rpe}` : ""}
+              {a.rpe ? ` · esfuerzo ${a.rpe}/10` : ""}
             </p>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              <Chip>{a.source}</Chip>
+              {a.source && <Chip>{a.source}</Chip>}
               {a.dedupedFrom && (
                 <Chip tone="accent">
                   <Layers className="size-3" /> Unificado: {a.dedupedFrom.join(" + ")}
@@ -165,6 +196,7 @@ export default function Entrenamiento() {
             </div>
           </Card>
         ))}
+        <p className="px-1 text-[12px] text-ink-3">Los mismos entrenamientos que ves en Hoy, Plan y Calendario.</p>
       </div>
 
       <SectionTitle>Conexiones</SectionTitle>

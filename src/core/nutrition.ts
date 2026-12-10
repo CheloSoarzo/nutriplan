@@ -42,14 +42,17 @@ export function energyFromMacros(m: Pick<Macros, "protein" | "carbs" | "fat">): 
   return m.protein * 4 + m.carbs * 4 + m.fat * 9;
 }
 
+/**
+ * Macros de una porción. La energía se calcula siempre con Atwater (4/4/9) desde los macros, igual que los
+ * objetivos: así kcal y macros cuadran en todas las pantallas (ADR-007). La kcal de la etiqueta se usa solo
+ * para validar coherencia (`labelEnergyIsCoherent`).
+ */
 export function macrosFor(food: Food, grams: number): Macros {
   const f = grams / 100;
-  return {
-    kcal: food.per100.kcal * f,
-    protein: food.per100.protein * f,
-    carbs: food.per100.carbs * f,
-    fat: food.per100.fat * f,
-  };
+  const protein = food.per100.protein * f;
+  const carbs = food.per100.carbs * f;
+  const fat = food.per100.fat * f;
+  return { kcal: energyFromMacros({ protein, carbs, fat }), protein, carbs, fat };
 }
 
 export function sumMacros(list: Macros[]): Macros {

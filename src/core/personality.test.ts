@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PROFILE, render, type CommunicationProfile, type MessageKey } from "./personality";
 
-const KEYS: MessageKey[] = ["saludo", "almuerzo_pendiente", "entreno_completado", "regreso", "foto_confirmada"];
+const KEYS: MessageKey[] = ["saludo", "intro_asistente", "almuerzo_pendiente", "entreno_completado", "entreno_sin_cambio", "regreso", "foto_confirmada"];
 const vars = { tipo: "fuerza", kcal: "2.160", carbs: 60 };
 
 const sinFiltro = (p: Partial<CommunicationProfile>): CommunicationProfile => ({
@@ -73,5 +73,26 @@ describe("motor de personalidad", () => {
   it("el trato no depende del sexo de los cálculos: neutro usa forma neutra", () => {
     const out = render("regreso", { ...DEFAULT_PROFILE, style: "profesional", treatment: "neutro" }, vars);
     expect(out).toContain("Te damos la bienvenida");
+  });
+  it("las variantes rotan para no repetir el mismo remate y todas respetan las reglas", () => {
+    const p = { ...DEFAULT_PROFILE, style: "chileno" as const };
+    const saludos = new Set([0, 1, 2].map((v) => render("saludo", p, vars, { variant: v })));
+    expect(saludos.size).toBeGreaterThan(1);
+    for (const v of [0, 1, 2]) {
+      for (const k of KEYS) {
+        const out = render(k, sinFiltro({ treatment: "neutro", authorizedTerms: [] }), vars, { variant: v });
+        for (const w of GENDERED) expect(has(out, w)).toBe(false);
+        const push = render(k, sinFiltro({ authorizedTerms: ["wn"] }), vars, { channel: "push", variant: v });
+        for (const w of ["wn", "weón", "culiao", "puta la wea"]) expect(has(push, w)).toBe(false);
+      }
+    }
+  });
+
+  it("el saludo es corto y sin números", () => {
+    for (const style of ["profesional", "amigable", "divertido", "chileno", "sinfiltro"] as const) {
+      const out = render("saludo", { ...DEFAULT_PROFILE, style }, vars);
+      expect(out.length).toBeLessThanOrEqual(30);
+      expect(out).not.toMatch(/\d/);
+    }
   });
 });

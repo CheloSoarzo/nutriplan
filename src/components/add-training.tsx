@@ -4,9 +4,16 @@ import { useState } from "react";
 import { ArrowRight, Check, Undo2, X } from "lucide-react";
 import { usePrototype } from "./prototype-provider";
 import { Button, Card, Chip, cx } from "./ui";
-import { SPORTS, dayTypeFor, familyOf } from "@/core/day-type";
+import { SPORTS, familyOf } from "@/core/day-type";
 import { DAY_TYPE_LABEL, formatNumber } from "@/core/nutrition";
-import { TARGETS, TODAY } from "@/mocks/plan";
+import { TODAY, buildDay } from "@/mocks/plan";
+
+const EFFORT = [
+  { label: "Suave", rpe: 4 },
+  { label: "Moderado", rpe: 6 },
+  { label: "Duro", rpe: 8 },
+  { label: "Máximo", rpe: 9 },
+];
 
 /** Hoja para agregar un entrenamiento a un día. Al guardarlo, el día deja de ser descanso y la minuta se recalcula. */
 export function AddTraining({ date, onClose }: { date: string; onClose: () => void }) {
@@ -14,15 +21,21 @@ export function AddTraining({ date, onClose }: { date: string; onClose: () => vo
   const [sport, setSport] = useState("Pesas");
   const [time, setTime] = useState("19:00");
   const [duration, setDuration] = useState(60);
+  const [rpe, setRpe] = useState(6);
+  const [competition, setCompetition] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
-  const [before] = useState(() => dayTypeFor(trainings.filter((t) => t.date === date)));
+  const [beforeDay] = useState(() => buildDay(date, trainings));
+  const before = beforeDay.type;
 
-  const preview = dayTypeFor([...trainings.filter((t) => t.date === date), { id: "x", date, sport, time, durationMin: duration, done: false }]);
-  const after = savedId ? dayTypeFor(trainings.filter((t) => t.date === date)) : preview;
-  const dKcal = TARGETS[after].kcal - TARGETS[before].kcal;
-  const dCarbs = TARGETS[after].carbs - TARGETS[before].carbs;
+  const draft = { id: "x", date, sport, time, durationMin: duration, rpe, competition, done: false };
+  const previewDay = buildDay(date, [...trainings, draft]);
+  const preview = previewDay.type;
+  const afterDay = savedId ? buildDay(date, trainings) : previewDay;
+  const after = afterDay.type;
+  const dKcal = afterDay.target.kcal - beforeDay.target.kcal;
+  const dCarbs = afterDay.target.carbs - beforeDay.target.carbs;
 
-  const save = () => setSavedId(addTraining({ date, sport, time, durationMin: duration, done: date < TODAY, source: "Manual" }));
+  const save = () => setSavedId(addTraining({ date, sport, time, durationMin: duration, rpe, competition: competition || undefined, done: date < TODAY, source: "Manual" }));
 
   const undo = () => {
     if (savedId) removeTraining(savedId);
@@ -42,8 +55,8 @@ export function AddTraining({ date, onClose }: { date: string; onClose: () => vo
         </div>
         <p className="tabular text-[14px] text-ink-2">
           {dKcal === 0
-            ? "El tipo de día no cambia, así que tu objetivo sigue igual."
-            : `Tu objetivo pasa a ${formatNumber(TARGETS[after].kcal)} kcal (${dKcal > 0 ? "+" : ""}${formatNumber(dKcal)}) y ${TARGETS[after].carbs} g de carbohidratos (${dCarbs > 0 ? "+" : ""}${dCarbs} g). La minuta del día ya se ajustó.`}
+            ? "Tu objetivo del día sigue igual; la minuta ajustó los horarios alrededor de la sesión."
+            : `Tu objetivo pasa a ${formatNumber(afterDay.target.kcal)} kcal (${dKcal > 0 ? "+" : ""}${formatNumber(dKcal)}) y ${afterDay.target.carbs} g de carbohidratos (${dCarbs > 0 ? "+" : ""}${dCarbs} g). La minuta del día ya se ajustó.`}
         </p>
         <div className="flex gap-2">
           <Button className="h-10 flex-1" onClick={onClose}>
@@ -61,13 +74,13 @@ export function AddTraining({ date, onClose }: { date: string; onClose: () => vo
     <Card className="rise space-y-4">
       <div className="flex items-center justify-between">
         <p className="text-[16px] font-semibold">Agregar entrenamiento</p>
-        <button aria-label="Cerrar" onClick={onClose} className="grid size-8 place-items-center rounded-full bg-surface-2">
+        <button aria-label="Cerrar" onClick={onClose} className="-mr-1.5 grid size-11 place-items-center rounded-full bg-surface-2">
           <X className="size-4" />
         </button>
       </div>
       <div className="flex flex-wrap gap-1.5">
         {SPORTS.map((s) => (
-          <button key={s.name} onClick={() => setSport(s.name)}>
+          <button key={s.name} onClick={() => setSport(s.name)} aria-pressed={sport === s.name} className="py-0.5">
             <Chip active={sport === s.name} className="px-3 py-1.5 text-[13px]">
               {s.name}
             </Chip>
@@ -96,10 +109,29 @@ export function AddTraining({ date, onClose }: { date: string; onClose: () => vo
           </span>
         </label>
       </div>
+      <div>
+        <p className="mb-1.5 text-[12px] text-ink-3">Esfuerzo</p>
+        <div className="grid grid-cols-4 gap-1.5">
+          {EFFORT.map((e) => (
+            <button
+              key={e.rpe}
+              onClick={() => setRpe(e.rpe)}
+              aria-pressed={rpe === e.rpe}
+              className={cx("h-11 rounded-xl text-[13px] font-semibold", rpe === e.rpe ? "bg-ink text-bg" : "bg-surface-2 text-ink-2")}
+            >
+              {e.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <label className="flex min-h-11 items-center justify-between gap-3 text-[14px]">
+        <span>Es una competencia</span>
+        <input type="checkbox" checked={competition} onChange={(e) => setCompetition(e.target.checked)} className="size-5 accent-[var(--accent)]" />
+      </label>
       <p className={cx("rounded-2xl p-3 text-[13px]", preview === before ? "bg-surface-2 text-ink-2" : "bg-accent/20 text-ink")}>
         {familyOf(sport) === "bajo impacto"
           ? `${sport} no cambia el día: sigue siendo ${DAY_TYPE_LABEL[before].toLowerCase()}.`
-          : `Este día pasa de ${DAY_TYPE_LABEL[before].toLowerCase()} a ${DAY_TYPE_LABEL[preview].toLowerCase()}: ${formatNumber(TARGETS[preview].kcal)} kcal.`}
+          : `Este día pasa de ${DAY_TYPE_LABEL[before].toLowerCase()} a ${DAY_TYPE_LABEL[preview].toLowerCase()}: ${formatNumber(previewDay.target.kcal)} kcal.`}
       </p>
       <Button className="w-full" onClick={save} disabled={duration < 10}>
         Agregar al día

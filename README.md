@@ -31,7 +31,7 @@ Luego, en el iPhone, abre `http://IP-DE-TU-COMPUTADOR:3000` (en macOS la IP apar
 npm run typecheck   # TypeScript
 npm test            # pruebas unitarias del núcleo (Vitest)
 npx playwright install chromium   # solo la primera vez
-npm run test:e2e    # recorre las 18 pantallas en claro y oscuro (iPhone) y 8 flujos
+npm run test:e2e    # recorre las 18 pantallas en claro y oscuro (iPhone) y 12 flujos
 ```
 
 Las capturas quedan en `test-results/screens/{light,dark}/`.

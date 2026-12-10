@@ -5,12 +5,15 @@ import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { usePrototype } from "@/components/prototype-provider";
 import { AddTraining } from "@/components/add-training";
-import { ChefHat, Dumbbell, Moon, PartyPopper, Plus, RefreshCw, ShoppingCart } from "lucide-react";
-import { Card, Chip, DemoBadge, MacroInline, PageHeader, Segmented, cx } from "@/components/ui";
+import { ChefHat, Dumbbell, Moon, Plus, ShoppingCart } from "lucide-react";
+import { Card, DemoBadge, PageHeader, Segmented, cx } from "@/components/ui";
+import { MealCard } from "@/components/meal-card";
+import { FuelSteps } from "@/components/fuel-steps";
+import { fuelPlan } from "@/core/sport-fuel";
 import { DAY_TYPE_LABEL, formatNumber } from "@/core/nutrition";
-import { dayPlanned, mealMacros } from "@/lib/meals";
-import { TODAY, WEEK_DATES, buildDay } from "@/mocks/plan";
-import { foodName } from "@/lib/format";
+import { dayPlanned } from "@/lib/meals";
+import { TODAY, buildDay, weekOf } from "@/mocks/plan";
+import { shortDate } from "@/lib/format";
 
 // Pantalla 5 — Minuta semanal
 export default function Plan() {
@@ -23,15 +26,17 @@ export default function Plan() {
 
 function Minuta() {
   const dia = useSearchParams().get("dia");
-  const { trainings } = usePrototype();
+  const { trainings, bodyEvals } = usePrototype();
+  const weight = bodyEvals[bodyEvals.length - 1]?.weightKg ?? 80;
   const [adding, setAdding] = useState(false);
-  const week = WEEK_DATES.map((d) => buildDay(d, trainings));
-  const day = week.find((d) => d.date === dia) ?? week.find((d) => d.date === TODAY)!;
+  const selected = dia && /^\d{4}-\d{2}-\d{2}$/.test(dia) ? dia : TODAY;
+  const week = weekOf(selected).map((d) => buildDay(d, trainings));
+  const day = week.find((d) => d.date === selected)!;
   const planned = dayPlanned(day);
 
   return (
     <main>
-      <PageHeader title="Plan" subtitle="Semana del 7 al 13 de diciembre" right={<DemoBadge />} />
+      <PageHeader title="Plan" subtitle={`Semana del ${shortDate(week[0].date)} al ${shortDate(week[6].date)}`} right={<DemoBadge />} />
       <Segmented
         active="/plan"
         items={[
@@ -56,6 +61,8 @@ function Minuta() {
             <Link
               key={d.date}
               href={`/plan?dia=${d.date}`}
+              aria-label={`${d.weekday} ${Number(d.date.slice(8))}, día de ${DAY_TYPE_LABEL[d.type].toLowerCase()}`}
+              aria-current={active ? "date" : undefined}
               className={cx(
                 "flex w-[60px] shrink-0 flex-col items-center rounded-2xl border py-2.5",
                 active ? "border-transparent bg-ink text-bg" : "border-line bg-surface",
@@ -87,9 +94,23 @@ function Minuta() {
             <p className="text-[12px] text-ink-3">kcal objetivo</p>
           </div>
         </div>
-        <p className="tabular mt-3 text-[12px] text-ink-3">
-          Minuta: {formatNumber(planned.kcal)} kcal · P {planned.protein} · C {planned.carbs} · G {planned.fat} g
-        </p>
+        <div className="tabular mt-3 grid grid-cols-4 gap-1 rounded-2xl bg-surface-2 p-2 text-center text-[12px]">
+          {([
+            ["kcal", planned.kcal, day.target.kcal],
+            ["Proteína", planned.protein, day.target.protein],
+            ["Carbos", planned.carbs, day.target.carbs],
+            ["Grasas", planned.fat, day.target.fat],
+          ] as const).map(([l, v, t]) => (
+            <div key={l}>
+              <p className="text-ink-3">{l}</p>
+              <p className="font-semibold">{formatNumber(v)}</p>
+              <p className="text-[11px] text-ink-3">de {formatNumber(t)}</p>
+            </div>
+          ))}
+        </div>
+        {day.trainings.map((t) => (
+          <FuelSteps key={t.id} steps={fuelPlan(t, day.trainings, weight).steps} className="mt-3 border-t border-line pt-3" />
+        ))}
       </Card>
 
       {adding ? (
@@ -106,61 +127,9 @@ function Minuta() {
       )}
 
       <div className="mt-3 space-y-2">
-        {day.meals.map((m) => {
-          const mm = mealMacros(m);
-          return (
-            <Card key={m.id} className={cx(m.free && "border-dashed")}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-[12px] text-ink-3">
-                    {m.slot} · {m.time}
-                  </p>
-                  <Link href={`/comida/${m.id}`} className="text-[16px] font-semibold leading-snug underline-offset-4 hover:underline">
-                    {m.title}
-                  </Link>
-                </div>
-                <p className="tabular shrink-0 text-[16px] font-semibold">
-                  {formatNumber(mm.kcal)} <span className="text-[11px] font-normal text-ink-3">kcal</span>
-                </p>
-              </div>
-              {!m.free && (
-                <ul className="mt-2 space-y-0.5 text-[13px] text-ink-2">
-                  {m.items.map((it) => (
-                    <li key={it.foodId} className="flex justify-between">
-                      <span>{foodName(it.foodId)}</span>
-                      <span className="tabular text-ink-3">{it.grams} {it.foodId === "leche" || it.foodId === "bebida_isotonica" ? "ml" : "g"}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {m.note && <p className="mt-2 rounded-xl bg-surface-2 p-2 text-[12px] text-ink-2">{m.note}</p>}
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                {!m.free && <MacroInline m={mm} />}
-                {m.free && (
-                  <Chip tone="accent">
-                    <PartyPopper className="size-3.5" /> Comida libre: disfrútala, sin contar
-                  </Chip>
-                )}
-                {m.prep && (
-                  <Chip>
-                    <ChefHat className="size-3.5" /> Meal prep
-                  </Chip>
-                )}
-                {!m.free && (
-                  <Link href={`/comida/${m.id}`} className="inline-flex items-center gap-1 text-[13px] font-semibold text-ink-2">
-                    <ChefHat className="size-3.5" /> Preparación
-                  </Link>
-                )}
-                <Link
-                  href={`/asistente?q=${encodeURIComponent(`Cámbiame ${m.slot.toLowerCase()}: ${m.title}`)}`}
-                  className="ml-auto inline-flex items-center gap-1 text-[13px] font-semibold text-accent-strong"
-                >
-                  <RefreshCw className="size-3.5" /> Cambiar
-                </Link>
-              </div>
-            </Card>
-          );
-        })}
+        {day.meals.map((m) => (
+          <MealCard key={m.id} meal={m} showSwap />
+        ))}
       </div>
     </main>
   );
