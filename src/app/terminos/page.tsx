@@ -21,8 +21,12 @@ export default function Terminos() {
         Los planes, cálculos y respuestas del asistente son orientativos y pueden contener errores. No reemplazan la
         evaluación de un nutricionista, médico u otro profesional de la salud.
       </p>
-      <h2>Costo</h2>
-      <p>Durante la prueba la app es gratuita. Si eso cambia, te avisaremos antes de cobrar.</p>
+      <h2>Prueba y pago</h2>
+      <p>
+        Cada cuenta nueva tiene una prueba gratis de 5 días. Después, el uso cuesta $5.000 por 30 días, que puedes pagar
+        en persona o en línea con Mercado Pago. No hay cobro automático: cada pago cubre 30 días y, si no renuevas, la
+        cuenta se pausa sin borrar tus datos. Si cambiamos el precio, te avisaremos antes.
+      </p>
       <h2>Fin del servicio</h2>
       <p>
         Puedes dejar de usar eat4fun y pedir el borrado de tu cuenta cuando quieras. Podemos suspender cuentas que hagan
