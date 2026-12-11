@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-// Manifest PWA (instalable en el teléfono). Iconos en src/app/icon.svg.
+// Manifest PWA (instalable en el teléfono). Iconos en public/brand.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "eat4fun",
@@ -12,6 +12,10 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: "portrait",
     background_color: "#0a0b0a",
     theme_color: "#0a0b0a",
-    icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }],
+    icons: [
+      { src: "/brand/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/brand/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/brand/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
   };
 }

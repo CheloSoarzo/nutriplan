@@ -8,7 +8,7 @@ export default function Welcome() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[max(env(safe-area-inset-top),20px)]">
       <div className="flex items-center justify-between">
-        <Logo />
+        <Logo size={34} />
         <DemoBadge label="Prototipo · datos ficticios" />
       </div>
 
