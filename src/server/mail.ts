@@ -1,6 +1,7 @@
 // Envío de correos. En desarrollo (MAIL_MODE=local, por defecto) no sale nada a internet: el enlace se muestra
-// en la terminal y en /dev/correos. En producción, MAIL_MODE=resend envía el enlace con la API de Resend
-// (RESEND_API_KEY y MAIL_FROM, por ejemplo "eat4fun <hola@eat4fun.cl>", con el dominio verificado en Resend).
+// en la terminal y en /dev/correos. En producción, MAIL_MODE=brevo envía el enlace con la API de Brevo
+// (BREVO_API_KEY y MAIL_FROM, por ejemplo "eat4fun <hola@eat4fun.cl>", con el dominio autenticado en Brevo).
+// MAIL_MODE=resend queda como alternativa (RESEND_API_KEY).
 import { appendLine, readLines } from "./store";
 
 export type DevMail = { at: string; to: string; subject: string; url: string };
@@ -57,7 +58,34 @@ export async function sendWithResend(
   }
 }
 
+/** Separa "Nombre <correo@dominio>" en nombre y correo. */
+export function parseFrom(from: string) {
+  const m = from.match(/^\s*(.*?)\s*<([^>]+)>\s*$/);
+  return m ? { name: m[1] || undefined, email: m[2].trim() } : { name: undefined, email: from.trim() };
+}
+
+/** Envía con la API transaccional de Brevo. Exportada para pruebas (fetchImpl reemplazable). */
+export async function sendWithBrevo(
+  to: string,
+  url: string,
+  env: Record<string, string | undefined> = process.env,
+  fetchImpl: typeof fetch = fetch,
+) {
+  const key = env.BREVO_API_KEY;
+  const from = env.MAIL_FROM;
+  if (!key || !from) throw new Error("MAIL_MODE=brevo necesita BREVO_API_KEY y MAIL_FROM");
+  const { subject, text, html } = magicLinkMessage(url);
+  const res = await fetchImpl("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": key, "Content-Type": "application/json", accept: "application/json" },
+    body: JSON.stringify({ sender: parseFrom(from), to: [{ email: to }], subject, htmlContent: html, textContent: text }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error(`Brevo respondió ${res.status}`);
+}
+
 export async function sendMagicLinkMail(to: string, url: string) {
+  if (mailMode() === "brevo") return sendWithBrevo(to, url);
   if (mailMode() === "resend") return sendWithResend(to, url);
   if (mailMode() !== "local")
     throw new Error(`MAIL_MODE=${mailMode()} todavía no está implementado`);

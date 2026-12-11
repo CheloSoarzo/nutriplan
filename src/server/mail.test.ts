@@ -37,3 +37,36 @@ describe("correo con Resend", () => {
     expect(magicLinkMessage('https://x/?a="b"').html).toContain("&quot;b&quot;");
   });
 });
+
+import { parseFrom, sendWithBrevo } from "./mail";
+
+describe("correo con Brevo", () => {
+  it("envía el enlace a la API de Brevo", async () => {
+    const fetchImpl = vi.fn(async () => new Response("{}", { status: 201 }));
+    await sendWithBrevo(
+      "a@b.cl",
+      "https://eat4fun.cl/api/auth/magic-link/verify?token=y",
+      { BREVO_API_KEY: "xkeysib-test", MAIL_FROM: "eat4fun <hola@eat4fun.cl>" },
+      fetchImpl as unknown as typeof fetch,
+    );
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://api.brevo.com/v3/smtp/email");
+    expect((init.headers as Record<string, string>)["api-key"]).toBe("xkeysib-test");
+    const body = JSON.parse(String(init.body));
+    expect(body.sender).toEqual({ name: "eat4fun", email: "hola@eat4fun.cl" });
+    expect(body.to).toEqual([{ email: "a@b.cl" }]);
+    expect(body.textContent).toContain("token=y");
+  });
+
+  it("falla si Brevo responde error o falta la clave", async () => {
+    const fetchImpl = vi.fn(async () => new Response("no", { status: 401 }));
+    await expect(
+      sendWithBrevo("a@b.cl", "https://x", { BREVO_API_KEY: "k", MAIL_FROM: "f@x.cl" }, fetchImpl as unknown as typeof fetch),
+    ).rejects.toThrow("Brevo respondió 401");
+    await expect(sendWithBrevo("a@b.cl", "https://x", {}, fetchImpl as unknown as typeof fetch)).rejects.toThrow(/BREVO_API_KEY/);
+  });
+
+  it("separa nombre y correo del remitente", () => {
+    expect(parseFrom("hola@eat4fun.cl")).toEqual({ name: undefined, email: "hola@eat4fun.cl" });
+  });
+});
