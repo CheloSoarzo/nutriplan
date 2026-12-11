@@ -6,24 +6,23 @@ import { useSearchParams } from "next/navigation";
 import { usePrototype } from "@/components/prototype-provider";
 import { AddTraining } from "@/components/add-training";
 import { dayTypeFor, type Training } from "@/core/day-type";
-import { CalendarPlus, ChefHat, Dumbbell, Flag, Plus, Ruler, ShoppingCart, Trash2, UtensilsCrossed } from "lucide-react";
-import { Card, DemoBadge, PageHeader, SectionTitle, Segmented, cx } from "@/components/ui";
+import { CalendarPlus, ChevronLeft, ChevronRight, Dumbbell, Flag, Plus, Ruler, Trash2, UtensilsCrossed } from "lucide-react";
+import { Card, PageHeader, SectionTitle, Segmented, cx } from "@/components/ui";
 import { DAY_TYPE_LABEL, type DayType } from "@/core/nutrition";
 import { TODAY } from "@/mocks/plan";
-import { COMPETITION, MEAL_PREP, NEXT_EVAL } from "@/mocks/demo";
 import type { BodyEval } from "@/core/body";
 import { competitionPrep } from "@/core/sport-fuel";
 import { FuelSteps } from "@/components/fuel-steps";
 import { longDate } from "@/lib/format";
+import { currentWeight } from "@/lib/body-now";
+import type { BodyProfile } from "@/core/targets";
 
 // Pantalla 6 — Calendario integrado (entrenamientos, tipo de día, evaluaciones, compras, meal prep)
 
-type Ev = { kind: "entreno" | "eval" | "compras" | "prep" | "competencia"; title: string; time?: string; done?: boolean; training?: Training };
+type Ev = { kind: "entreno" | "eval" | "competencia"; title: string; time?: string; done?: boolean; training?: Training };
 
 // Todo día parte como descanso; solo los entrenamientos que agrega la persona cambian el tipo de día.
-function dayInfo(d: number, trainings: Training[], evals: BodyEval[]) {
-  const date = new Date(Date.UTC(2026, 11, d));
-  const iso = date.toISOString().slice(0, 10);
+function dayInfo(iso: string, trainings: Training[], evals: BodyEval[], body: BodyProfile | null) {
   const own = trainings.filter((t) => t.date === iso).sort((a, b) => a.time.localeCompare(b.time));
   const events: Ev[] = own.map((t) => ({
     kind: "entreno",
@@ -33,13 +32,14 @@ function dayInfo(d: number, trainings: Training[], evals: BodyEval[]) {
     training: t,
   }));
   if (evals.some((e) => e.date === iso)) events.push({ kind: "eval", title: "Evaluación de bioimpedancia", time: "Registrada", done: true });
-  if (date.getUTCDay() === 6 && d > 10) events.push({ kind: "compras", title: "Compras de la semana", time: "11:00" });
-  if (date.getUTCDay() === 0) events.push({ kind: "prep", title: `Meal prep (${MEAL_PREP.totalMin} min)`, time: "17:00", done: iso < TODAY });
-  if (iso === NEXT_EVAL.date) events.push({ kind: "eval", title: `Evaluación de bioimpedancia · ${NEXT_EVAL.place}`, time: NEXT_EVAL.time });
+  if (body?.competition?.date === iso) events.push({ kind: "competencia", title: body.competition.name || "Competencia", time: `${body.competition.expectedMin} min estimados` });
   return { iso, type: dayTypeFor(own), events };
 }
 
-const ICON = { entreno: Dumbbell, eval: Ruler, compras: ShoppingCart, prep: ChefHat, competencia: Flag } as const;
+const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+const ICON = { entreno: Dumbbell, eval: Ruler, competencia: Flag } as const;
 const COLOR: Record<DayType, string> = {
   descanso: "bg-ink-3",
   fuerza: "bg-protein",
@@ -61,16 +61,25 @@ export default function Calendario() {
 
 function Cal() {
   const dia = useSearchParams().get("dia");
-  const { trainings, removeTraining, bodyEvals } = usePrototype();
-  const weight = bodyEvals[bodyEvals.length - 1]?.weightKg ?? 80;
+  const { trainings, removeTraining, bodyEvals, measurements, body } = usePrototype();
+  const weight = currentWeight(body, bodyEvals, measurements) ?? 70;
   const [adding, setAdding] = useState(false);
-  const selected = Number((dia ?? TODAY).slice(8)) || 10;
-  const info = dayInfo(selected, trainings, bodyEvals);
-  const offset = 1; // 1 de diciembre de 2026 es martes (semana de lunes a domingo)
+  const selected = dia && /^\d{4}-\d{2}-\d{2}$/.test(dia) ? dia : TODAY;
+  const year = Number(selected.slice(0, 4));
+  const month = Number(selected.slice(5, 7)); // 1-12
+  const ym = `${year}-${pad2(month)}`;
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const offset = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7; // semana de lunes a domingo
+  const shift = (n: number) => {
+    const d = new Date(Date.UTC(year, month - 1 + n, 1));
+    return d.toISOString().slice(0, 10);
+  };
+  const info = dayInfo(selected, trainings, bodyEvals, body);
+  const comp = body?.competition && body.competition.date >= TODAY ? body.competition : null;
 
   return (
     <main>
-      <PageHeader title="Plan" subtitle="Diciembre de 2026" right={<DemoBadge />} />
+      <PageHeader title="Plan" subtitle={`${MONTHS[month - 1][0].toUpperCase()}${MONTHS[month - 1].slice(1)} de ${year}`} />
       <Segmented
         active="/plan/calendario"
         items={[
@@ -80,6 +89,15 @@ function Cal() {
       />
 
       <Card className="mt-4 px-3">
+        <div className="mb-2 flex items-center justify-between px-1">
+          <Link href={`/plan/calendario?dia=${shift(-1)}`} aria-label="Mes anterior" className="grid size-11 place-items-center rounded-full">
+            <ChevronLeft className="size-5" />
+          </Link>
+          <span className="text-[14px] font-semibold">{MONTHS[month - 1]} {year}</span>
+          <Link href={`/plan/calendario?dia=${shift(1)}`} aria-label="Mes siguiente" className="grid size-11 place-items-center rounded-full">
+            <ChevronRight className="size-5" />
+          </Link>
+        </div>
         <div className="grid grid-cols-7 text-center text-[11px] font-medium text-ink-3">
           {["L", "M", "M", "J", "V", "S", "D"].map((d, i) => (
             <span key={i} className="py-1">
@@ -91,16 +109,16 @@ function Cal() {
           {Array.from({ length: offset }).map((_, i) => (
             <span key={`e${i}`} />
           ))}
-          {Array.from({ length: 31 }).map((_, i) => {
+          {Array.from({ length: daysInMonth }).map((_, i) => {
             const d = i + 1;
-            const di = dayInfo(d, trainings, bodyEvals);
-            const isSel = d === selected;
+            const di = dayInfo(`${ym}-${pad2(d)}`, trainings, bodyEvals, body);
+            const isSel = di.iso === selected;
             const isToday = di.iso === TODAY;
             return (
               <Link
                 key={d}
                 href={`/plan/calendario?dia=${di.iso}`}
-                aria-label={`${d} de diciembre, ${DAY_TYPE_LABEL[di.type].toLowerCase()}${di.events.length ? `, ${di.events.length} evento${di.events.length > 1 ? "s" : ""}` : ""}`}
+                aria-label={`${d} de ${MONTHS[month - 1]}, ${DAY_TYPE_LABEL[di.type].toLowerCase()}${di.events.length ? `, ${di.events.length} evento${di.events.length > 1 ? "s" : ""}` : ""}`}
                 aria-current={isSel ? "date" : undefined}
                 className={cx(
                   "mx-auto flex h-12 w-11 flex-col items-center justify-center rounded-xl",
@@ -173,22 +191,28 @@ function Cal() {
         </Link>
       </div>
 
-      <SectionTitle>Próximo</SectionTitle>
-      <Card>
-        <div className="flex items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-2xl bg-fat/15 text-fat">
-            <Flag className="size-5" />
-          </span>
-          <div className="flex-1">
-            <p className="text-[15px] font-semibold">{COMPETITION.name}</p>
-            <p className="text-[12px] text-ink-3">
-              {longDate(COMPETITION.date)} · prioridad {COMPETITION.priority} · {COMPETITION.expectedMin} min estimados
-            </p>
+      <SectionTitle>Próxima competencia</SectionTitle>
+      {comp ? (
+        <Card>
+          <div className="flex items-center gap-3">
+            <span className="grid size-10 place-items-center rounded-2xl bg-fat/15 text-fat">
+              <Flag className="size-5" />
+            </span>
+            <div className="flex-1">
+              <p className="text-[15px] font-semibold">{comp.name || "Competencia"}</p>
+              <p className="text-[12px] text-ink-3">
+                {longDate(comp.date)} · {comp.expectedMin} min estimados
+              </p>
+            </div>
           </div>
-        </div>
-        <FuelSteps steps={competitionPrep(COMPETITION.expectedMin, weight)} className="mt-3 border-t border-line pt-3" />
-        <p className="mt-2 text-[11px] text-ink-3">Borrador según guías generales de nutrición deportiva; lo valida tu nutricionista.</p>
-      </Card>
+          <FuelSteps steps={competitionPrep(comp.expectedMin, weight)} className="mt-3 border-t border-line pt-3" />
+          <p className="mt-2 text-[11px] text-ink-3">Borrador según guías generales de nutrición deportiva; lo valida tu nutricionista.</p>
+        </Card>
+      ) : (
+        <Link href="/anamnesis" className="block">
+          <Card className="text-[14px] text-ink-3">Sin competencias. Agrégala en tu perfil para preparar la carga y el día de la prueba.</Card>
+        </Link>
+      )}
 
       <button disabled className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line py-3 text-[13px] text-ink-3">
         <CalendarPlus className="size-4" /> Suscribirse desde Google o Apple Calendar (enlace ICS privado, próxima fase)

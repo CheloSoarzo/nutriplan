@@ -20,7 +20,6 @@ import {
 import { fitPortions } from "@/core/fit";
 import { localParser } from "@/adapters/ai";
 import { food } from "@/mocks/catalog";
-import { COMPETITION } from "@/mocks/demo";
 import { daysBetween } from "@/mocks/plan";
 import { longDate } from "@/lib/format";
 import { SWAPS } from "./swaps";
@@ -171,7 +170,7 @@ const dateOf = (args: Record<string, unknown>, s: UserSnapshot) =>
     ? args.fecha
     : s.today;
 const weightOf = (s: UserSnapshot) =>
-  s.bodyEvals[s.bodyEvals.length - 1]?.weightKg ?? 80;
+  s.weightKg ?? s.bodyEvals[s.bodyEvals.length - 1]?.weightKg ?? 70;
 
 export function runTool(
   name: string,
@@ -181,7 +180,7 @@ export function runTool(
   switch (name) {
     case "resumen_del_dia": {
       const date = dateOf(args, s);
-      const day = buildDay(date, s.trainings, s.overrides);
+      const day = buildDay(date, s.trainings, s.overrides, tg(s));
       const consumed = dayConsumed(day);
       const left = day.target.kcal - consumed.kcal;
       const pending = day.meals.filter((x) => x.status !== "registrada");
@@ -189,7 +188,7 @@ export function runTool(
         data: {
           fecha: date,
           tipo_de_dia: DAY_TYPE_LABEL[day.type],
-          por_que: dayTypeReason(day).razon,
+          por_que: dayTypeReason(day, tg(s)).razon,
           objetivo: m(day.target),
           minuta_planificada: m(dayPlanned(day)),
           consumido: date === s.today ? m(consumed) : null,
@@ -218,7 +217,7 @@ export function runTool(
                 ...restantes(day.target, consumed),
               }
             : {}),
-          ...figs("descanso", TARGETS.descanso),
+          ...figs("descanso", tg(s).descanso),
           ...Object.fromEntries(
             day.meals
               .filter((x) => !x.free)
@@ -230,23 +229,26 @@ export function runTool(
         },
         summary:
           date === s.today
-            ? `Hoy es día de ${DAY_TYPE_LABEL[day.type].toLowerCase()}: tu objetivo es ${formatNumber(day.target.kcal)} kcal y ${day.target.carbs} g de carbohidratos, porque ${dayTypeReason(day).porque}. Llevas ${formatNumber(consumed.kcal)} kcal y te quedan ${formatNumber(left)}.${pending[0] ? ` Lo que sigue: ${pending[0].slot.toLowerCase()}, ${pending[0].title.toLowerCase()}.` : ""}`
+            ? `Hoy es día de ${DAY_TYPE_LABEL[day.type].toLowerCase()}: tu objetivo es ${formatNumber(day.target.kcal)} kcal y ${day.target.carbs} g de carbohidratos, porque ${dayTypeReason(day, tg(s)).porque}. Llevas ${formatNumber(consumed.kcal)} kcal y te quedan ${formatNumber(left)}.${pending[0] ? ` Lo que sigue: ${pending[0].slot.toLowerCase()}, ${pending[0].title.toLowerCase()}.` : ""}`
             : `El ${longDate(date)} es día de ${DAY_TYPE_LABEL[day.type].toLowerCase()}, con ${formatNumber(day.target.kcal)} kcal de objetivo.`,
       };
     }
     case "estrategia_entrenamiento": {
       const date = dateOf(args, s);
-      const day = buildDay(date, s.trainings, s.overrides);
+      const day = buildDay(date, s.trainings, s.overrides, tg(s));
       const w = weightOf(s);
       const plans = day.trainings
         .filter((t) => familyOf(t.sport) !== "bajo impacto")
         .map((t) => fuelPlan(t, day.trainings, w));
-      const race = {
-        evento: COMPETITION.name,
-        fecha: COMPETITION.date,
-        dias: daysBetween(s.today, COMPETITION.date),
-        preparacion: competitionPrep(COMPETITION.expectedMin, w),
-      };
+      const comp = s.competition && s.competition.date >= s.today ? s.competition : null;
+      const race = comp
+        ? {
+            evento: comp.name || "Competencia",
+            fecha: comp.date,
+            dias: daysBetween(s.today, comp.date),
+            preparacion: competitionPrep(comp.expectedMin, w),
+          }
+        : null;
       return {
         data: {
           fecha: date,
@@ -259,7 +261,7 @@ export function runTool(
           proxima_competencia: race,
         },
         figures: {
-          dias_para_competencia: `${race.dias} días`,
+          ...(race ? { dias_para_competencia: `${race.dias} días` } : {}),
           ...Object.fromEntries(
             plans.flatMap((p, i) => [
               [`sesion${i + 1}_minutos`, `${p.training.durationMin} min`],
@@ -273,7 +275,7 @@ export function runTool(
                   `Para ${p.training.sport.toLowerCase()} de ${p.training.durationMin} min: ${p.steps.map((x) => `${x.when}, ${x.title.toLowerCase()} (${x.detail})`).join("; ")}.`,
               )
               .join(" ")
-          : `Ese día no tienes entrenamientos, así que es descanso. Tu próxima competencia es en ${race.dias} días.`,
+          : `Ese día no tienes entrenamientos, así que es descanso.${race ? ` Tu próxima competencia es en ${race.dias} días.` : ""}`,
       };
     }
     case "progreso_corporal": {
@@ -323,7 +325,7 @@ export function runTool(
     }
     case "proponer_cambio_comida": {
       const date = dateOf(args, s);
-      const day = buildDay(date, s.trainings, s.overrides);
+      const day = buildDay(date, s.trainings, s.overrides, tg(s));
       const slot = norm(String(args.momento ?? "cena")).replace(
         /^(el|la) /,
         "",
@@ -346,7 +348,7 @@ export function runTool(
       const pref = norm(String(args.preferencia ?? ""));
       // Si la comida ya fue cambiada, la original del plan también es una opción.
       const original = meal.swapped
-        ? buildDay(date, s.trainings).meals.find((x) => x.id === meal.id)
+        ? buildDay(date, s.trainings, {}, tg(s)).meals.find((x) => x.id === meal.id)
         : undefined;
       const options = [
         ...(original && !original.free
@@ -495,7 +497,7 @@ export function runTool(
           ? args.hora.padStart(5, "0")
           : "18:00";
       const rpe = Math.max(1, Math.min(10, Number(args.esfuerzo) || 6));
-      const before = buildDay(date, s.trainings, s.overrides);
+      const before = buildDay(date, s.trainings, s.overrides, tg(s));
       const training = {
         date,
         sport,
@@ -509,6 +511,7 @@ export function runTool(
         date,
         [...s.trainings, { ...training, id: "propuesto" }],
         s.overrides,
+        tg(s),
       );
       return {
         data: {
@@ -617,7 +620,8 @@ export function dayTypeReason(day: {
   type: keyof typeof TARGETS;
   trainings: { sport: string; durationMin: number; rpe?: number }[];
   target: { carbs: number };
-}) {
+}, targets: typeof TARGETS = TARGETS) {
+  const TARGETS = targets;
   const tipo = DAY_TYPE_LABEL[day.type].toLowerCase();
   const fuerza = TARGETS.fuerza.carbs;
   const aerobico = TARGETS.aerobico.carbs;
@@ -643,19 +647,24 @@ export function dayTypeReason(day: {
   };
 }
 
+/** Objetivos de la persona (calculados con su perfil); si aún no lo completa, los de referencia. */
+function tg(s: UserSnapshot): typeof TARGETS {
+  return s.targets ?? TARGETS;
+}
+
 /** Cifras citables que van siempre en el contexto. */
 export function contextFigures(s: UserSnapshot): Record<string, string> {
-  const day = buildDay(s.today, s.trainings, s.overrides);
+  const day = buildDay(s.today, s.trainings, s.overrides, tg(s));
   const c = dayConsumed(day);
   return {
     ...figs("objetivo", day.target),
     ...figs("consumido", c),
     ...restantes(day.target, c),
-    ...figs("descanso", TARGETS.descanso),
+    ...figs("descanso", tg(s).descanso),
     tipo_dia: DAY_TYPE_LABEL[day.type].toLowerCase(),
     // Solo la causa (sin "es día de X porque"): la IA escribe «Hoy es {tipo_dia} porque {razon_tipo_dia}».
-    razon_tipo_dia: dayTypeReason(day).porque,
-    comparacion_carbohidratos: dayTypeReason(day).comparacion,
+    razon_tipo_dia: dayTypeReason(day, tg(s)).porque,
+    comparacion_carbohidratos: dayTypeReason(day, tg(s)).comparacion,
   };
 }
 
@@ -674,7 +683,7 @@ function restantes(
 
 /** Contexto mínimo que va siempre con la pregunta (sin nombre, correo ni anamnesis). */
 export function dayContext(s: UserSnapshot) {
-  const day = buildDay(s.today, s.trainings, s.overrides);
+  const day = buildDay(s.today, s.trainings, s.overrides, tg(s));
   const c = dayConsumed(day);
   return {
     hoy: s.today,
@@ -682,12 +691,12 @@ export function dayContext(s: UserSnapshot) {
     objetivo_kcal: day.target.kcal,
     consumido_kcal: c.kcal,
     restante_kcal: day.target.kcal - c.kcal,
-    objetivo_descanso_carbohidratos_g: TARGETS.descanso.carbs,
+    objetivo_descanso_carbohidratos_g: tg(s).descanso.carbs,
     objetivo_hoy_carbohidratos_g: day.target.carbs,
     entrenamientos_hoy: day.trainings.map(
       (t) => `${t.sport} ${t.time} ${t.durationMin} min`,
     ),
     tipo_si_no_entrena: DAY_TYPE_LABEL[dayTypeFor([])],
-    por_que_este_tipo_de_dia: dayTypeReason(day).razon,
+    por_que_este_tipo_de_dia: dayTypeReason(day, tg(s)).razon,
   };
 }

@@ -4,9 +4,9 @@ import { PrototypeProvider } from "@/components/prototype-provider";
 import { AssistantProvider } from "@/components/assistant-provider";
 
 export const metadata: Metadata = {
-  title: "eat4fun · Prototipo",
+  title: "eat4fun",
   applicationName: "eat4fun",
-  description: "Prototipo navegable de eat4fun (Fase 1). Datos ficticios e IA simulada.",
+  description: "Tu plan de comidas ajustado a cada entrenamiento.",
   appleWebApp: { capable: true, title: "eat4fun", statusBarStyle: "black-translucent" },
 };
 

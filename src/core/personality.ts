@@ -200,7 +200,8 @@ export function render(key: MessageKey, profile: CommunicationProfile, vars: Var
     profile.treatment === "masculino" ? m : profile.treatment === "femenino" ? f : n,
   );
   out = out.replace(/\{n:([a-z]+)\}/g, (_, k: string) => String(vars[k] ?? ""));
-  out = out.replace(/\{nombre\}/g, profile.nickname || profile.name);
+  const who = (profile.nickname || profile.name || "").trim();
+  out = who ? out.replace(/\{nombre\}/g, who) : out.replace(/,?\s*\{nombre\}/g, "");
 
   return tidy(out);
 }

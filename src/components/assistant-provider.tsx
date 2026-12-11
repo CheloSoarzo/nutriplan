@@ -7,6 +7,7 @@ import {
   useEffect,
   useState,
 } from "react";
+import { currentWeight } from "@/lib/body-now";
 import { usePrototype } from "./prototype-provider";
 import { TODAY } from "@/mocks/plan";
 import type { AssistantReply } from "@/ai/types";
@@ -52,6 +53,8 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
     setMealOverride,
     addTraining,
     aiCloudConsent,
+    targets,
+    body,
   } = usePrototype();
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [busy, setBusy] = useState(false);
@@ -103,6 +106,9 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
               bodyEvals,
               measurements,
               overrides: mealOverrides,
+              targets,
+              weightKg: currentWeight(body, bodyEvals, measurements),
+              competition: body?.competition ?? null,
             },
             profile,
             consentExternal: aiCloudConsent,
@@ -135,6 +141,8 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
       mealOverrides,
       profile,
       aiCloudConsent,
+      targets,
+      body,
     ],
   );
 

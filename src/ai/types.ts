@@ -2,6 +2,7 @@
 import type { BodyEval, Measurement } from "@/core/body";
 import type { Training } from "@/core/day-type";
 import type { CommunicationProfile } from "@/core/personality";
+import type { DayType, Macros } from "@/core/nutrition";
 import type { PlannedMeal } from "@/mocks/plan";
 
 export type ToolCall = {
@@ -74,6 +75,12 @@ export type UserSnapshot = {
   bodyEvals: BodyEval[];
   measurements: Measurement[];
   overrides: Record<string, PlannedMeal>;
+  /** Objetivos calculados con el perfil de la persona (sin el perfil: solo números). */
+  targets?: Record<DayType, Macros> | null;
+  /** Peso más reciente (evaluación, medida o perfil). */
+  weightKg?: number | null;
+  /** Próxima competencia que la persona agregó en su perfil. */
+  competition?: { name: string; date: string; expectedMin: number } | null;
   /** Memoria del asistente para esta persona (la pone el servidor, no el teléfono). */
   memory?: MemoryItem[];
 };

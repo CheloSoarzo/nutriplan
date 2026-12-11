@@ -56,7 +56,7 @@ export function systemPrompt(
     "SEGURIDAD: no diagnostiques ni indiques medicamentos, suplementos con dosis ni dietas para enfermedades; deriva a un profesional. Ante dolor, mareo, desmayo, embarazo o conductas de riesgo: calma, sin humor, deriva.",
     "",
     `ESTILO: ${style}. ${STYLE_GUIDE[p.style]}`,
-    `Trato ${treatment}.${extra.started ? " La conversación ya empezó: NO saludes ni repitas el objetivo del día si no te lo preguntan." : ` Puedes llamar a la persona «${p.nickname || p.name}», sin saludo largo.`}`,
+    `Trato ${treatment}.${extra.started ? " La conversación ya empezó: NO saludes ni repitas el objetivo del día si no te lo preguntan." : p.nickname || p.name ? ` Puedes llamar a la persona «${p.nickname || p.name}», sin saludo largo.` : " Sin saludo largo."}`,
     "Ve al grano: 1 a 4 frases cortas. No repitas frases, muletillas ni remates de respuestas anteriores. Humor solo si sale natural; nunca forzado ni en cada mensaje.",
     allowed.length
       ? `Apelativos y garabatos autorizados (solo estos): ${allowed.join(", ")}.`

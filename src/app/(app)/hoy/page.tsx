@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Camera, Clock, Droplets, Dumbbell, Flag, Flame, Mic, Moon, Plus, Trash2, Type } from "lucide-react";
+import { Camera, Clock, Droplets, Dumbbell, Flag, Mic, Moon, Plus, Trash2, Type } from "lucide-react";
 import { usePrototype, useDay } from "@/components/prototype-provider";
 import { AddTraining } from "@/components/add-training";
-import { Card, Chip, DemoBadge, MacroBars, Ring, SectionTitle, cx } from "@/components/ui";
+import { Card, Chip, MacroBars, Ring, SectionTitle, cx } from "@/components/ui";
+import { ProfileNotice } from "@/components/profile-notice";
 import { MealCard } from "@/components/meal-card";
 import { FuelSteps } from "@/components/fuel-steps";
 import { AssistantCard } from "@/components/assistant-card";
@@ -14,22 +15,23 @@ import { DAY_TYPE_LABEL, formatNumber } from "@/core/nutrition";
 import { render } from "@/core/personality";
 import { dayConsumed } from "@/lib/meals";
 import { TARGETS, TODAY, daysBetween } from "@/mocks/plan";
-import { ADHERENCE, COMPETITION } from "@/mocks/demo";
-import { longDate } from "@/lib/format";
+import { longDate, weekdayDate } from "@/lib/format";
+import { currentWeight } from "@/lib/body-now";
 
 // Pantalla 4 — Dashboard diario
 export default function Hoy() {
-  const { profile, removeTraining, bodyEvals } = usePrototype();
+  const { profile, removeTraining, bodyEvals, measurements, body, targets } = usePrototype();
   const day = useDay(TODAY);
   const [adding, setAdding] = useState(false);
   const consumed = dayConsumed(day);
   const left = day.target.kcal - consumed.kcal;
-  const extraCarbs = day.target.carbs - TARGETS.descanso.carbs;
+  const extraCarbs = day.target.carbs - (targets ?? TARGETS).descanso.carbs;
   const [water, setWater] = useState(6);
-  const weight = bodyEvals[bodyEvals.length - 1]?.weightKg ?? 80;
-  const daysToRace = daysBetween(TODAY, COMPETITION.date);
-  const racePrep = competitionPrep(COMPETITION.expectedMin, weight);
-  const lunchPending = day.meals.some((m) => m.slot === "Almuerzo" && m.status === "pendiente");
+  const weight = currentWeight(body, bodyEvals, measurements) ?? 70;
+  const race = body?.competition && daysBetween(TODAY, body.competition.date) >= 0 ? body.competition : null;
+  const daysToRace = race ? daysBetween(TODAY, race.date) : 0;
+  const racePrep = race ? competitionPrep(race.expectedMin, weight) : [];
+  const lunchPending = false;
   const main = day.trainings[0];
   const suggestions = [
     main ? `¿Qué como antes de ${main.sport.toLowerCase()}?` : "¿Por qué menos carbohidratos hoy?",
@@ -40,10 +42,11 @@ export default function Hoy() {
   return (
     <main className="pt-[max(env(safe-area-inset-top),14px)]">
       <div className="flex items-center justify-between">
-        <p className="text-[13px] font-medium text-ink-3">Jueves 10 de diciembre</p>
-        <DemoBadge />
+        <p className="text-[13px] font-medium text-ink-3">{weekdayDate(TODAY)}</p>
       </div>
       <h1 className="mt-0.5 text-[22px] font-semibold leading-tight tracking-tight">{render("saludo", profile, {}, { variant: Number(TODAY.slice(8)) })}</h1>
+
+      <ProfileNotice />
 
       <AssistantCard
         intro={render("intro_asistente", profile, { tipo: DAY_TYPE_LABEL[day.type].toLowerCase(), kcal: formatNumber(day.target.kcal) }, { variant: Number(TODAY.slice(8)) })}
@@ -64,9 +67,6 @@ export default function Hoy() {
             </Chip>
             <p className="tabular text-[14px] text-ink-2">
               <b className="text-ink">{formatNumber(consumed.kcal)}</b> de {formatNumber(day.target.kcal)} kcal
-            </p>
-            <p className="flex items-center gap-1 text-[13px] text-ink-3">
-              <Flame className="size-3.5 text-carbs" /> {ADHERENCE.streakDays} días seguidos registrando
             </p>
           </div>
         </div>
@@ -178,16 +178,30 @@ export default function Hoy() {
             + 250 ml
           </button>
         </Card>
-        <Card>
-          <p className="flex items-center gap-1.5 text-[13px] text-ink-3">
-            <Flag className="size-4 text-fat" /> Competencia
-          </p>
-          <p className="tabular mt-1 text-[22px] font-semibold">
-            {daysToRace} <span className="text-[13px] font-normal text-ink-3">días</span>
-          </p>
-          <p className="mt-1 text-[13px] leading-snug text-ink-2">Triatlón sprint · {longDate(COMPETITION.date)}</p>
-          <p className="mt-2 text-[12px] text-ink-3">{racePrep[0].title}.</p>
-        </Card>
+        {race ? (
+          <Card>
+            <p className="flex items-center gap-1.5 text-[13px] text-ink-3">
+              <Flag className="size-4 text-fat" /> Competencia
+            </p>
+            <p className="tabular mt-1 text-[22px] font-semibold">
+              {daysToRace} <span className="text-[13px] font-normal text-ink-3">días</span>
+            </p>
+            <p className="mt-1 text-[13px] leading-snug text-ink-2">
+              {race.name} · {longDate(race.date)}
+            </p>
+            {racePrep[0] && <p className="mt-2 text-[12px] text-ink-3">{racePrep[0].title}.</p>}
+          </Card>
+        ) : (
+          <Card>
+            <p className="flex items-center gap-1.5 text-[13px] text-ink-3">
+              <Flag className="size-4 text-fat" /> Competencia
+            </p>
+            <p className="mt-2 text-[13px] leading-snug text-ink-2">Sin competencia agendada.</p>
+            <Link href="/anamnesis" className="mt-2 inline-block text-[13px] font-semibold text-accent-strong">
+              Agregar en mi perfil
+            </Link>
+          </Card>
+        )}
       </div>
     </main>
   );

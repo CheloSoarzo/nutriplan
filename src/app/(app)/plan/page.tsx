@@ -6,14 +6,16 @@ import { useSearchParams } from "next/navigation";
 import { usePrototype } from "@/components/prototype-provider";
 import { AddTraining } from "@/components/add-training";
 import { ChefHat, Dumbbell, Moon, Plus, ShoppingCart } from "lucide-react";
-import { Card, DemoBadge, PageHeader, Segmented, cx } from "@/components/ui";
+import { Card, PageHeader, Segmented, cx } from "@/components/ui";
+import { ProfileNotice } from "@/components/profile-notice";
 import { MealCard } from "@/components/meal-card";
 import { FuelSteps } from "@/components/fuel-steps";
 import { fuelPlan } from "@/core/sport-fuel";
 import { DAY_TYPE_LABEL, formatNumber } from "@/core/nutrition";
 import { dayPlanned } from "@/lib/meals";
-import { TODAY, buildDay, weekOf } from "@/mocks/plan";
+import { TARGETS, TODAY, buildDay, weekOf } from "@/mocks/plan";
 import { shortDate } from "@/lib/format";
+import { currentWeight } from "@/lib/body-now";
 
 // Pantalla 5 — Minuta semanal
 export default function Plan() {
@@ -26,17 +28,17 @@ export default function Plan() {
 
 function Minuta() {
   const dia = useSearchParams().get("dia");
-  const { trainings, bodyEvals, mealOverrides } = usePrototype();
-  const weight = bodyEvals[bodyEvals.length - 1]?.weightKg ?? 80;
+  const { trainings, bodyEvals, measurements, body, mealOverrides, targets } = usePrototype();
+  const weight = currentWeight(body, bodyEvals, measurements) ?? 70;
   const [adding, setAdding] = useState(false);
   const selected = dia && /^\d{4}-\d{2}-\d{2}$/.test(dia) ? dia : TODAY;
-  const week = weekOf(selected).map((d) => buildDay(d, trainings, mealOverrides));
+  const week = weekOf(selected).map((d) => buildDay(d, trainings, mealOverrides, targets ?? TARGETS));
   const day = week.find((d) => d.date === selected)!;
   const planned = dayPlanned(day);
 
   return (
     <main>
-      <PageHeader title="Plan" subtitle={`Semana del ${shortDate(week[0].date)} al ${shortDate(week[6].date)}`} right={<DemoBadge />} />
+      <PageHeader title="Plan" subtitle={`Semana del ${shortDate(week[0].date)} al ${shortDate(week[6].date)}`} />
       <Segmented
         active="/plan"
         items={[
@@ -44,6 +46,7 @@ function Minuta() {
           { href: "/plan/calendario", label: "Calendario" },
         ]}
       />
+      <ProfileNotice />
 
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Link href="/compras" className="flex items-center gap-2 rounded-2xl border border-line bg-surface px-3 py-3 text-[14px] font-semibold">
