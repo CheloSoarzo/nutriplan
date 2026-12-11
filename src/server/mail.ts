@@ -1,5 +1,6 @@
 // Envío de correos. En desarrollo (MAIL_MODE=local, por defecto) no sale nada a internet: el enlace se muestra
-// en la terminal y en /dev/correos. El envío real (por ejemplo, Gmail del proyecto) queda para cuando Chelo lo apruebe.
+// en la terminal y en /dev/correos. En producción, MAIL_MODE=resend envía el enlace con la API de Resend
+// (RESEND_API_KEY y MAIL_FROM, por ejemplo "eat4fun <hola@eat4fun.cl>", con el dominio verificado en Resend).
 import { appendLine, readLines } from "./store";
 
 export type DevMail = { at: string; to: string; subject: string; url: string };
@@ -21,7 +22,43 @@ export function devMailAllowed(env: Record<string, string | undefined> = process
   }
 }
 
+const escapeHtml = (t: string) =>
+  t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+/** Arma el correo del enlace mágico (texto y HTML simple, sin imágenes ni rastreo). */
+export function magicLinkMessage(url: string) {
+  const subject = "Tu enlace para entrar a eat4fun";
+  const text = `Hola:\n\nUsa este enlace para entrar a eat4fun:\n${url}\n\nVence en unos minutos y sirve una sola vez. Si no lo pediste, ignora este correo.\n\neat4fun`;
+  const safe = escapeHtml(url);
+  const html = `<p>Hola:</p><p><a href="${safe}">Entrar a eat4fun</a></p><p>Si el botón no funciona, copia este enlace en el navegador:<br>${safe}</p><p>Vence en unos minutos y sirve una sola vez. Si no lo pediste, ignora este correo.</p><p>eat4fun</p>`;
+  return { subject, text, html };
+}
+
+/** Envía con la API de Resend. Exportada para pruebas (fetchImpl reemplazable). */
+export async function sendWithResend(
+  to: string,
+  url: string,
+  env: Record<string, string | undefined> = process.env,
+  fetchImpl: typeof fetch = fetch,
+) {
+  const key = env.RESEND_API_KEY;
+  const from = env.MAIL_FROM;
+  if (!key || !from) throw new Error("MAIL_MODE=resend necesita RESEND_API_KEY y MAIL_FROM");
+  const { subject, text, html } = magicLinkMessage(url);
+  const res = await fetchImpl("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from, to: [to], subject, text, html }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) {
+    // No se registra el destinatario ni el enlace: solo el estado.
+    throw new Error(`Resend respondió ${res.status}`);
+  }
+}
+
 export async function sendMagicLinkMail(to: string, url: string) {
+  if (mailMode() === "resend") return sendWithResend(to, url);
   if (mailMode() !== "local")
     throw new Error(`MAIL_MODE=${mailMode()} todavía no está implementado`);
   if (!devMailAllowed())
