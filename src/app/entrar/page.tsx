@@ -6,7 +6,12 @@ import { devMailAllowed, mailMode } from "@/server/mail";
 import { SignInForm } from "./sign-in-form";
 
 // Inicio de sesión (Etapa B): Google y enlace por correo. Apple aparece preparado, pero apagado.
-export default async function Entrar() {
+export default async function Entrar({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
   if (await currentUser(await headers())) redirect("/hoy");
   const on = enabledProviders();
   return (
@@ -16,6 +21,12 @@ export default async function Entrar() {
       <p className="mt-2 text-[15px] text-ink-2">
         Tu plan, tu asistente y tu memoria quedan en tu cuenta, separados de los de cualquier otra persona.
       </p>
+      {error && (
+        <p className="mt-4 rounded-3xl bg-surface-2 p-4 text-[14px] text-ink-2" role="alert">
+          No pudimos abrir tu cuenta. eat4fun está en prueba cerrada: si este
+          correo no tiene acceso todavía, pide que te agreguen.
+        </p>
+      )}
       <SignInForm
         google={on.google}
         apple={on.apple}

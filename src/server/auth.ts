@@ -3,6 +3,7 @@
 import { betterAuth } from "better-auth";
 import { magicLink } from "better-auth/plugins";
 import { nextCookies } from "better-auth/next-js";
+import { APIError } from "better-auth/api";
 import { db } from "./db";
 import { sendMagicLinkMail } from "./mail";
 import { localSecret } from "./session";
@@ -18,6 +19,31 @@ export function enabledProviders(env: Env = process.env) {
     magicLink: true,
   };
 }
+
+/** Lista de correos o dominios («@eat4fun.cl») separados por coma. */
+function emailList(raw: string | undefined) {
+  return (raw ?? "")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+function matches(list: string[], email: string) {
+  const e = email.trim().toLowerCase();
+  return list.some((x) => (x.startsWith("@") ? e.endsWith(x) : e === x));
+}
+
+/**
+ * Prueba cerrada: si ALLOWED_EMAILS tiene valores, solo esos correos (y los de ADMIN_EMAILS)
+ * pueden crear cuenta o pedir enlace. Vacío = registro abierto.
+ */
+export function signupAllowed(email: string, env: Env = process.env) {
+  const allowed = emailList(env.ALLOWED_EMAILS);
+  if (allowed.length === 0) return true;
+  return matches([...allowed, ...emailList(env.ADMIN_EMAILS)], email);
+}
+
+export const CLOSED_MESSAGE = "ACCESO_CERRADO";
 
 function create() {
   const env = process.env;
@@ -60,11 +86,26 @@ function create() {
           }
         : {}),
     },
+    // Bloquea cuentas nuevas fuera de la lista también cuando entran con Google.
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user) => {
+            if (!signupAllowed(user.email, env))
+              throw new APIError("FORBIDDEN", { message: CLOSED_MESSAGE });
+          },
+        },
+      },
+    },
     plugins: [
       magicLink({
         expiresIn: 60 * 10,
         storeToken: "hashed",
-        sendMagicLink: ({ email, url }) => sendMagicLinkMail(email, url),
+        sendMagicLink: async ({ email, url }) => {
+          if (!signupAllowed(email, env))
+            throw new APIError("FORBIDDEN", { message: CLOSED_MESSAGE });
+          await sendMagicLinkMail(email, url);
+        },
       }),
       nextCookies(),
     ],
@@ -95,11 +136,6 @@ export async function currentUser(
 /** Administración del consumo de IA: correos o dominios de ADMIN_EMAILS. */
 export function isAdmin(user: CurrentUser | null, env: Env = process.env) {
   if (!user) return false;
-  const list = (env.ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-  const email = user.email.toLowerCase();
   // Acepta correos completos o dominios («@eat4fun.cl»).
-  return list.some((x) => (x.startsWith("@") ? email.endsWith(x) : email === x));
+  return matches(emailList(env.ADMIN_EMAILS), user.email);
 }
