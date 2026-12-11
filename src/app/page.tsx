@@ -50,6 +50,9 @@ export default function Welcome() {
         <Link href="/org/templo-m" className="py-2 text-center text-[13px] font-medium text-ink-3">
           Acceso para el equipo de Templo M
         </Link>
+        <p className="text-center text-[12px] text-ink-3">
+          <Link href="/privacidad">Privacidad</Link> · <Link href="/terminos">Términos</Link>
+        </p>
       </div>
     </main>
   );

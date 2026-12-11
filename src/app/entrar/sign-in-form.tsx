@@ -116,8 +116,15 @@ export function SignInForm({
         </form>
       )}
       <p className="pt-2 text-[12px] text-ink-3">
-        Prototipo con datos ficticios. Al entrar aceptas que guardemos tu cuenta
-        y tus preferencias para usar la app.
+        Prototipo en prueba. Al entrar aceptas los{" "}
+        <Link href="/terminos" className="underline">
+          términos
+        </Link>{" "}
+        y la{" "}
+        <Link href="/privacidad" className="underline">
+          política de privacidad
+        </Link>
+        .
       </p>
     </div>
   );
