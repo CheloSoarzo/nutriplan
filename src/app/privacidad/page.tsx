@@ -41,6 +41,10 @@ export default function Privacidad() {
         <li>Google: inicio de sesión con Google.</li>
         <li>Brevo: envío del enlace para entrar por correo (recibe tu correo).</li>
         <li>
+          Mercado Pago: procesa el pago si eliges pagar en línea (recibe tu correo y el monto). Los datos de tu tarjeta
+          los maneja Mercado Pago; eat4fun no los ve ni los guarda. Guardamos solo la fecha, el monto y el estado del pago.
+        </li>
+        <li>
           Google Gemini: responde en el asistente solo si activas «Permitir IA en la nube» en tu perfil. Recibe el
           mensaje que escribes o la foto que envías en ese momento.
         </li>
