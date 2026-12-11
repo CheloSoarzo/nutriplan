@@ -1,0 +1,88 @@
+import { createHmac } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { paymentConfig, validSignature } from "./mercadopago";
+
+describe("firma del webhook de Mercado Pago", () => {
+  const secret = "secreto-de-prueba";
+  const sign = (manifest: string) => createHmac("sha256", secret).update(manifest).digest("hex");
+  it("acepta la firma correcta y rechaza las demás", () => {
+    const v1 = sign("id:ord01abc;request-id:req-1;ts:1700000000;");
+    const h = new Headers({ "x-signature": `ts=1700000000,v1=${v1}`, "x-request-id": "req-1" });
+    expect(validSignature(h, "ORD01ABC", secret)).toBe(true);
+    expect(validSignature(h, "ORD01ABD", secret)).toBe(false);
+    expect(validSignature(h, "ORD01ABC", "otro")).toBe(false);
+    expect(validSignature(h, "ORD01ABC", undefined)).toBe(false);
+    expect(validSignature(new Headers(), "ORD01ABC", secret)).toBe(false);
+  });
+  it("precio y días por defecto", () => {
+    expect(paymentConfig({})).toMatchObject({ enabled: false, priceClp: 5000, days: 30 });
+    expect(paymentConfig({ MP_ACCESS_TOKEN: "x", PLAN_PRICE_CLP: "4990" })).toMatchObject({ enabled: true, priceClp: 4990 });
+  });
+});
+
+const url = process.env.TEST_DATABASE_URL;
+const suite = url ? describe : describe.skip;
+
+suite("cobro y activación con PostgreSQL (Mercado Pago simulado)", () => {
+  const U = `mp_user_${Date.now()}`;
+  const env = { MP_ACCESS_TOKEN: "TEST-token", BETTER_AUTH_URL: "https://eat4fun.cl" };
+  const orders = new Map<string, Record<string, unknown>>();
+  const calls: { url: string; body?: unknown }[] = [];
+  const fakeFetch = (async (u: string, init: RequestInit) => {
+    calls.push({ url: u, body: init.body ? JSON.parse(String(init.body)) : undefined });
+    if (init.method === "POST") {
+      const b = JSON.parse(String(init.body));
+      const o = { id: `ORD${orders.size + 1}`, status: "created", total_amount: b.total_amount, external_reference: b.external_reference, checkout_url: "https://www.mercadopago.cl/checkout/v1/redirect?order_id=x" };
+      orders.set(o.id, o);
+      return new Response(JSON.stringify(o), { status: 201 });
+    }
+    const id = u.split("/").pop()!;
+    return orders.has(id) ? new Response(JSON.stringify(orders.get(id))) : new Response("{}", { status: 404 });
+  }) as unknown as typeof fetch;
+
+  beforeAll(async () => {
+    process.env.DATABASE_URL = url;
+    const { db } = await import("./db");
+    await db().query(
+      `insert into "user" (id, name, email, "emailVerified", "createdAt") values ($1, $1, $1 || '@ejemplo.cl', true, now() - interval '30 days')`,
+      [U],
+    );
+  });
+  afterAll(async () => {
+    const { db, closeDb } = await import("./db");
+    await db().query(`delete from "user" where id = $1`, [U]);
+    await closeDb();
+    delete process.env.DATABASE_URL;
+  });
+
+  it("crea la orden, activa 30 días al pagarse y no suma dos veces", async () => {
+    const { createCheckout, syncOrder } = await import("./mercadopago");
+    const { getAccess } = await import("./access");
+    const user = { id: U, email: `${U}@ejemplo.cl`, name: U };
+    expect((await getAccess(user)).allowed).toBe(false);
+
+    const link = await createCheckout(user, env, fakeFetch);
+    expect(link).toContain("mercadopago.cl/checkout");
+    const sent = calls[0].body as Record<string, any>;
+    expect(sent).toMatchObject({ type: "online", total_amount: "5000", payer: { email: `${U}@ejemplo.cl` } });
+    expect(sent.config.online.success_url).toBe("https://eat4fun.cl/cuenta/pago");
+
+    expect(await syncOrder("ORD1", env, fakeFetch)).toBe("created");
+    expect((await getAccess(user)).allowed).toBe(false);
+
+    orders.get("ORD1")!.status = "processed";
+    expect(await syncOrder("ORD1", env, fakeFetch)).toBe("paid");
+    const a = await getAccess(user);
+    expect(a).toMatchObject({ allowed: true, kind: "paid" });
+    const until = a.until!.getTime();
+    expect(await syncOrder("ORD1", env, fakeFetch)).toBe("paid");
+    expect((await getAccess(user)).until!.getTime()).toBe(until);
+  });
+
+  it("no activa si el monto pagado no coincide", async () => {
+    const { createCheckout, syncOrder } = await import("./mercadopago");
+    await createCheckout({ id: U, email: `${U}@ejemplo.cl` }, env, fakeFetch);
+    Object.assign(orders.get("ORD2")!, { status: "processed", total_amount: "10" });
+    expect(await syncOrder("ORD2", env, fakeFetch)).not.toBe("paid");
+  });
+});

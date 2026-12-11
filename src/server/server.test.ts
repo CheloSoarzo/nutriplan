@@ -86,7 +86,8 @@ describe("API del asistente", () => {
     const cookie = "test_user=bloqueada1xxxxxxxx";
     const r = await chat.POST(req("/api/chat", { method: "POST", body: body("hola"), cookie }));
     expect(r.status).toBe(403);
-    expect((await memory.GET(req("/api/memory", { cookie }))).status).toBe(403);
+    // Ver y borrar lo propio sigue permitido aunque la cuenta no esté habilitada.
+    expect((await memory.GET(req("/api/memory", { cookie }))).status).toBe(200);
   });
 
   it("guarda conversación y memoria por persona; otra persona no ve nada", async () => {
