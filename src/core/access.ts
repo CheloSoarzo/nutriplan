@@ -21,7 +21,7 @@ export function accessMode(env: Record<string, string | undefined> = process.env
 
 export function trialDays(env: Record<string, string | undefined> = process.env) {
   const n = Number(env.ACCESS_TRIAL_DAYS);
-  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 14;
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 5;
 }
 
 /** Fila inicial para una cuenta que aún no tiene registro de habilitación. */

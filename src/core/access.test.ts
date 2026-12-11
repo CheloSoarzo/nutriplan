@@ -35,7 +35,7 @@ describe("habilitación de cuentas", () => {
   it("lee la configuración", () => {
     expect(accessMode({})).toBe("trial");
     expect(accessMode({ ACCESS_MODE: "closed" })).toBe("closed");
-    expect(trialDays({})).toBe(14);
+    expect(trialDays({})).toBe(5);
     expect(trialDays({ ACCESS_TRIAL_DAYS: "7" })).toBe(7);
   });
 });
