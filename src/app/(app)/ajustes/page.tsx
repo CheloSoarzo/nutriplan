@@ -2,19 +2,18 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Activity, ChevronRight, Cloud, CreditCard, Ruler, Download, Image as ImageIcon, MessageSquare, Monitor, Moon, Sun, Trash2 } from "lucide-react";
+import { Activity, ChevronRight, Cloud, Ruler, Download, Image as ImageIcon, MessageSquare, Monitor, Moon, Sun, Trash2 } from "lucide-react";
 import { CommunicationEditor } from "@/components/communication-editor";
 import { AssistantMemory } from "@/components/assistant-memory";
 import { clearUserData } from "@/lib/clear-user-data";
 import { usePrototype, type ThemePref } from "@/components/prototype-provider";
-import { Card, DemoBadge, PageHeader, SectionTitle, Toggle, cx } from "@/components/ui";
-import { DEFAULT_PROFILE } from "@/core/personality";
-import { DEMO_USER } from "@/mocks/demo";
+import { Card, PageHeader, SectionTitle, Toggle, cx } from "@/components/ui";
 import { shortDate } from "@/lib/format";
 
 // Pantalla 14 — Configuración del usuario
 export default function Ajustes() {
-  const { theme, setTheme, setProfile, resetTrainings, resetBody, measurements, bodyEvals, aiCloudConsent, setAiCloudConsent } = usePrototype();
+  const { theme, setTheme, body, measurements, bodyEvals, aiCloudConsent, setAiCloudConsent } = usePrototype();
+  const name = body?.name?.trim() || "Tu perfil";
   const lastM = measurements[measurements.length - 1];
   const lastE = bodyEvals[bodyEvals.length - 1];
   const [keepPhotos, setKeepPhotos] = useState(false);
@@ -28,18 +27,16 @@ export default function Ajustes() {
 
   return (
     <main>
-      <PageHeader title="Perfil" right={<DemoBadge />} />
+      <PageHeader title="Perfil" />
 
       <Card className="flex items-center gap-3">
-        <span className="grid size-14 place-items-center rounded-full bg-accent text-[22px] font-bold text-accent-ink">M</span>
+        <span className="grid size-14 place-items-center rounded-full bg-accent text-[22px] font-bold text-accent-ink">{name[0].toUpperCase()}</span>
         <div className="flex-1">
-          <p className="text-[18px] font-semibold">{DEMO_USER.name}</p>
-          <p className="text-[13px] text-ink-3">
-            {DEMO_USER.goal} · {DEMO_USER.gym}
-          </p>
+          <p className="text-[18px] font-semibold">{name}</p>
+          <p className="text-[13px] text-ink-3">{body ? body.goal : "Completa tus datos para calcular tu plan"}</p>
         </div>
         <Link href="/anamnesis" className="text-[13px] font-semibold text-accent-strong">
-          Editar
+          {body ? "Editar" : "Completar"}
         </Link>
       </Card>
 
@@ -106,7 +103,7 @@ export default function Ajustes() {
           sub={
             aiCloudConsent
               ? "Con datos reales, tus preguntas y el resumen del día pueden ir a un proveedor verificado. Nunca tu anamnesis."
-              : "Apagado. En esta etapa de desarrollo (datos ficticios) el asistente usa Groq igual."
+              : "Apagado: el asistente no envía tus datos a la nube y responde con lo básico."
           }
         >
           <button onClick={() => setAiCloudConsent(!aiCloudConsent)} role="switch" aria-checked={aiCloudConsent} aria-label="Permitir IA en la nube">
@@ -136,26 +133,6 @@ export default function Ajustes() {
         </Row>
       </Card>
 
-      <SectionTitle>Suscripción</SectionTitle>
-      <Card className="flex items-center gap-3">
-        <CreditCard className="size-5 text-ink-2" />
-        <div className="flex-1">
-          <p className="text-[15px] font-semibold">{DEMO_USER.plan}</p>
-          <p className="text-[12px] text-ink-3">Después, $5.000 al mes. Pagos aún no conectados en el prototipo.</p>
-        </div>
-      </Card>
-
-      <button
-        onClick={() => {
-          setProfile(DEFAULT_PROFILE);
-          setTheme("system");
-          resetTrainings();
-          resetBody();
-        }}
-        className="mt-6 w-full py-3 text-[13px] font-medium text-ink-3"
-      >
-        Restablecer el prototipo
-      </button>
       <button
         onClick={async () => {
           await clearUserData();

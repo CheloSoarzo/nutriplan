@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, Info } from "lucide-react";
 import { usePrototype } from "@/components/prototype-provider";
-import { Button, Card, DemoBadge, PageHeader, SectionTitle, cx } from "@/components/ui";
+import { Button, Card, PageHeader, SectionTitle, cx } from "@/components/ui";
 import { MEASURE_FIELDS, anthropometricIndicators, type Measurement } from "@/core/body";
 import { TODAY } from "@/mocks/plan";
 import { shortDate } from "@/lib/format";
@@ -32,7 +32,7 @@ export default function Medidas() {
 
   return (
     <main>
-      <PageHeader title="Medidas" subtitle="Perfil · antropometría" back="/ajustes" right={<DemoBadge />} />
+      <PageHeader title="Medidas" subtitle="Perfil · antropometría" back="/ajustes" />
 
       <SectionTitle>Indicadores {filled ? "con lo que estás escribiendo" : last ? `al ${shortDate(last.date)}` : ""}</SectionTitle>
       {indicators.length ? (

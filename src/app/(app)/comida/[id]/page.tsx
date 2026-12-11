@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import { Check, ChefHat, Clock, Lightbulb, PartyPopper, RefreshCw } from "lucide-react";
 import { useDay, usePrototype } from "@/components/prototype-provider";
-import { Button, Card, Chip, DemoBadge, MacroInline, PageHeader, SectionTitle, cx } from "@/components/ui";
+import { Button, Card, Chip, MacroInline, PageHeader, SectionTitle, cx } from "@/components/ui";
 import { formatNumber, roundMacros } from "@/core/nutrition";
 import { itemMacros, mealMacros } from "@/lib/meals";
 import { foodName, unitOf } from "@/lib/format";
@@ -37,7 +37,7 @@ export default function Comida() {
 
   return (
     <main>
-      <PageHeader title={meal.slot} subtitle={`${day.weekday} · ${meal.time}`} back={back} right={<DemoBadge />} />
+      <PageHeader title={meal.slot} subtitle={`${day.weekday} · ${meal.time}`} back={back} />
       <h2 className="mb-3 px-1 text-[20px] font-semibold leading-snug">{meal.title}</h2>
 
       {meal.free ? (

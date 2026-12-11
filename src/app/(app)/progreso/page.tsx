@@ -1,17 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarClock, ChevronRight, Plus, Ruler, ShieldCheck, TrendingDown, TrendingUp } from "lucide-react";
+import { ChevronRight, Plus, Ruler, TrendingDown, TrendingUp } from "lucide-react";
 import { usePrototype } from "@/components/prototype-provider";
-import { Card, DemoBadge, LinkButton, PageHeader, SectionTitle, cx } from "@/components/ui";
+import { Card, LinkButton, PageHeader, SectionTitle, cx } from "@/components/ui";
 import { InsightList } from "@/components/insights";
 import { interpretEval } from "@/core/body";
-import { ADHERENCE, NEXT_EVAL, WEIGHT_LOG } from "@/mocks/demo";
-import { longDate, shortDate } from "@/lib/format";
+import { shortDate } from "@/lib/format";
 
 // Pantalla 13 — Progreso y composición corporal
 export default function Progreso() {
-  const { bodyEvals, measurements } = usePrototype();
+  const { bodyEvals, measurements, body } = usePrototype();
+  const weights = weightLog(bodyEvals, measurements, body?.weightKg, body?.updatedAt);
+  if (bodyEvals.length === 0) return <Empty weights={weights} hasMeasures={measurements.length > 0} />;
   const first = bodyEvals[0];
   const last = bodyEvals[bodyEvals.length - 1];
   const prev = bodyEvals.length > 1 ? bodyEvals[bodyEvals.length - 2] : undefined;
@@ -29,7 +30,7 @@ export default function Progreso() {
 
   return (
     <main>
-      <PageHeader title="Progreso" subtitle="Últimos 3 meses" right={<DemoBadge />} />
+      <PageHeader title="Progreso" subtitle={`Desde el ${shortDate(first.date)}`} />
 
       <div className="grid grid-cols-2 gap-3">
         {metrics.map((m) => (
@@ -62,10 +63,14 @@ export default function Progreso() {
         <InsightList items={interpretEval(last, prev)} />
       </Card>
 
-      <SectionTitle>Peso semanal</SectionTitle>
-      <Card>
-        <WeightChart />
-      </Card>
+      {weights.length > 1 && (
+        <>
+          <SectionTitle>Peso</SectionTitle>
+          <Card>
+            <WeightChart log={weights} />
+          </Card>
+        </>
+      )}
 
       <SectionTitle>Evaluaciones de bioimpedancia</SectionTitle>
       <Card className="overflow-x-auto p-0">
@@ -109,38 +114,60 @@ export default function Progreso() {
         </Card>
       </Link>
 
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <Card>
-          <p className="text-[12px] text-ink-3">Adherencia semanal</p>
-          <p className="tabular mt-1 text-[24px] font-semibold">{ADHERENCE.week} %</p>
-          <p className="text-[12px] text-ink-3">
-            {ADHERENCE.mealsLogged} de {ADHERENCE.mealsPlanned} comidas
-          </p>
-        </Card>
-        <Card>
-          <p className="flex items-center gap-1 text-[12px] text-ink-3">
-            <CalendarClock className="size-3.5" /> Próxima evaluación
-          </p>
-          <p className="mt-1 text-[18px] font-semibold">{longDate(NEXT_EVAL.date)}</p>
-          <p className="text-[12px] text-ink-3">
-            {NEXT_EVAL.place} · {NEXT_EVAL.time}
-          </p>
-        </Card>
-      </div>
-
-      <Card className="mt-3 flex items-start gap-3">
-        <ShieldCheck className="mt-0.5 size-5 shrink-0 text-ok" />
-        <div className="text-[13px]">
-          <p className="font-semibold">Templo M puede cargar y ver tus evaluaciones</p>
-          <p className="text-ink-3">Autorizado el 2 de septiembre. No ve tus comidas, fotos, conversaciones ni anamnesis.</p>
-          <button className="-ml-1 mt-0.5 h-11 px-1 font-semibold text-danger">Revocar acceso</button>
-        </div>
-      </Card>
     </main>
   );
 }
 
-function WeightChart() {
+type WeightPoint = { date: string; kg: number };
+
+/** Pesos reales de la persona: evaluaciones, medidas y el peso del perfil. */
+function weightLog(evals: { date: string; weightKg: number }[], ms: { date: string; weightKg?: number }[], profileKg?: number, profileDate?: string): WeightPoint[] {
+  const byDate = new Map<string, number>();
+  if (profileKg && profileDate) byDate.set(profileDate.slice(0, 10), profileKg);
+  for (const m of ms) if (m.weightKg) byDate.set(m.date, m.weightKg);
+  for (const e of evals) byDate.set(e.date, e.weightKg);
+  return [...byDate].map(([date, kg]) => ({ date, kg })).sort((a, b) => a.date.localeCompare(b.date)).slice(-8);
+}
+
+function Empty({ weights, hasMeasures }: { weights: WeightPoint[]; hasMeasures: boolean }) {
+  return (
+    <main>
+      <PageHeader title="Progreso" />
+      <Card className="text-[14px]">
+        <p className="font-semibold">Aún no hay evaluaciones</p>
+        <p className="mt-1 text-ink-3">Cuando registres tu bioimpedancia o tus medidas, aquí verás cómo cambian tu grasa, tu músculo y tu peso.</p>
+      </Card>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <LinkButton href="/progreso/inbody">
+          <Plus className="size-5" /> Bioimpedancia
+        </LinkButton>
+        <LinkButton href="/medidas" variant="secondary">
+          <Ruler className="size-5" /> Medidas
+        </LinkButton>
+      </div>
+      {weights.length > 1 && (
+        <>
+          <SectionTitle>Peso</SectionTitle>
+          <Card>
+            <WeightChart log={weights} />
+          </Card>
+        </>
+      )}
+      {hasMeasures && (
+        <Link href="/medidas" className="mt-3 block">
+          <Card className="flex items-center gap-3">
+            <Ruler className="size-5 shrink-0 text-ink-2" />
+            <p className="flex-1 text-[15px] font-semibold">Ver mis medidas</p>
+            <ChevronRight className="size-4 text-ink-3" />
+          </Card>
+        </Link>
+      )}
+    </main>
+  );
+}
+
+function WeightChart({ log }: { log: WeightPoint[] }) {
+  const WEIGHT_LOG = log;
   const W = 320;
   const H = 120;
   const pad = { l: 34, r: 10, t: 10, b: 22 };
@@ -151,7 +178,7 @@ function WeightChart() {
   const y = (v: number) => pad.t + ((max - v) * (H - pad.t - pad.b)) / (max - min);
   const path = WEIGHT_LOG.map((w, i) => `${i ? "L" : "M"}${x(i)} ${y(w.kg)}`).join(" ");
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Peso de ${vals[0]} a ${vals[vals.length - 1]} kg en 5 semanas`}>
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Peso de ${vals[0]} a ${vals[vals.length - 1]} kg `}>
       {[min, (min + max) / 2, max].map((t) => (
         <g key={t}>
           <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} className="stroke-line" strokeDasharray="3 3" />

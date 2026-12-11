@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "eat4fun",
     short_name: "eat4fun",
-    description: "Nutrición adaptada a tu entrenamiento. Prototipo con datos ficticios.",
+    description: "Nutrición adaptada a tu entrenamiento.",
     lang: "es-CL",
     start_url: "/hoy",
     display: "standalone",

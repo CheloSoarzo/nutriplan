@@ -4,7 +4,8 @@ import { carbsPerHour } from "@/core/sport-fuel";
 import { fitPortions } from "@/core/fit";
 import { food } from "@/mocks/catalog";
 
-// DATOS FICTICIOS de demostración. Semana del lunes 7 al domingo 13 de diciembre de 2026.
+// Minutas base y armado del día. Los objetivos se calculan con los datos de la persona (core/targets.ts);
+// TARGETS queda como valor de referencia cuando aún no completa su perfil.
 
 export type MealItem = { foodId: string; grams: number };
 export type MealStatus = "registrada" | "pendiente" | "proxima";
@@ -250,8 +251,8 @@ function timeAround(meals: PlannedMeal[], trainings: Training[]): PlannedMeal[] 
  * Objetivo del día. Para sesiones de resistencia de más de 2,5 h (base de TARGETS.prolongado), los carbohidratos
  * extra que se consumen durante la sesión se suman al objetivo: 4 h en bicicleta no puede tener el mismo objetivo que 2 h.
  */
-export function targetFor(type: DayType, trainings: Training[]): Macros {
-  const base = TARGETS[type];
+export function targetFor(type: DayType, trainings: Training[], targets: Record<DayType, Macros> = TARGETS): Macros {
+  const base = targets[type];
   if (type !== "prolongado" && type !== "competencia") return base;
   const extra = trainings
     .filter((t) => familyOf(t.sport) === "resistencia")
@@ -290,7 +291,12 @@ function menuFor(type: DayType, variant: number): PlannedMeal[] {
   }
 }
 
-export const TODAY = "2026-12-10";
+/** Fecha de hoy en Chile (yyyy-mm-dd). */
+export function todayIso(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
+export const TODAY = todayIso();
 
 /** Lunes a domingo de la semana que contiene la fecha. */
 export function weekOf(date: string): string[] {
@@ -306,42 +312,30 @@ export function daysBetween(a: string, b: string) {
 
 const WEEKDAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
-/** Semana visible en la minuta: lunes 7 a domingo 13 de diciembre de 2026. */
-export const WEEK_DATES = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"];
+/** Semana visible en la minuta: lunes a domingo de la semana actual. */
+export const WEEK_DATES = weekOf(TODAY);
 
 /** Construye el día. `overrides` = comidas que la persona cambió (ya ajustadas por el sistema a los mismos macros). */
-export function buildDay(date: string, all: Training[], overrides: Record<string, PlannedMeal> = {}): PlanDay {
+export function buildDay(
+  date: string,
+  all: Training[],
+  overrides: Record<string, PlannedMeal> = {},
+  targets: Record<DayType, Macros> = TARGETS,
+): PlanDay {
   const trainings = all.filter((t) => t.date === date).sort((a, b) => a.time.localeCompare(b.time));
   const type = dayTypeFor(trainings);
   const d = new Date(`${date}T12:00:00Z`);
   const weekday = WEEKDAYS[d.getUTCDay()];
-  const target = targetFor(type, trainings);
+  const target = targetFor(type, trainings, targets);
   const menu = fitMenu(timeAround(menuFor(type, d.getUTCDate()), trainings), target);
   const meals = menu.map((m, i) => {
     const meal: PlannedMeal = { ...m, id: `${date}-${type}-${i}` };
-    // Comida libre fija del sábado en la noche (atributo de la comida planificada, D5).
-    if (d.getUTCDay() === 6 && m.slot === "Cena") Object.assign(meal, { free: true, title: "Comida libre · pizza con amigos" });
     const ov = overrides[meal.id];
     if (ov) Object.assign(meal, { title: ov.title, items: ov.items, note: ov.note, prep: undefined, swapped: true });
-    if (date === TODAY) {
-      if (i < 2) Object.assign(meal, { status: "registrada", source: i === 0 ? "texto" : "código" });
-      else if (m.slot === "Almuerzo") meal.status = "pendiente";
-      else meal.status = "proxima";
-    }
     return meal;
   });
   return { date, weekday, short: weekday.slice(0, 3), type, target, trainings, meals };
 }
 
-/** Entrenamientos con los que parte el prototipo: solo los ya realizados esta semana. Todo lo demás es descanso. */
-export const SEED_TRAININGS: Training[] = [
-  {
-    id: "t0", date: "2026-12-05", sport: "Ciclismo", time: "08:00", durationMin: 128, distanceKm: 58.4, elevationM: 540, avgHr: 142, rpe: 7,
-    done: true, source: "Archivo FIT", title: "Ruta costera", reportedKcal: 1480, dedupedFrom: ["Archivo FIT", "Garmin (simulado)"],
-  },
-  { id: "t1", date: "2026-12-07", sport: "Pesas", time: "19:00", durationMin: 62, rpe: 8, done: true, source: "Manual", title: "Tren inferior" },
-  {
-    id: "t2", date: "2026-12-08", sport: "Natación", time: "07:00", durationMin: 45, distanceKm: 2, avgHr: 138, rpe: 6,
-    done: true, source: "Polar (simulado)", title: "Piscina · 2.000 m", reportedKcal: 520,
-  },
-];
+/** Cada cuenta parte sin entrenamientos: todos los días son de descanso hasta que la persona agrega uno. */
+export const SEED_TRAININGS: Training[] = [];

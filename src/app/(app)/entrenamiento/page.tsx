@@ -7,7 +7,7 @@ import { usePrototype, useDay } from "@/components/prototype-provider";
 import { SPORTS as SPORT_LIST, familyOf } from "@/core/day-type";
 import { DAY_TYPE_LABEL, formatNumber, type Macros, type DayType } from "@/core/nutrition";
 import { TODAY, buildDay } from "@/mocks/plan";
-import { Button, Card, Chip, DemoBadge, PageHeader, SectionTitle, cx } from "@/components/ui";
+import { Button, Card, Chip, PageHeader, SectionTitle, cx } from "@/components/ui";
 import { render } from "@/core/personality";
 import { shortDate } from "@/lib/format";
 
@@ -59,7 +59,7 @@ export default function Entrenamiento() {
     const dCarbs = afterDay.target.carbs - saved.beforeTarget.carbs;
     return (
       <main>
-        <PageHeader title="Entrenamiento listo" back="/hoy" right={<DemoBadge />} />
+        <PageHeader title="Entrenamiento listo" back="/hoy" />
         <Card className="rise">
           <p className="text-[18px] font-semibold leading-snug">{render(dCarbs > 0 ? "entreno_completado" : "entreno_sin_cambio", profile, { carbs: dCarbs })}</p>
           <p className="mt-2 text-[13px] text-ink-3">
@@ -100,7 +100,7 @@ export default function Entrenamiento() {
 
   return (
     <main>
-      <PageHeader title="Entrenamiento" subtitle="Registrar sesión" back="/hoy" right={<DemoBadge />} />
+      <PageHeader title="Entrenamiento" subtitle="Registrar sesión" back="/hoy" />
 
       <div className="flex flex-wrap gap-2">
         {SPORTS.map((s) => (

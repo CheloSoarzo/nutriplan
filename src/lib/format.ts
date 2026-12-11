@@ -13,7 +13,15 @@ const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", 
 
 export function longDate(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
-  return `${d} de ${MONTHS[m - 1]}${y !== 2026 ? ` de ${y}` : ""}`;
+  return `${d} de ${MONTHS[m - 1]}${y !== new Date().getFullYear() ? ` de ${y}` : ""}`;
+}
+
+const WEEKDAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+
+/** «Viernes 11 de diciembre». */
+export function weekdayDate(iso: string): string {
+  const wd = WEEKDAYS[new Date(`${iso}T12:00:00Z`).getUTCDay()];
+  return `${wd} ${longDate(iso)}`;
 }
 
 export function shortDate(iso: string): string {
