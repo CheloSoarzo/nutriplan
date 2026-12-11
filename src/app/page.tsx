@@ -8,7 +8,7 @@ export default function Welcome() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[max(env(safe-area-inset-top),20px)]">
       <div className="flex items-center justify-between">
-        <Logo />
+        <Logo size={34} />
         <DemoBadge label="Prototipo · datos ficticios" />
       </div>
 
@@ -50,6 +50,9 @@ export default function Welcome() {
         <Link href="/org/templo-m" className="py-2 text-center text-[13px] font-medium text-ink-3">
           Acceso para el equipo de Templo M
         </Link>
+        <p className="text-center text-[12px] text-ink-3">
+          <Link href="/privacidad">Privacidad</Link> · <Link href="/terminos">Términos</Link>
+        </p>
       </div>
     </main>
   );
