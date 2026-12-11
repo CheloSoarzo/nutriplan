@@ -16,7 +16,7 @@ export function SignInForm({
   devMail: boolean;
 }) {
   const [email, setEmail] = useState("");
-  const [state, setState] = useState<"idle" | "sending" | "sent" | "error">(
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "error" | "closed">(
     "idle",
   );
 
@@ -25,7 +25,11 @@ export function SignInForm({
       {google && (
         <button
           onClick={() =>
-            authClient.signIn.social({ provider: "google", callbackURL: "/hoy" })
+            authClient.signIn.social({
+              provider: "google",
+              callbackURL: "/hoy",
+              errorCallbackURL: "/entrar",
+            })
           }
           className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-line bg-surface text-[15px] font-semibold"
         >
@@ -73,7 +77,9 @@ export function SignInForm({
               callbackURL: "/hoy",
               newUserCallbackURL: "/anamnesis",
             });
-            setState(r.error ? "error" : "sent");
+            setState(
+              !r.error ? "sent" : r.error.status === 403 ? "closed" : "error",
+            );
           }}
           className="space-y-3"
         >
@@ -97,6 +103,11 @@ export function SignInForm({
           >
             <Mail className="size-4" /> Enviarme un enlace
           </Button>
+          {state === "closed" && (
+            <p className="text-[13px] text-ink-2" role="alert">
+              eat4fun está en prueba cerrada y este correo aún no tiene acceso.
+            </p>
+          )}
           {state === "error" && (
             <p className="text-[13px] text-danger" role="alert">
               No pude enviar el enlace. Revisa el correo e inténtalo de nuevo.

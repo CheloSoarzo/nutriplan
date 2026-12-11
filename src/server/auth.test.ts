@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { isAdmin, signupAllowed } from "./auth";
+
+describe("signupAllowed (prueba cerrada)", () => {
+  it("sin lista, el registro queda abierto", () => {
+    expect(signupAllowed("cualquiera@ejemplo.cl", {})).toBe(true);
+  });
+  it("con lista, solo entran esos correos (sin importar mayúsculas)", () => {
+    const env = { ALLOWED_EMAILS: "ana@ejemplo.cl, Beto@Ejemplo.cl" };
+    expect(signupAllowed("ANA@ejemplo.cl", env)).toBe(true);
+    expect(signupAllowed("beto@ejemplo.cl", env)).toBe(true);
+    expect(signupAllowed("otro@ejemplo.cl", env)).toBe(false);
+  });
+  it("acepta dominios y siempre deja entrar a los administradores", () => {
+    const env = { ALLOWED_EMAILS: "@equipo.cl", ADMIN_EMAILS: "jefa@otro.cl" };
+    expect(signupAllowed("x@equipo.cl", env)).toBe(true);
+    expect(signupAllowed("jefa@otro.cl", env)).toBe(true);
+    expect(signupAllowed("x@equipo.cl.falso.com", env)).toBe(false);
+  });
+});
+
+describe("isAdmin", () => {
+  it("reconoce correos y dominios", () => {
+    const env = { ADMIN_EMAILS: "@eat4fun.cl" };
+    expect(isAdmin({ id: "1", email: "Hola@eat4fun.cl", name: "" }, env)).toBe(true);
+    expect(isAdmin({ id: "1", email: "hola@otro.cl", name: "" }, env)).toBe(false);
+    expect(isAdmin(null, env)).toBe(false);
+  });
+});
