@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## 0.5.0 — 11/12/2026 · Etapa B: cuentas y base de datos (ADR-013)
+
+- **Cuentas con Better Auth:** entrar con Google o con un enlace por correo. Apple aparece preparado, pero apagado.
+- **PostgreSQL en Docker con RLS:** memoria, conversación y consumo de IA por cuenta. La base impide ver o escribir datos de otra persona, aunque el código fallara.
+- **Permisos en el servidor:** sin sesión, las pantallas llevan a `/entrar` y la API responde 401. El panel de consumo de IA es solo para administración.
+- **Correo en modo local:** en desarrollo el enlace aparece en la terminal y en `/dev/correos`; no se envía nada a internet.
+- **Cerrar sesión** borra todo lo del teléfono (almacenamiento, cachés de la PWA y service workers); la cuenta conserva su memoria.
+- Pruebas: 128 unitarias (4 contra PostgreSQL real) y 57 de navegador, cada una con su propia cuenta.
+
 ## 0.4.4 — 10/12/2026 · Más cenas y progreso en frases simples
 
 - **Más alternativas sin carne roja:** la cena suma pollo con quinoa y brócoli, pollo al horno con papas y ensalada, tortilla de huevos con ensalada y pan integral, y lentejas con huevo y ensalada (todas con receta). El almuerzo suma salmón con papas y brócoli.

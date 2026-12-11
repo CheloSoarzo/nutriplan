@@ -43,7 +43,7 @@ export default function Welcome() {
       </section>
 
       <div className="mt-10 grid gap-3">
-        <LinkButton href="/anamnesis">Crear mi plan</LinkButton>
+        <LinkButton href="/entrar">Crear mi plan</LinkButton>
         <LinkButton href="/hoy" variant="secondary">
           Ya tengo cuenta
         </LinkButton>

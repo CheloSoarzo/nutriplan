@@ -1,0 +1,20 @@
+# Base de datos local de eat4fun (desarrollo). Solo escucha en este computador (127.0.0.1).
+# Levantar: npm run db:up · Migrar: npm run db:migrate · Bajar: npm run db:down
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: eat4fun
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-eat4fun_dev}
+      POSTGRES_DB: eat4fun
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - eat4fun-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eat4fun"]
+      interval: 5s
+      retries: 10
+volumes:
+  eat4fun-pg:

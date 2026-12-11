@@ -4,7 +4,7 @@
 
 Plataforma de nutrición adaptada al entrenamiento, para Templo M y otros gimnasios.
 
-**Estado: Fase 1 — prototipo navegable con asistente de IA (0.4.4).** Datos ficticios. La IA es una API externa de pago por consumo (Gemini 3.1 Flash-Lite) llamada solo desde el servidor.
+**Estado: Fase 1 — prototipo con cuentas, base de datos y asistente de IA (0.5.0).** Datos ficticios. La IA es una API externa de pago por consumo (Gemini 3.1 Flash-Lite) llamada solo desde el servidor.
 Arquitectura aprobada: propuesta v0.3 + registro de decisiones en [`docs/adr`](docs/adr/README.md). Plan de trabajo en [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Lector de informes (OCR local)
@@ -24,6 +24,18 @@ La IA se llama **desde el servidor** de eat4fun, nunca desde el teléfono, y nin
 7. Reinicia la app (`npm run dev`). En Hoy, el asistente dirá "IA · Gemini". El modelo por defecto es `gemini-3.1-flash-lite` (2.5 Flash-Lite ya no se entrega a cuentas nuevas); se cambia con `GEMINI_MODEL`.
 
 Datos: en desarrollo solo datos ficticios (`AI_DATA_MODE=ficticios`). Topes, límites y precios en `.env.local` (ver `.env.example`). Consumo y costo por usuario en Perfil → Consumo de IA. Groq (`GROQ_API_KEY`, plan gratis) y OpenAI (`OPENAI_API_KEY`, GPT-6 Luna) siguen disponibles como alternativas.
+
+## Cuentas y base de datos (Etapa B)
+
+Requiere Docker Desktop (gratis para uso personal y empresas chicas).
+
+```bash
+npm run db:up        # PostgreSQL local en Docker (solo en este computador)
+npm run db:migrate   # crea o actualiza las tablas
+npm run dev
+```
+
+En `.env.local`: `DATABASE_URL` (ya viene en `.env.example`), y para Google, `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` (Google Cloud → Google Auth Platform → Clients, tipo Web, redirect `http://localhost:3000/api/auth/callback/google`). Sin Google igual puedes entrar con el enlace por correo: en desarrollo aparece en la terminal y en http://localhost:3000/dev/correos. Para `npm run start` o `start:lan` hace falta `BETTER_AUTH_SECRET` (`openssl rand -hex 32`); para entrar desde el iPhone, pon `BETTER_AUTH_URL=http://IP-DEL-MAC:3000`.
 
 ## Ejecutar localmente
 

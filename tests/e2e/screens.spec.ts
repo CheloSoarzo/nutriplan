@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, signIn } from "./fixtures";
+import { test as publicTest } from "@playwright/test";
 
 // Recorre las pantallas en modo claro y oscuro, verifica que carguen sin errores y guarda capturas tamaño iPhone.
 const SCREENS: [string, string][] = [
@@ -232,15 +233,50 @@ test("flujo: el asistente recuerda lo que no te gusta, lo muestra en Perfil y se
   await expect(list).not.toContainText("salmon");
 });
 
-test("flujo: cerrar sesión borra conversación y memoria de este teléfono", async ({ page }) => {
+test("flujo: cerrar sesión limpia el teléfono; la cuenta conserva su memoria", async ({ page }) => {
   await page.goto("/asistente?q=" + encodeURIComponent("Me encanta la palta"));
   await expect(page.getByText(/Lo recordaré: palta/)).toBeVisible();
+  const email = await page.evaluate(async () => (await (await fetch("/api/auth/get-session")).json())?.user?.email as string);
   await page.goto("/ajustes");
-  await page.getByRole("button", { name: "Cerrar sesión y borrar datos de este teléfono" }).click();
-  await expect(page).toHaveURL(/\/$/);
-  await page.goto("/asistente");
-  await expect(page.getByText("Me encanta la palta")).toHaveCount(0);
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(page).toHaveURL(/\/entrar$/);
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("np-")).length)).toBe(0);
+  expect(await page.evaluate(async () => (await caches.keys()).length)).toBe(0);
+  // Sin sesión, las pantallas y la API piden entrar.
+  await page.goto("/asistente");
+  await expect(page).toHaveURL(/\/entrar$/);
+  expect((await page.request.get("/api/memory")).status()).toBe(401);
+  // Al volver a entrar con la misma cuenta, la memoria sigue ahí (guardada en el servidor, no en el teléfono).
+  await signIn(page, email);
+  await page.goto("/ajustes");
+  await expect(page.getByTestId("memory-list")).toContainText("palta");
+});
+
+test("flujo: otra cuenta no ve la conversación ni la memoria de la primera", async ({ page, browser }) => {
+  await page.goto("/asistente?q=" + encodeURIComponent("No me gusta el pescado"));
+  await expect(page.getByText(/Lo recordaré/)).toBeVisible();
+  const other = await browser.newPage();
+  await signIn(other);
+  await other.goto("/asistente");
+  await expect(other.getByText("No me gusta el pescado")).toHaveCount(0);
+  await other.goto("/ajustes");
+  await expect(other.getByTestId("memory-list")).toContainText("Todavía nada");
+  await expect(other.getByTestId("memory-list")).not.toContainText("pescado");
+  await other.close();
+});
+
+publicTest("entrar: sin sesión, la app lleva a /entrar y ofrece Google y enlace por correo", async ({ page }) => {
+  await page.goto("/hoy");
+  await expect(page).toHaveURL(/\/entrar$/);
+  await expect(page.getByRole("heading", { name: "Entra a eat4fun" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Continuar con Apple/ })).toBeDisabled();
+  await page.getByLabel("Correo").fill("nueva@ejemplo.cl");
+  await page.getByRole("button", { name: "Enviarme un enlace" }).click();
+  await expect(page.getByText("Revisa tu correo")).toBeVisible();
+  await page.getByRole("link", { name: "Ver correos de desarrollo" }).click();
+  await page.locator("li", { hasText: "nueva@ejemplo.cl" }).first().getByRole("link").click();
+  await expect(page).toHaveURL(/\/(hoy|anamnesis)/);
+  expect((await page.request.get("/api/memory")).status()).toBe(200);
 });
 
 test("flujo: consumo de IA muestra métricas sin contenido", async ({ page }) => {

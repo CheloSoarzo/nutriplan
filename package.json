@@ -1,8 +1,8 @@
 {
   "name": "eat4fun",
-  "version": "0.4.4",
+  "version": "0.5.0",
   "private": true,
-  "description": "eat4fun — prototipo navegable con asistente de IA (datos ficticios)",
+  "description": "eat4fun — prototipo con cuentas (Better Auth), PostgreSQL con RLS y asistente de IA (datos ficticios)",
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",
@@ -14,15 +14,20 @@
     "ocr:assets": "node scripts/copy-ocr-assets.mjs",
     "postinstall": "node scripts/copy-ocr-assets.mjs",
     "predev": "node scripts/copy-ocr-assets.mjs",
-    "prebuild": "node scripts/copy-ocr-assets.mjs"
+    "prebuild": "node scripts/copy-ocr-assets.mjs",
+    "db:up": "docker compose up -d --wait postgres",
+    "db:down": "docker compose stop postgres",
+    "db:migrate": "node scripts/db-migrate.mjs"
   },
   "engines": {
     "node": ">=20.9"
   },
   "dependencies": {
     "@tesseract.js-data/spa": "1.0.0",
+    "better-auth": "^1.7.30",
     "lucide-react": "^1.89.0",
     "next": "^16.5.1",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tesseract.js": "7.0.0"
@@ -31,6 +36,7 @@
     "@playwright/test": "1.63.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "postcss": "^8.5.34",
