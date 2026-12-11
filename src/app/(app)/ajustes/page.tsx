@@ -153,12 +153,15 @@ export default function Ajustes() {
       <button
         onClick={async () => {
           await clearUserData();
-          window.location.href = "/";
+          window.location.href = "/entrar";
         }}
         className="h-11 w-full text-[13px] font-semibold text-red-600 dark:text-red-400"
       >
-        Cerrar sesión y borrar datos de este teléfono
+        Cerrar sesión
       </button>
+      <p className="px-4 pb-2 text-center text-[12px] text-ink-3">
+        Al cerrar sesión se borra todo lo guardado en este teléfono. Tu cuenta y tu memoria siguen guardadas de forma privada.
+      </p>
     </main>
   );
 }

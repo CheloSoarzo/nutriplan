@@ -9,7 +9,7 @@ export const dataDir = () =>
   process.env.E4F_DATA_DIR ??
   path.join(/* turbopackIgnore: true */ process.cwd(), ".data");
 
-const SAFE = /^[a-f0-9]{32}$/;
+const SAFE = /^[A-Za-z0-9_-]{8,64}$/;
 function userDir(userId: string) {
   // El id viene de la sesión firmada; igual se valida para que nunca arme rutas fuera de .data.
   if (!SAFE.test(userId)) throw new Error("id de usuario inválido");
@@ -69,4 +69,10 @@ export async function readLines<T>(file: string): Promise<T[]> {
   } catch {
     return [];
   }
+}
+
+/** Almacenamiento activo: PostgreSQL con RLS si hay DATABASE_URL (Etapa B); si no, archivos (pruebas). */
+export async function userStore(): Promise<UserStore> {
+  if (!process.env.DATABASE_URL) return fileStore;
+  return (await import("./pg-store")).pgStore;
 }

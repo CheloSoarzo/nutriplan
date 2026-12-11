@@ -5,8 +5,9 @@ import { mockProvider } from "@/ai/mock-provider";
 import { getProvider } from "@/ai/providers";
 import type { AssistantReply, UserSnapshot } from "@/ai/types";
 import type { CommunicationProfile } from "@/core/personality";
-import { privateJson, session } from "@/server/session";
-import { fileStore, type StoredTurn } from "@/server/store";
+import { privateJson, unauthorized } from "@/server/session";
+import { currentUser } from "@/server/auth";
+import { userStore, type StoredTurn } from "@/server/store";
 import { budgetLeft, checkUser, spend } from "@/server/rate-limit";
 import { recordMetric } from "@/server/metrics";
 import { addSpend, checkBudget } from "@/server/budget";
@@ -38,14 +39,17 @@ const LIMIT_TEXT = {
 };
 
 export async function POST(request: Request) {
-  const { userId, setCookie } = session(request);
+  const user = await currentUser(request.headers);
+  if (!user) return unauthorized();
+  const userId = user.id;
+  const fileStore = await userStore();
   let body: Body;
   try {
     body = (await request.json()) as Body;
   } catch {
     return privateJson(
       { error: "Solicitud inválida" },
-      { status: 400, setCookie },
+      { status: 400 },
     );
   }
   const image =
@@ -53,13 +57,13 @@ export async function POST(request: Request) {
   if (image && (image.length > MAX_IMAGE_CHARS || !IMAGE_RE.test(image)))
     return privateJson(
       { error: "La foto no es válida o es muy grande" },
-      { status: 413, setCookie },
+      { status: 413 },
     );
   const typed =
     typeof body?.message === "string" ? body.message.trim().slice(0, 1000) : "";
   const message = typed || (image ? "¿Cuánto tiene este plato?" : "");
   if (!message || !body.snapshot || !body.profile)
-    return privateJson({ error: "Faltan datos" }, { status: 400, setCookie });
+    return privateJson({ error: "Faltan datos" }, { status: 400 });
 
   const limit = checkUser(userId);
   if (!limit.ok) {
@@ -88,15 +92,10 @@ export async function POST(request: Request) {
       },
       { limited: true },
     );
-    return new Response(JSON.stringify({ reply }), {
-      status: 429,
-      headers: {
-        "Content-Type": "application/json",
-        "Cache-Control": "no-store, private",
-        "Retry-After": String(limit.retryAfterSec),
-        ...(setCookie ? { "Set-Cookie": setCookie } : {}),
-      },
-    });
+    return privateJson(
+      { reply },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+    );
   }
 
   const key = requestKey(userId, [
@@ -125,11 +124,11 @@ export async function POST(request: Request) {
         },
         { duplicate: true },
       );
-    return privateJson({ reply }, { setCookie });
+    return privateJson({ reply });
   } catch {
     return privateJson(
       { error: "El asistente no pudo responder" },
-      { status: 500, setCookie },
+      { status: 500 },
     );
   }
 }
@@ -140,6 +139,7 @@ async function answer(
   image: string | undefined,
   body: Body,
 ): Promise<AssistantReply> {
+  const fileStore = await userStore();
   const [memory, conversation] = await Promise.all([
     fileStore.getMemory(userId),
     fileStore.getConversation(userId),
@@ -194,9 +194,12 @@ async function answer(
 
 /** Estado del asistente y conversación guardada de esta persona. */
 export async function GET(request: Request) {
-  const { userId, setCookie } = session(request);
+  const user = await currentUser(request.headers);
+  if (!user) return unauthorized();
+  const userId = user.id;
+  const fileStore = await userStore();
   const p = await getProvider();
-  const turns = setCookie ? [] : await fileStore.getConversation(userId);
+  const turns = await fileStore.getConversation(userId);
   const env = process.env;
   return privateJson(
     {
@@ -212,13 +215,15 @@ export async function GET(request: Request) {
         applied: (t.meta?.applied as number[] | undefined) ?? undefined,
       })),
     },
-    { setCookie },
   );
 }
 
 /** Marca una acción como aplicada (para que el botón siga en "Listo" al volver). */
 export async function PATCH(request: Request) {
-  const { userId, setCookie } = session(request);
+  const user = await currentUser(request.headers);
+  if (!user) return unauthorized();
+  const userId = user.id;
+  const fileStore = await userStore();
   const { index, action } = (await request.json().catch(() => ({}))) as {
     index?: number;
     action?: number;
@@ -226,17 +231,20 @@ export async function PATCH(request: Request) {
   const turns = await fileStore.getConversation(userId);
   const t = typeof index === "number" ? turns[index] : undefined;
   if (!t || t.role !== "assistant" || typeof action !== "number")
-    return privateJson({ error: "No encontrado" }, { status: 404, setCookie });
+    return privateJson({ error: "No encontrado" }, { status: 404 });
   const applied = new Set((t.meta?.applied as number[] | undefined) ?? []);
   applied.add(action);
   t.meta = { ...t.meta, applied: [...applied] };
   await fileStore.setConversation(userId, turns);
-  return privateJson({ ok: true }, { setCookie });
+  return privateJson({ ok: true });
 }
 
 /** Nueva conversación: borra el historial (la memoria se administra aparte). */
 export async function DELETE(request: Request) {
-  const { userId, setCookie } = session(request);
+  const user = await currentUser(request.headers);
+  if (!user) return unauthorized();
+  const userId = user.id;
+  const fileStore = await userStore();
   await fileStore.setConversation(userId, []);
-  return privateJson({ ok: true }, { setCookie });
+  return privateJson({ ok: true });
 }

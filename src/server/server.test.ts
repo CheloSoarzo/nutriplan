@@ -1,4 +1,12 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -12,6 +20,19 @@ beforeAll(() => {
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
+// La sesión real es de Better Auth (se prueba en auth.test.ts contra PostgreSQL). Aquí, la cookie test_user
+// representa a la persona autenticada; sin ella, las rutas deben responder 401.
+vi.mock("@/server/auth", () => ({
+  currentUser: async (h: Headers) => {
+    const m = (h.get("cookie") ?? "").match(/test_user=([\w-]+)/);
+    return m ? { id: m[1], email: `${m[1]}@ejemplo.cl`, name: m[1] } : null;
+  },
+  isAdmin: () => false,
+}));
+let n = 0;
+/** Cookie de una persona nueva en cada llamada. */
+const newUser = () => `test_user=persona${++n}xxxxxxxx`;
+
 const req = (url: string, init: RequestInit & { cookie?: string } = {}) =>
   new Request(`http://localhost${url}`, {
     ...init,
@@ -20,8 +41,6 @@ const req = (url: string, init: RequestInit & { cookie?: string } = {}) =>
       ...(init.cookie ? { cookie: init.cookie } : {}),
     },
   });
-const cookieOf = (r: Response) =>
-  r.headers.get("set-cookie")?.split(";")[0] ?? "";
 
 const body = (message: string) =>
   JSON.stringify({
@@ -36,31 +55,36 @@ const body = (message: string) =>
     profile: DEFAULT_PROFILE,
   });
 
-describe("sesión firmada", () => {
-  it("crea una sesión nueva y rechaza cookies falsificadas", async () => {
-    const { session, verify } = await import("./session");
-    const first = session(req("/"));
-    expect(first.setCookie).toMatch(/HttpOnly/);
-    expect(first.setCookie).not.toMatch(/Secure/);
-    const value = first.setCookie!.split(";")[0].split("=")[1];
-    expect(verify(value)).toBe(first.userId);
-    expect(verify(`${"a".repeat(32)}.${value.split(".")[1]}`)).toBeNull();
-    expect(verify("../../etc.passwd")).toBeNull();
-  });
-});
-
 describe("API del asistente", () => {
   beforeEach(async () => (await import("./rate-limit")).resetLimits());
 
-  it("guarda conversación y memoria por persona; otra sesión no ve nada", async () => {
+  it("sin sesión responde 401 y no guarda nada", async () => {
     const chat = await import("@/app/api/chat/route");
     const memory = await import("@/app/api/memory/route");
+    expect(
+      (
+        await chat.POST(
+          req("/api/chat", { method: "POST", body: body("hola") }),
+        )
+      ).status,
+    ).toBe(401);
+    expect((await memory.GET(req("/api/memory"))).status).toBe(401);
+    expect((await chat.GET(req("/api/chat"))).status).toBe(401);
+  });
+
+  it("guarda conversación y memoria por persona; otra persona no ve nada", async () => {
+    const chat = await import("@/app/api/chat/route");
+    const memory = await import("@/app/api/memory/route");
+    const a = newUser();
     const r1 = await chat.POST(
-      req("/api/chat", { method: "POST", body: body("No me gusta el salmón") }),
+      req("/api/chat", {
+        method: "POST",
+        body: body("No me gusta el salmón"),
+        cookie: a,
+      }),
     );
     expect(r1.status).toBe(200);
     expect(r1.headers.get("cache-control")).toContain("no-store");
-    const a = cookieOf(r1);
     const j1 = await r1.json();
     expect(j1.reply.mode).toBe("respaldo");
 
@@ -71,12 +95,14 @@ describe("API del asistente", () => {
     const hist = await (await chat.GET(req("/api/chat", { cookie: a }))).json();
     expect(hist.history).toHaveLength(2);
 
-    // Otra persona (otra cookie) no ve la conversación ni la memoria.
-    const r2 = await chat.POST(
-      req("/api/chat", { method: "POST", body: body("¿cómo va mi día?") }),
+    const b = newUser();
+    await chat.POST(
+      req("/api/chat", {
+        method: "POST",
+        body: body("¿cómo va mi día?"),
+        cookie: b,
+      }),
     );
-    const b = cookieOf(r2);
-    expect(b).not.toBe(a);
     const theirs = await (
       await memory.GET(req("/api/memory", { cookie: b }))
     ).json();
@@ -89,15 +115,15 @@ describe("API del asistente", () => {
   it("limita solicitudes por minuto con 429 y Retry-After", async () => {
     process.env.AI_LIMIT_PER_MINUTE = "2";
     const chat = await import("@/app/api/chat/route");
-    const r1 = await chat.POST(
-      req("/api/chat", { method: "POST", body: body("hola") }),
-    );
-    const c = cookieOf(r1);
+    const c = newUser();
     await chat.POST(
-      req("/api/chat", { method: "POST", body: body("hola"), cookie: c }),
+      req("/api/chat", { method: "POST", body: body("hola 1"), cookie: c }),
+    );
+    await chat.POST(
+      req("/api/chat", { method: "POST", body: body("hola 2"), cookie: c }),
     );
     const r3 = await chat.POST(
-      req("/api/chat", { method: "POST", body: body("hola"), cookie: c }),
+      req("/api/chat", { method: "POST", body: body("hola 3"), cookie: c }),
     );
     expect(r3.status).toBe(429);
     expect(Number(r3.headers.get("retry-after"))).toBeGreaterThan(0);
@@ -111,6 +137,7 @@ describe("API del asistente", () => {
       req("/api/chat", {
         method: "POST",
         body: body("almorcé porotos con riendas secreto123"),
+        cookie: newUser(),
       }),
     );
     const raw = readFileSync(path.join(dir, "metrics.jsonl"), "utf8");
@@ -126,18 +153,25 @@ describe("API del asistente", () => {
     expect(s.por_modo.respaldo).toBeGreaterThan(0);
   });
 
-  it("cerrar sesión borra los datos de la persona y entrega una sesión nueva", async () => {
+  it("borrar los datos del asistente deja memoria y conversación vacías", async () => {
     const chat = await import("@/app/api/chat/route");
-    const sess = await import("@/app/api/session/route");
+    const data = await import("@/app/api/assistant-data/route");
     const memory = await import("@/app/api/memory/route");
-    const r1 = await chat.POST(
-      req("/api/chat", { method: "POST", body: body("Me encanta la palta") }),
+    const c = newUser();
+    await chat.POST(
+      req("/api/chat", {
+        method: "POST",
+        body: body("Me encanta la palta"),
+        cookie: c,
+      }),
     );
-    const c = cookieOf(r1);
-    const out = await sess.DELETE(
-      req("/api/session", { method: "DELETE", cookie: c }),
-    );
-    expect(cookieOf(out)).not.toBe(c);
+    expect(
+      (
+        await data.DELETE(
+          req("/api/assistant-data", { method: "DELETE", cookie: c }),
+        )
+      ).status,
+    ).toBe(200);
     expect(
       (await (await memory.GET(req("/api/memory", { cookie: c }))).json())
         .items,
@@ -222,6 +256,7 @@ describe("presupuesto de IA en USD (pago por consumo)", () => {
     const r = await chat.POST(
       req("/api/chat", {
         method: "POST",
+        cookie: newUser(),
         body: JSON.stringify({
           ...JSON.parse(body("hola")),
           image: "data:text/html;base64,PGh0bWw+",
@@ -338,10 +373,14 @@ describe("control interno de consumo (pedido de Chelo, 10/12 19:41)", () => {
 
   it("doble envío por la API: una sola entrada en la conversación", async () => {
     const chat = await import("@/app/api/chat/route");
+    const c = newUser();
     const r1 = await chat.POST(
-      req("/api/chat", { method: "POST", body: body("¿Qué ceno hoy?") }),
+      req("/api/chat", {
+        method: "POST",
+        body: body("¿Qué ceno hoy?"),
+        cookie: c,
+      }),
     );
-    const c = cookieOf(r1);
     const r2 = await chat.POST(
       req("/api/chat", {
         method: "POST",

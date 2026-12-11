@@ -42,7 +42,15 @@ export async function recordMetric(
       ) / 1e8,
     ...extra,
   };
-  await appendLine(FILE, line);
+  if (process.env.DATABASE_URL) {
+    const { asUser } = await import("./db");
+    await asUser(userId, (c) =>
+      c.query(
+        "insert into app.ai_usage (user_id, user_hash, at, line) values ($1, $2, $3, $4)",
+        [userId, line.user, line.at, line],
+      ),
+    );
+  } else await appendLine(FILE, line);
   return line;
 }
 
@@ -255,5 +263,13 @@ export function summarize(
 }
 
 export async function readMetrics(): Promise<MetricLine[]> {
+  if (process.env.DATABASE_URL) {
+    const { db } = await import("./db");
+    // Función con permisos acotados: devuelve solo las métricas (sin contenido), de todos los usuarios.
+    const r = await db().query("select line from app.usage_lines($1)", [
+      new Date(0).toISOString(),
+    ]);
+    return r.rows.map((x) => x.line as MetricLine);
+  }
   return readLines<MetricLine>(FILE);
 }

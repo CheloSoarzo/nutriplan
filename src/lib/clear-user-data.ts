@@ -1,9 +1,12 @@
-// Limpieza al cerrar sesión o cambiar de cuenta (requisito 9): nada personal queda en este teléfono.
-// Borra lo del servidor para esta sesión, el almacenamiento local, las cachés de la PWA y los service workers.
+// Cierre de sesión (requisito 9): se cierra la sesión de Better Auth y no queda nada personal en este teléfono:
+// almacenamiento local, cachés de la PWA y service workers. Los datos de la cuenta siguen en el servidor.
 export async function clearUserData() {
-  await fetch("/api/session", { method: "DELETE", cache: "no-store" }).catch(
-    () => {},
-  );
+  await fetch("/api/auth/sign-out", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+    cache: "no-store",
+  }).catch(() => {});
   try {
     for (const k of Object.keys(localStorage))
       if (k.startsWith("np-") || k.startsWith("e4f-"))
