@@ -29,6 +29,14 @@ vi.mock("@/server/auth", () => ({
   },
   isAdmin: () => false,
 }));
+// La habilitación de cuentas usa PostgreSQL; sus reglas se prueban en core/access.test.ts. Aquí, un usuario
+// cuyo id empieza con «bloqueada» representa una cuenta sin acceso.
+vi.mock("@/server/access", () => ({
+  accessDenied: async (u: { id: string }) =>
+    u.id.startsWith("bloqueada")
+      ? new Response(JSON.stringify({ error: "Tu cuenta no está habilitada", acceso: "trial_over" }), { status: 403 })
+      : null,
+}));
 let n = 0;
 /** Cookie de una persona nueva en cada llamada. */
 const newUser = () => `test_user=persona${++n}xxxxxxxx`;
@@ -70,6 +78,15 @@ describe("API del asistente", () => {
     ).toBe(401);
     expect((await memory.GET(req("/api/memory"))).status).toBe(401);
     expect((await chat.GET(req("/api/chat"))).status).toBe(401);
+  });
+
+  it("una cuenta sin habilitar recibe 403 y no gasta IA", async () => {
+    const chat = await import("@/app/api/chat/route");
+    const memory = await import("@/app/api/memory/route");
+    const cookie = "test_user=bloqueada1xxxxxxxx";
+    const r = await chat.POST(req("/api/chat", { method: "POST", body: body("hola"), cookie }));
+    expect(r.status).toBe(403);
+    expect((await memory.GET(req("/api/memory", { cookie }))).status).toBe(403);
   });
 
   it("guarda conversación y memoria por persona; otra persona no ve nada", async () => {

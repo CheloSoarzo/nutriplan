@@ -86,6 +86,9 @@ export default function Ajustes() {
       <Link href="/ajustes/ia" className="mt-2 flex h-11 items-center justify-between rounded-2xl px-4 text-[13px] font-semibold text-accent-strong">
         Consumo de IA (desarrollo) <ChevronRight className="size-4" />
       </Link>
+      <Link href="/ajustes/cuentas" className="flex h-11 items-center justify-between rounded-2xl px-4 text-[13px] font-semibold text-accent-strong">
+        Cuentas y pagos (administración) <ChevronRight className="size-4" />
+      </Link>
 
       <SectionTitle>Privacidad</SectionTitle>
       <Card className="divide-y divide-line p-0">

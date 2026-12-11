@@ -2,12 +2,15 @@
 // (sesión de Better Auth en el servidor + RLS en la base de datos).
 import { removeMemory } from "@/ai/memory";
 import { currentUser } from "@/server/auth";
+import { accessDenied } from "@/server/access";
 import { privateJson, unauthorized } from "@/server/session";
 import { userStore } from "@/server/store";
 
 export async function GET(request: Request) {
   const user = await currentUser(request.headers);
   if (!user) return unauthorized();
+  const denied = await accessDenied(user);
+  if (denied) return denied;
   return privateJson({ items: await (await userStore()).getMemory(user.id) });
 }
 
@@ -15,6 +18,8 @@ export async function GET(request: Request) {
 export async function DELETE(request: Request) {
   const user = await currentUser(request.headers);
   if (!user) return unauthorized();
+  const denied = await accessDenied(user);
+  if (denied) return denied;
   const store = await userStore();
   const id = new URL(request.url).searchParams.get("id");
   const items = id ? removeMemory(await store.getMemory(user.id), id) : [];
