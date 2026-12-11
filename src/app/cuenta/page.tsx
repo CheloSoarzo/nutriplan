@@ -1,0 +1,97 @@
+import Link from "next/link";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { Logo } from "@/components/logo";
+import { currentUser } from "@/server/auth";
+import { getAccess } from "@/server/access";
+import { paymentConfig, userPayments } from "@/server/mercadopago";
+import { PayButton } from "./pay-button";
+import { SignOutButton } from "./sign-out";
+
+export const dynamic = "force-dynamic";
+
+const fecha = (d: Date | string | null) =>
+  d ? new Date(d).toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Santiago" }) : "";
+const pesos = (n: number) => `$${n.toLocaleString("es-CL")}`;
+
+// Estado de la cuenta y pago (Mercado Pago o presencial). Si la cuenta no está habilitada, la app trae aquí.
+export default async function Cuenta({ searchParams }: { searchParams: Promise<{ pago?: string }> }) {
+  const user = await currentUser(await headers());
+  if (!user) redirect("/entrar");
+  const { pago } = await searchParams;
+  const a = await getAccess(user);
+  const cfg = paymentConfig();
+  const pagos = await userPayments(user.id).catch(() => []);
+
+  const texto = {
+    admin: "Cuenta de administración.",
+    open: "Tu cuenta está activa.",
+    active: "Tu cuenta está activa, sin fecha de vencimiento.",
+    trial: `Estás en tu prueba gratis hasta el ${fecha(a.until)}.`,
+    paid: `Tu plan está pagado hasta el ${fecha(a.until)}.`,
+    pending: "Tu cuenta está creada y espera activación.",
+    trial_over: `Tu prueba gratis terminó el ${fecha(a.until)}.`,
+    paid_over: `Tu plan venció el ${fecha(a.until)}.`,
+    suspended: "Tu cuenta está pausada.",
+  }[a.kind];
+  const puedePagar = cfg.enabled && a.kind !== "admin" && a.kind !== "suspended" && a.kind !== "active";
+  const nombre = user.name.trim().split(" ")[0];
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-10">
+      <Logo size={34} />
+      <h1 className="mt-6 text-[28px] font-semibold leading-tight">{nombre ? `Hola, ${nombre}` : "Hola"}</h1>
+
+      {pago === "ok" && (
+        <p className="mt-4 rounded-3xl bg-accent/30 p-4 text-[15px] font-semibold" role="status">
+          ¡Pago recibido! Tu cuenta quedó activa.
+        </p>
+      )}
+      {pago === "pendiente" && (
+        <p className="mt-4 rounded-3xl bg-surface-2 p-4 text-[15px]" role="status">
+          Mercado Pago aún está procesando tu pago. Se activará solo apenas se apruebe; puedes recargar esta página en unos minutos.
+        </p>
+      )}
+      {pago === "rechazado" && (
+        <p className="mt-4 rounded-3xl bg-danger/10 p-4 text-[15px]" role="alert">
+          El pago no se completó. No se hizo ningún cobro; puedes intentarlo de nuevo.
+        </p>
+      )}
+
+      <p className="mt-3 text-[16px] text-ink-2">{texto}</p>
+
+      {puedePagar && (
+        <PayButton label={`Pagar ${pesos(cfg.priceClp)} · ${cfg.days} días con Mercado Pago`} />
+      )}
+      {!a.allowed && (
+        <p className="mt-4 text-[14px] text-ink-2">
+          También puedes pagar en persona o escribirnos a{" "}
+          <a className="font-semibold text-accent-strong" href="mailto:eat4funchile@gmail.com">
+            eat4funchile@gmail.com
+          </a>
+          . Tus datos siguen guardados y vuelven apenas se active.
+        </p>
+      )}
+      {a.allowed && (
+        <Link href="/hoy" className="mt-4 text-center text-[14px] font-semibold text-accent-strong">
+          Volver a la app
+        </Link>
+      )}
+
+      {pagos.length > 0 && (
+        <div className="mt-6 text-[13px] text-ink-3">
+          <p className="font-semibold text-ink-2">Tus pagos</p>
+          {pagos.map((p) => (
+            <p key={p.at}>
+              {fecha(p.at)} · {pesos(p.amount)} · {p.days} días ·{" "}
+              {{ paid: "pagado", failed: "no completado", refunded: "devuelto" }[p.status] ?? p.status}
+            </p>
+          ))}
+        </div>
+      )}
+
+      <p className="mt-6 text-[13px] text-ink-3">Cuenta: {user.email}</p>
+      <SignOutButton />
+    </main>
+  );
+}

@@ -7,6 +7,7 @@ import type { AssistantReply, UserSnapshot } from "@/ai/types";
 import type { CommunicationProfile } from "@/core/personality";
 import { privateJson, unauthorized } from "@/server/session";
 import { currentUser } from "@/server/auth";
+import { accessDenied } from "@/server/access";
 import { userStore, type StoredTurn } from "@/server/store";
 import { budgetLeft, checkUser, spend } from "@/server/rate-limit";
 import { recordMetric } from "@/server/metrics";
@@ -41,6 +42,8 @@ const LIMIT_TEXT = {
 export async function POST(request: Request) {
   const user = await currentUser(request.headers);
   if (!user) return unauthorized();
+  const denied = await accessDenied(user);
+  if (denied) return denied;
   const userId = user.id;
   const fileStore = await userStore();
   let body: Body;
@@ -196,6 +199,8 @@ async function answer(
 export async function GET(request: Request) {
   const user = await currentUser(request.headers);
   if (!user) return unauthorized();
+  const denied = await accessDenied(user);
+  if (denied) return denied;
   const userId = user.id;
   const fileStore = await userStore();
   const p = await getProvider();
@@ -222,6 +227,8 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   const user = await currentUser(request.headers);
   if (!user) return unauthorized();
+  const denied = await accessDenied(user);
+  if (denied) return denied;
   const userId = user.id;
   const fileStore = await userStore();
   const { index, action } = (await request.json().catch(() => ({}))) as {
@@ -243,6 +250,8 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   const user = await currentUser(request.headers);
   if (!user) return unauthorized();
+  const denied = await accessDenied(user);
+  if (denied) return denied;
   const userId = user.id;
   const fileStore = await userStore();
   await fileStore.setConversation(userId, []);
