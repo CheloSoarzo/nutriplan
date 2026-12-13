@@ -36,7 +36,8 @@ export const TASK_LABEL: Record<PrepTaskKind, string> = {
 export type PrepItem = { foodId: string; name: string; grams: number; raw?: { name: string; grams: number } | null };
 export type PrepTask = { kind: PrepTaskKind; label: string; items: PrepItem[]; minutes: number; note: string };
 /** «Lentejas cocidas 540 g (≈ 220 g de lentejas secas)»: misma regla en la app y en el PDF. */
-export const prepItemText = (i: PrepItem) => `${i.name} ${i.grams} g${i.raw ? ` (≈ ${i.raw.grams} g de ${i.raw.name.charAt(0).toLowerCase()}${i.raw.name.slice(1)})` : ""}`;
+const nf = (n: number) => n.toLocaleString("es-CL");
+export const prepItemText = (i: PrepItem) => `${i.name} ${nf(i.grams)} g${i.raw ? ` (≈ ${nf(i.raw.grams)} g de ${i.raw.name.charAt(0).toLowerCase()}${i.raw.name.slice(1)})` : ""}`;
 /** Un uso de la preparación: una comida de la minuta. `servings` = porciones de esa comida (en grupo, una por persona). */
 export type PrepUse = { date: string; label: string; storage: "refrigerador" | "congelador"; thawOn?: string; servings: number };
 export type Preparation = { recipeId: string; title: string; portions: number; uses: PrepUse[]; activeMinutes: number; storage: string[] };

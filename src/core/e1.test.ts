@@ -92,7 +92,9 @@ describe("E1 · coherencia minuta ↔ cocinar ↔ comprar ↔ meal prep", () => 
     for (const i of items) {
       const c = cookingAmount(i.foodId, i.grams, book, foods);
       expect(i.raw?.grams ?? null, i.foodId).toBe(c ? cookingAmount(i.foodId, i.grams, book, foods)!.grams : null);
-      if (i.raw) expect(prepItemText(i)).toMatch(/ g \(≈ \d+ g de /);
+      if (i.raw) expect(prepItemText(i)).toMatch(/ g \(≈ [\d.]+ g de /);
+      // Miles con punto, como en el resto de los documentos (fase E1).
+      expect(prepItemText({ ...i, grams: 1100 })).toContain("1.100 g");
     }
   });
 });
