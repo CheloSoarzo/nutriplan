@@ -1,8 +1,9 @@
-# eat4fun — Matriz de hallazgos y riesgos (fase E1, 1.0.0-rc.1)
+# eat4fun — Matriz de hallazgos y riesgos (fase E, 1.0.0-rc.1)
 
-Fecha: 13/12/2026 · Rama `claude/project-thread-rnp1ff` · PR 9 · Commits E1: `d9a1631`, `0e430f6`, `6ad6441`.
-Regla aplicada: **un hallazgo solo figura como «Corregido» si hay código y una prueba automática que lo cubre**. Lo que
-depende del servidor de producción figura como **No verificado** (no se ha accedido al servidor en la fase E).
+Fecha: 13/12/2026 · Rama `claude/project-thread-rnp1ff` · PR 9 · Commits E1: `d9a1631`, `0e430f6`, `6ad6441`; E2: `603d55f`, `3f59d74`, `4441da9`; E3: `0becf67`, `2c66601`.
+Regla aplicada: **un hallazgo solo figura como «Corregido» si hay código y una prueba automática que lo cubre**.
+«Corregido» significa corregido **en la rama** (no desplegado). El resultado de la auditoría de solo lectura del servidor
+(13/12/2026) **no se incluye en este repositorio público**: está en el informe privado del propietario, fuera de GitHub.
 
 Leyenda de estado: **Corregido** (código + prueba) · **Parcial** (mitigado, queda riesgo) · **Abierto** · **No verificado**
 (depende de producción o de una persona) · **Aceptado** (riesgo conocido, bajo, documentado).
@@ -28,8 +29,8 @@ Bloqueo = bloquea el lanzamiento comercial (no la beta cerrada, salvo que se ind
 | SEG-14 | El servidor confiaba en el snapshot del cliente | Medio | Corregido | `src/server/snapshot.ts` arma el contexto desde la base | `meals.db.test` «el contexto sale de la base: el teléfono no puede cambiar el balance» | — | Claude | No |
 | SEG-15 | Validación débil de `user_state` | Medio | Parcial | `cleanState` (claves permitidas, tipos, 256 KB) + `sanitizeBody` en el servidor para el perfil; diario, agua y objetivos salieron a tablas con esquema | E2E perfil de menor rechazado | El resto de claves (entrenamientos, mediciones) sin esquema interno: solo afectan a la propia persona | Claude | No |
 | SEG-16 | Sin retención automática | Medio | **Corregido en E1** (procedimiento) | `db/ops/retencion.sql` + `npm run db:retencion` (sesiones, verificaciones, intentos, reservas, invitaciones terminadas > 30 d, eventos y uso IA > 400 d) | `retention.db.test.ts` (PG16 y PG17): borra lo vencido, conserva lo vigente y la cuenta | Falta programarlo en el servidor (cron, E2); plazos preliminares | Chelo (plazos) + abogado/a | No |
-| SEG-17 | Operación dependiente de una persona y un equipo | Medio | Abierto | Plan de staging y CI/CD en E2 | — | Llave SSH sin passphrase en un Mac (no verificado) | Chelo + Claude (E2) | Sí |
-| SEG-18 | Sin monitoreo ni alertas | Medio | Abierto | Plan de alertas sin servicios pagados en E2 | — | Una caída o un respaldo fallido no avisan | Claude (E2) | Sí |
+| SEG-17 | Operación dependiente de una persona y un equipo | Medio | Parcial | CI en GitHub Actions (PG16/17, E2E, navegadores) y plan de staging (E2) | CI verde en `4441da9` | Llave SSH sin passphrase en un Mac (no verificado) | Chelo + Claude (E2) | Sí |
+| SEG-18 | Sin monitoreo ni alertas | Medio | Parcial | `/api/health` (E2) + plan de monitoreo (E3) | `csp.spec` salud | Sin configurar en el servidor | Claude (E2) | Sí |
 | SEG-19 | CSRF en API propias | Bajo | Corregido (**E1 completa 2 rutas**) | `foreignOrigin` en `guard` y en rutas directas; E1 agrega `DELETE /api/assistant-data` y `POST /api/pagos/checkout` | E2E «otro sitio no puede cambiar datos con la sesión de la persona» | Sin Origin se acepta (cookie SameSite=Lax) | Claude | No |
 | SEG-20 | Mensaje automático por URL | Bajo | Corregido | `asistente/chat.tsx` rellena sin enviar | E2E «un enlace con ?q= deja el texto escrito pero no lo envía solo» | — | Claude | No |
 | SEG-21 | APIs sin revisar habilitación | Bajo | Corregido | `/api/state` PATCH con `guard(…, { access: true })`; lectura, exportación y borrado siguen permitidos a propósito (derechos) | `server.test` «una cuenta sin habilitar recibe 403 y no gasta IA» (chat y, desde E1, `PATCH /api/state`) | — | Claude | No |
@@ -42,8 +43,8 @@ Bloqueo = bloquea el lanzamiento comercial (no la beta cerrada, salvo que se ind
 | INF-3 | XSS | Info | Vigente + CSP | Un solo script estático; CSP E1 | `csp.spec.ts` | — | Claude | No |
 | INF-4 | Secretos | Info | Vigente | Sin `NEXT_PUBLIC_*` con secretos | — | Rotación de clave Gemini antigua sin verificar | Chelo | No |
 | INF-5 | Subida de archivos | Info | Vigente | Fotos validadas y descartadas; OCR en el navegador | E2E foto y OCR | — | Claude | No |
-| INF-6 | Pagos (webhook) | Info | Vigente + **E1** | HMAC, monto, idempotencia; E1: checkout exige `salesEnabled` o `MP_SANDBOX=1` | `mercadopago.test` (5 pruebas, incluida la nueva) | Validación de sandbox completa en E3 | Claude | Sí (cobros) |
-| INF-7 | Administración por dominio | Info→Medio | **Corregido en E1** | `src/server/admin-list.ts`: dominios públicos (`@gmail.com`, etc.) nunca dan administración; panel y permisos usan la misma lista | `auth.test` «un dominio de correo público nunca da administración» | Sin roles en BD ni registro de auditoría de acciones de administración | Claude | No |
+| INF-6 | Pagos (webhook) | Info | Vigente + **E1 + E3** | HMAC, monto, idempotencia; E1: checkout exige `salesEnabled` o `MP_SANDBOX=1`; E3: con `salesEnabled=false` solo credenciales de prueba (`TEST-` o cuenta `test_user` según Mercado Pago) | `mercadopago.test` «MP_SANDBOX=1 nunca abre un cobro con credenciales reales…» | Estado del servidor: informe privado | Claude | Sí (cobros) |
+| INF-7 | Administración por dominio | Info→Medio | **Corregido (E1 + E3)** | E1: dominios públicos nunca; E3: **solo correos completos**, ninguna entrada por dominio; registro `app.admin_audit` (024) | `auth.test` «solo correos completos…»; `access.test` registro inmutable; E2E con correos explícitos | Sin roles en BD (lista en variable de entorno) | Claude | No |
 | INF-8 | Dependencias | Info | Vigente | `npm audit` 0 vulnerabilidades (13/12/2026, inicio de E1) | — | — | Claude | No |
 
 ## 2. Hallazgos de base de datos (BD-1…13)
@@ -52,7 +53,7 @@ Bloqueo = bloquea el lanzamiento comercial (no la beta cerrada, salvo que se ind
 |---|---|---|---|---|---|---|---|
 | BD-1 | Sin registro alimentario en la base | Alto | Corregido | `app.meal_log` (010), `/api/meals` | `meals.db.test` (caso 2.200, idempotencia, concurrencia) | — | No |
 | BD-2 | Presupuesto IA y superusuario | Alto | Corregido (código) | 007 + 014 | `meals.db.test` | Producción no verificada | Sí (verificar) |
-| BD-3 | Permisos de `eat4fun_web` | Alto | No verificado | Grants en migraciones 005, 007, 021 | Pruebas con rol no superusuario | Membresía real en producción | Sí (verificar) |
+| BD-3 | Permisos de `eat4fun_web` | Alto | Corregido (rama) | Grants 005, 007, 021 y **023** (tablas de Better Auth, hallado en el ensayo E2) | `roles.db.test`; E2E 115/115 como `eat4fun_web` en base nueva | Producción: informe privado | No |
 | BD-4 | Estado en un JSON, último gana | Medio | Corregido | `user_state.versions` (013), conflicto 409 | `meals.db.test` «dos sesiones…» | — | No |
 | BD-5 | Pérdida de escrituras recientes | Alto | Corregido | = SEG-07 | E2E | — | No |
 | BD-6 | Sin validación de contenido | Medio | Parcial | = SEG-15 | E2E | Claves sin esquema interno | No |
@@ -69,7 +70,7 @@ Bloqueo = bloquea el lanzamiento comercial (no la beta cerrada, salvo que se ind
 | Origen | Riesgo | Gravedad | Estado | Evidencia / acción | Responsable | Bloqueo |
 |---|---|---|---|---|---|---|
 | A-1, B-4, C1-8, C4, D | Configuración real de producción (rol de conexión, grants, `AI_VERIFIED_PROVIDERS`, PostgreSQL) | Alto | No verificado | Auditoría de solo lectura en E2 **con autorización previa** | Chelo + Claude | Sí |
-| A-2 | `pg_dump` con dueño no superusuario choca con FORCE RLS | Medio | Abierto | Rol de respaldo con `BYPASSRLS` en el plan de respaldos (E2) | Claude | Sí |
+| A-2 | `pg_dump` con dueño no superusuario choca con FORCE RLS | Medio | **Corregido (rama)** | Confirmado en el ensayo; rol `eat4fun_backup` (LOGIN, BYPASSRLS, `pg_read_all_data`) y `backup-db.sh`; restauración verificada | Claude | No |
 | A-3, B-6, D | Sin copia externa de respaldos | Alto | Abierto | Plan R2 (E2), requiere aprobar costo | Chelo | Sí |
 | B-8, D | Datos de salud en São Paulo | Alto | Abierto | Plan de migración a Santiago (E2), no migrar sin aprobación | Chelo | Sí (antes de datos reales a escala) |
 | B-1, C1-7, D | Gemini real no verificado desde la fase B | Alto | Abierto | Protocolo con presupuesto (E3), sin llamadas pagadas sin aprobación | Chelo (aprobar) + Claude | Sí (para ofrecer IA) |
@@ -85,9 +86,20 @@ Bloqueo = bloquea el lanzamiento comercial (no la beta cerrada, salvo que se ind
 | E1 (nuevo) | Checkout abría cobros solo con tener `MP_ACCESS_TOKEN` | Medio | **Corregido** | `checkoutAllowed` exige `salesEnabled` o `MP_SANDBOX=1`; `/cuenta` oculta el botón | Claude | No |
 | E1 (nuevo) | Dos rutas que cambian datos sin revisar origen | Bajo | **Corregido** | `assistant-data` y `pagos/checkout` | Claude | No |
 | E1 (nuevo) | Administración por dominio público | Medio | **Corregido** | INF-7 | Claude | No |
-| E1 (nuevo) | Acciones de administración sin registro de auditoría propio | Bajo | Abierto | Solo `updated_by`; propuesto para después del lanzamiento | Chelo (decidir) | No |
+| E1 (nuevo) | Acciones de administración sin registro de auditoría propio | Medio | **Corregido (E3)** | Migración 024 `app.admin_audit` (solo agregar, 24 meses): habilitaciones, pausas, notas (sin contenido), config comercial, pagos aprobados; `access.test`, `admin-audit.test` | Claude | No |
 
-## 4. Resumen
+## 4. Hallazgos de E2/E3 en el código
+
+| Id | Hallazgo | Gravedad | Estado | Evidencia | Responsable | Bloqueo |
+|---|---|---|---|---|---|---|
+| E2-1 | `eat4fun_web` sin permisos sobre tablas de Better Auth en una base nueva (`permission denied for table verification`) | Alto | **Corregido** | Migración 023; E2E 115/115 como `eat4fun_web` | Claude | No |
+| E2-2 | Respaldos sin dueños ni permisos: la app no podía usar la base restaurada | Alto | **Corregido** | `backup-db.sh` conserva dueños/permisos; `restore-check.sh` compara políticas, FORCE RLS, grants y funciones | Claude | No |
+| E2-3 | Bloqueo mutuo del pool: con carga, las transacciones por persona ocupaban todas las conexiones y el catálogo esperaba otra (servidor colgado) | **Crítico** | **Corregido** | `sharedDb()` aparte y `connectionTimeoutMillis`; `pool.db.test` lo reproducía y ahora pasa | Claude | No |
+| E2-4 | PDF bajo carga: errores de base mostrados como 404 y sin límite de concurrencia | Medio | **Corregido** | Cola `PDF_CONCURRENCY=2`/`PDF_QUEUE=60`, 503 con `Retry-After`; `pdf-queue.test` | Claude | No |
+| E3-1 | `MP_SANDBOX=1` podía abrir cobros con credenciales reales con `salesEnabled=false` | Medio | **Corregido** | `checkoutPermitted` (solo `TEST-` o `test_user`); ante duda, bloquea | Claude | No |
+| E3-2 | `app.payment`, `app.account_access` y tablas de autenticación sin RLS | Bajo | Aceptado (por diseño) | Solo el servidor (`eat4fun_web`) las usa; `eat4fun_app` sin permisos (`access.test`, `roles.db.test`) | Claude | No |
+
+## 5. Resumen
 
 - SEG-01…25: **16 corregidos con prueba** (01, 02, 03, 05, 07, 09, 10, 12, 14, 16, 19, 20, 21, 22, 24, 25), **2 corregidos en
   código pero no verificados en producción** (04, 08), **5 parciales** (06, 11, 13, 15, 23) y **2 abiertos** (17, 18: operación,
@@ -95,4 +107,6 @@ Bloqueo = bloquea el lanzamiento comercial (no la beta cerrada, salvo que se ind
 - BD-1…13: 9 corregidos, 2 parciales (6, 7), 1 no verificado (3), 1 aceptado (12).
 - Bloqueos de lanzamiento comercial vigentes: verificación del servidor, respaldo externo con restauración probada, staging y
   monitoreo, Gemini real, revisión nutricional, revisión legal, cobros en sandbox, navegadores y dispositivos reales.
-- Ningún hallazgo crítico abierto en el código.
+- E2/E3: un hallazgo **crítico** (E2-3) encontrado en la prueba de carga y corregido con prueba de regresión; E2-1, E2-2,
+  E2-4 y E3-1 corregidos con prueba.
+- Ningún hallazgo crítico abierto en el código de la rama. Los hallazgos del servidor están en el informe privado.
