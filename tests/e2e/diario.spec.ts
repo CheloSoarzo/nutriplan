@@ -85,8 +85,10 @@ test("texto: «dos huevos con una marraqueta y un café con leche» pide complet
 
 test("plan: «Me la comí tal cual» guarda una sola vez aunque se toque dos veces", async ({ page }) => {
   await page.goto("/hoy");
+  await page.waitForLoadState("networkidle"); // ver COMPATIBILIDAD_NAVEGADORES.md (toque perdido durante la hidratación)
   const first = page.locator('a[href^="/comida/"]').first();
   await first.click();
+  await expect(page).toHaveURL(/\/comida\//);
   const btn = page.getByRole("button", { name: "Me la comí tal cual" });
   await btn.dblclick();
   await expect(page.getByTestId("plan-registrada")).toBeVisible();
