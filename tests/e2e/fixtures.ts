@@ -74,6 +74,15 @@ export async function completeOnboarding(page: Page, body: BodyProfile = E2E_BOD
   expect(st.ok()).toBe(true);
 }
 
+/**
+ * Cuenta de administración (fase E): solo correos completos de ADMIN_EMAILS (playwright.config.ts). Cada prueba
+ * usa su propio correo para no compartir enlaces mágicos entre procesos.
+ */
+export async function signInAdmin(page: Page, tag: string) {
+  await signIn(page, `e2e-admin-${tag}@ejemplo.cl`);
+  await completeOnboarding(page);
+}
+
 /** Guarda datos explícitos de la prueba en la cuenta (evaluaciones, medidas…). */
 export async function seed(page: Page, patch: Record<string, unknown>) {
   const r = await page.request.patch("/api/state", { data: patch });

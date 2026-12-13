@@ -63,7 +63,7 @@ export function normalizeQuery(x: Record<string, unknown>): AccountPage["query"]
 }
 
 function adminLists(env = process.env) {
-  // Misma lista que isAdmin (fase E1): un dominio de correo público nunca marca a nadie como administración.
+  // Misma lista que isAdmin: desde la fase E solo correos completos (domains queda vacío).
   const all = adminList(env);
   return { exact: all.filter((x) => !x.startsWith("@")), domains: all.filter((x) => x.startsWith("@")) };
 }

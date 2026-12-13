@@ -3,6 +3,7 @@ import { accessMode, accessState, extendPaid, initialAccess, trialDays, type Acc
 import { db } from "./db";
 import { isAdmin, type CurrentUser } from "./auth";
 import { privateJson } from "./session";
+import { recordAdminAction, type AuditAction, type AuditActor } from "./admin-audit";
 
 type Row = AccessRow & { note: string | null; updated_at: Date };
 
@@ -56,25 +57,74 @@ export type AccessAction =
   | { type: "suspend" }
   | { type: "note"; note: string };
 
-export async function changeAccess(userId: string, action: AccessAction, by: string) {
-  const r = await ensureRow(userId);
-  const pool = db();
-  if (action.type === "activate") {
-    const paid = action.days == null ? null : extendPaid(r.status === "active" ? r.paid_until : null, action.days);
-    await pool.query(
-      "update app.account_access set status = 'active', paid_until = $2, updated_at = now(), updated_by = $3 where user_id = $1",
-      [userId, paid, by],
+const ACTION_NAME = (a: AccessAction): AuditAction =>
+  a.type === "suspend" ? "pausar" : a.type === "note" ? "editar_nota" : a.days == null ? "habilitar_sin_vencimiento" : "habilitar_dias";
+
+/**
+ * Cambia la habilitación de una cuenta y deja registro en app.admin_audit (fase E) en la misma transacción.
+ * Si el cambio falla, se registra el intento con resultado «error». La nota libre nunca va al registro.
+ */
+export async function changeAccess(userId: string, action: AccessAction, by: AuditActor) {
+  const name = ACTION_NAME(action);
+  const days = action.type === "activate" ? action.days : undefined;
+  let before: Row;
+  try {
+    before = await ensureRow(userId);
+  } catch (e) {
+    await recordAdminAction({ actor: by, action: name, target: userId, result: "error", detail: { motivo: "cuenta_no_encontrada", dias: days } }).catch(() => {});
+    throw e;
+  }
+  const c = await db().connect();
+  try {
+    await c.query("begin");
+    let after: { status: string; paid_until: Date | null } | undefined;
+    if (action.type === "activate") {
+      const paid = action.days == null ? null : extendPaid(before.status === "active" ? before.paid_until : null, action.days);
+      after = (
+        await c.query(
+          "update app.account_access set status = 'active', paid_until = $2, updated_at = now(), updated_by = $3 where user_id = $1 returning status, paid_until",
+          [userId, paid, by.label],
+        )
+      ).rows[0];
+    } else if (action.type === "suspend") {
+      after = (
+        await c.query(
+          "update app.account_access set status = 'suspended', updated_at = now(), updated_by = $2 where user_id = $1 returning status, paid_until",
+          [userId, by.label],
+        )
+      ).rows[0];
+    } else {
+      after = (
+        await c.query("update app.account_access set note = $2, updated_at = now(), updated_by = $3 where user_id = $1 returning status, paid_until", [
+          userId,
+          action.note.slice(0, 200) || null,
+          by.label,
+        ])
+      ).rows[0];
+    }
+    await recordAdminAction(
+      {
+        actor: by,
+        action: name,
+        target: userId,
+        result: after ? "ok" : "error",
+        detail: {
+          estado_antes: before.status,
+          estado_despues: after?.status ?? null,
+          vence_antes: before.paid_until,
+          vence_despues: after?.paid_until ?? null,
+          dias: days,
+          nota_cambiada: action.type === "note" ? true : undefined,
+        },
+      },
+      c,
     );
-  } else if (action.type === "suspend") {
-    await pool.query(
-      "update app.account_access set status = 'suspended', updated_at = now(), updated_by = $2 where user_id = $1",
-      [userId, by],
-    );
-  } else {
-    await pool.query("update app.account_access set note = $2, updated_at = now(), updated_by = $3 where user_id = $1", [
-      userId,
-      action.note.slice(0, 200) || null,
-      by,
-    ]);
+    await c.query("commit");
+  } catch (e) {
+    await c.query("rollback").catch(() => {});
+    await recordAdminAction({ actor: by, action: name, target: userId, result: "error", detail: { estado_antes: before.status, dias: days } }).catch(() => {});
+    throw e;
+  } finally {
+    c.release();
   }
 }

@@ -6,6 +6,7 @@ import { accessMode, trialDays } from "@/core/access";
 import { currentUser, isAdmin } from "@/server/auth";
 import Link from "next/link";
 import { changeAccess, type AccountListItem } from "@/server/access";
+import { adminActor, recentAdminActions, recordAdminAction } from "@/server/admin-audit";
 import { adminTotals, listAccountsPage } from "@/server/admin";
 
 export const dynamic = "force-dynamic";
@@ -21,16 +22,17 @@ async function admin() {
 
 async function act(form: FormData) {
   "use server";
-  const me = await admin();
+  const actor = adminActor(await admin());
   const id = String(form.get("id") ?? "");
   const what = String(form.get("what") ?? "");
   if (!id) return;
-  if (what === "suspend") await changeAccess(id, { type: "suspend" }, me.email);
-  else if (what === "note") await changeAccess(id, { type: "note", note: String(form.get("note") ?? "") }, me.email);
-  else if (what === "forever") await changeAccess(id, { type: "activate", days: null }, me.email);
+  if (what === "suspend") await changeAccess(id, { type: "suspend" }, actor);
+  else if (what === "note") await changeAccess(id, { type: "note", note: String(form.get("note") ?? "") }, actor);
+  else if (what === "forever") await changeAccess(id, { type: "activate", days: null }, actor);
   else {
     const days = Number(what);
-    if (Number.isFinite(days) && days > 0 && days <= 400) await changeAccess(id, { type: "activate", days }, me.email);
+    if (Number.isFinite(days) && days > 0 && days <= 400) await changeAccess(id, { type: "activate", days }, actor);
+    else await recordAdminAction({ actor, action: "habilitar_dias", target: id, result: "rechazado", detail: { motivo: "dias_fuera_de_rango" } });
   }
   revalidatePath("/ajustes/cuentas");
 }
@@ -69,7 +71,7 @@ function Btn({ id, what, children, tone }: { id: string; what: string; children:
 export default async function Cuentas({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await admin();
   const sp = await searchParams;
-  const [page, totals] = await Promise.all([listAccountsPage(sp), adminTotals()]);
+  const [page, totals, audit] = await Promise.all([listAccountsPage(sp), adminTotals(), recentAdminActions(20)]);
   const q = page.query;
   const mode = accessMode();
   const link = (over: Record<string, string | number | null>) => {
@@ -195,9 +197,33 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
           <p className="mt-1 px-1 text-[11px] text-ink-3">Eventos sin datos de salud, con identificadores cifrados. No incluye conversiones: aún no hay cobros.</p>
         </>
       )}
+      <SectionTitle>Registro de acciones de administración</SectionTitle>
+      <Card className="divide-y divide-line p-0" data-testid="admin-auditoria">
+        {audit.length === 0 && <p className="p-3 text-[13px] text-ink-3">Aún no hay acciones registradas.</p>}
+        {audit.map((a, i) => (
+          <div key={i} className="px-3 py-2 text-[12px]">
+            <p className="font-semibold">
+              {AUDIT_LABEL[a.action]} · <span className={a.result === "ok" ? "" : "text-danger"}>{a.result}</span>
+            </p>
+            <p className="text-ink-3">
+              {new Date(a.at).toLocaleString("es-CL", { timeZone: "America/Santiago" })} · {a.actor.replace(/^admin:/, "")}
+              {a.target ? ` · cuenta ${a.target.slice(0, 12)}` : ""}
+            </p>
+          </div>
+        ))}
+      </Card>
+      <p className="mt-1 px-1 text-[11px] text-ink-3">Solo se agrega; no se puede editar ni borrar. Sin notas, datos de salud ni credenciales. Se conserva 24 meses.</p>
     </div>
   );
 }
+
+const AUDIT_LABEL: Record<string, string> = {
+  habilitar_dias: "Habilitar por días",
+  habilitar_sin_vencimiento: "Habilitar sin vencimiento",
+  pausar: "Pausar cuenta",
+  editar_nota: "Editar nota",
+  config_comercial: "Configuración comercial",
+};
 
 const EVENT_LABEL: Record<string, string> = {
   cuenta_creada: "Cuentas creadas",

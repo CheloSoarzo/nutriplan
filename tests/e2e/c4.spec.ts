@@ -4,7 +4,7 @@
 // Sin Gemini. Capturas y PDF de ejemplo en test-results/fase-c4.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { Browser, Page } from "@playwright/test";
-import { completeOnboarding, E2E_BODY, expect, magicLinkFor, signIn, test } from "./fixtures";
+import { completeOnboarding, E2E_BODY, expect, magicLinkFor, signIn, signInAdmin, test } from "./fixtures";
 import { addDays, localDate } from "../../src/core/dates";
 
 const TODAY = localDate();
@@ -292,9 +292,11 @@ test("familia de 4: modalidad Familia, invitaciones por correo y código, aislam
 });
 
 test("panel de administración: paginación y filtros reales", async ({ page }) => {
+  await signInAdmin(page, "panel");
   await page.goto("/ajustes/cuentas");
   await expect(page.getByTestId("admin-totales")).toBeVisible();
   await expect(page.getByTestId("admin-cuenta").first()).toBeVisible();
+  await expect(page.getByTestId("admin-auditoria")).toBeVisible();
   await page.getByRole("combobox", { name: "Estado" }).selectOption("con_acceso");
   await page.getByRole("button", { name: "Filtrar" }).click();
   await expect(page).toHaveURL(/state=con_acceso/);

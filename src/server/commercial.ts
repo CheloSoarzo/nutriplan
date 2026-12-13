@@ -3,6 +3,7 @@
 // No activa cobros: salesEnabled debe quedar en false (lo valida commercialProblems).
 import { DEFAULT_COMMERCIAL, commercialProblems, type CommercialConfig } from "@/core/commercial";
 import { db, sharedDb } from "./db";
+import { recordAdminAction, type AuditActor } from "./admin-audit";
 
 let cache: { at: number; version: number; config: CommercialConfig } | null = null;
 const TTL = 60_000;
@@ -38,9 +39,12 @@ export async function commercialHistory() {
 }
 
 /** Guarda una versión nueva. baseVersion evita pisar un cambio de otra persona (409). */
-export async function saveCommercialConfig(config: unknown, baseVersion: number, note: string, by: string) {
+export async function saveCommercialConfig(config: unknown, baseVersion: number, note: string, by: AuditActor) {
   const problems = commercialProblems(config);
-  if (problems.length) return { ok: false as const, status: 422, problems };
+  if (problems.length) {
+    await recordAdminAction({ actor: by, action: "config_comercial", target: null, result: "rechazado", detail: { version: baseVersion, motivo: "config_invalida" } });
+    return { ok: false as const, status: 422, problems };
+  }
   const c = await db().connect();
   try {
     await c.query("begin");
@@ -49,19 +53,22 @@ export async function saveCommercialConfig(config: unknown, baseVersion: number,
     const current = cur.rows[0]?.v ?? 0;
     if (current !== baseVersion) {
       await c.query("rollback");
+      await recordAdminAction({ actor: by, action: "config_comercial", target: null, result: "rechazado", detail: { version: baseVersion, motivo: "version_cambio" } });
       return { ok: false as const, status: 409, problems: ["La configuración cambió mientras la editabas. Recarga."] };
     }
     await c.query("insert into app.commercial_config (version, config, note, created_by) values ($1, $2, $3, $4)", [
       current + 1,
       JSON.stringify(config),
       note.slice(0, 200) || null,
-      by,
+      by.label,
     ]);
+    await recordAdminAction({ actor: by, action: "config_comercial", target: null, result: "ok", detail: { version: current + 1 } }, c);
     await c.query("commit");
     resetCommercialCache();
     return { ok: true as const, version: current + 1 };
   } catch (e) {
     await c.query("rollback").catch(() => {});
+    await recordAdminAction({ actor: by, action: "config_comercial", target: null, result: "error", detail: { version: baseVersion } }).catch(() => {});
     throw e;
   } finally {
     c.release();

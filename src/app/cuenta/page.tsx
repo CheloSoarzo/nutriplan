@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { currentUser } from "@/server/auth";
 import { getAccess } from "@/server/access";
-import { checkoutAllowed, paymentConfig, userPayments } from "@/server/mercadopago";
+import { checkoutPermitted, paymentConfig, userPayments } from "@/server/mercadopago";
 import { commercialConfig } from "@/server/commercial";
 import { PayButton } from "./pay-button";
 import { SignOutButton } from "./sign-out";
@@ -41,7 +41,7 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
     suspended: "Tu cuenta está pausada.",
   }[a.kind];
   const cfg = paymentConfig();
-  const puedePagar = checkoutAllowed(ventas) && a.kind !== "admin" && a.kind !== "suspended" && a.kind !== "active";
+  const puedePagar = (await checkoutPermitted(ventas)) && a.kind !== "admin" && a.kind !== "suspended" && a.kind !== "active";
   const nombre = user.name.trim().split(" ")[0];
 
   return (

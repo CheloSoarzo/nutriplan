@@ -14,7 +14,8 @@ export default defineConfig({
       AI_LIMIT_PER_MINUTE: "100",
       MAIL_MODE: "local",
       AUTH_RATE_LIMIT: "0",
-      ADMIN_EMAILS: "@ejemplo.cl",
+      // Fase E: administración solo por correos completos (un dominio ya no da administración).
+      ADMIN_EMAILS: ["panel", "org-light", "org-dark", "ia-light", "ia-dark", "ia-flujo"].map((t) => `e2e-admin-${t}@ejemplo.cl`).join(","),
       BETTER_AUTH_URL: "http://localhost:3000",
       BETTER_AUTH_SECRET: "e2e-solo-pruebas-no-usar-en-produccion-0123456789",
       DATABASE_URL: process.env.DATABASE_URL ?? "postgres://eat4fun:eat4fun_dev@127.0.0.1:5432/eat4fun",

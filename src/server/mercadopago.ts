@@ -4,6 +4,7 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { db } from "./db";
 import { changeAccess } from "./access";
+import { systemActor } from "./admin-audit";
 
 type Env = Record<string, string | undefined>;
 const API = "https://api.mercadopago.com";
@@ -29,6 +30,44 @@ export function checkoutAllowed(salesEnabled: boolean, env: Env = process.env) {
 }
 
 type Fetch = typeof fetch;
+
+const testCredentialCache = new Map<string, { ok: boolean; until: number }>();
+
+/**
+ * ¿El token es de prueba? «TEST-…» lo es. Un token «APP_USR-…» puede ser de producción o de una cuenta de prueba
+ * de Mercado Pago: solo se acepta si Mercado Pago dice que la cuenta tiene la etiqueta «test_user». Ante cualquier
+ * duda (error, sin red, respuesta inesperada) se considera NO de prueba. Se recuerda 1 hora por token (en memoria,
+ * por su huella, nunca el token).
+ */
+export async function isTestCredential(env: Env = process.env, fetchImpl: Fetch = fetch, now = Date.now()): Promise<boolean> {
+  const token = env.MP_ACCESS_TOKEN ?? "";
+  if (!token) return false;
+  if (token.startsWith("TEST-")) return true;
+  const key = createHmac("sha256", "e4f-mp-cache").update(token).digest("hex");
+  const hit = testCredentialCache.get(key);
+  if (hit && hit.until > now) return hit.ok;
+  let ok = false;
+  try {
+    const me = await mp("/users/me", { method: "GET" }, env, fetchImpl);
+    ok = Array.isArray(me?.tags) && me.tags.includes("test_user");
+  } catch {
+    ok = false;
+  }
+  testCredentialCache.set(key, { ok, until: now + (ok ? 3_600_000 : 60_000) });
+  return ok;
+}
+
+/**
+ * Fase E (pedido del propietario): con salesEnabled=false, MP_SANDBOX=1 nunca permite iniciar un cobro con
+ * credenciales reales. Solo con salesEnabled=true se aceptan credenciales de producción.
+ */
+export async function checkoutPermitted(salesEnabled: boolean, env: Env = process.env, fetchImpl: Fetch = fetch): Promise<boolean> {
+  if (!checkoutAllowed(salesEnabled, env)) return false;
+  if (salesEnabled) return true;
+  const ok = await isTestCredential(env, fetchImpl);
+  if (!ok) console.error("[pagos] MP_SANDBOX=1 con credenciales que no son de prueba: cobro bloqueado");
+  return ok;
+}
 
 async function mp(path: string, init: RequestInit, env: Env, fetchImpl: Fetch) {
   const token = env.MP_ACCESS_TOKEN;
@@ -124,7 +163,7 @@ export async function syncOrder(
       [ref, st, String(order.id)],
     );
     // Si la cuenta ya se eliminó, el pago queda registrado (anonimizado) y no hay acceso que activar.
-    if (upd.rowCount && row.user_id) await changeAccess(row.user_id, { type: "activate", days: row.days }, "mercadopago");
+    if (upd.rowCount && row.user_id) await changeAccess(row.user_id, { type: "activate", days: row.days }, systemActor("mercadopago"));
     return "paid";
   }
   const mapped = st === "refunded" ? "refunded" : ["failed", "canceled", "expired"].includes(st) ? "failed" : "created";

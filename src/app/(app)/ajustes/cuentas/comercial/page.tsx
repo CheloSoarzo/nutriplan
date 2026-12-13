@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { Card, PageHeader, SectionTitle } from "@/components/ui";
 import { currentUser, isAdmin } from "@/server/auth";
+import { adminActor } from "@/server/admin-audit";
 import { commercialConfig, commercialHistory, saveCommercialConfig } from "@/server/commercial";
 import { aiCostEstimate, TIERS } from "@/core/commercial";
 import { usdToClp } from "@/ai/pricing";
@@ -24,7 +25,7 @@ async function save(form: FormData) {
   } catch {
     redirect("/ajustes/cuentas/comercial?error=json");
   }
-  const r = await saveCommercialConfig(parsed, Number(form.get("base")), String(form.get("note") ?? ""), me.email);
+  const r = await saveCommercialConfig(parsed, Number(form.get("base")), String(form.get("note") ?? ""), adminActor(me));
   revalidatePath("/ajustes/cuentas/comercial");
   redirect(r.ok ? `/ajustes/cuentas/comercial?ok=${r.version}` : `/ajustes/cuentas/comercial?error=${encodeURIComponent(r.problems.join(" "))}`);
 }

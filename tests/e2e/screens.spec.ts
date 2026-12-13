@@ -1,4 +1,4 @@
-import { expect, test, signIn, completeOnboarding, seed, E2E_BODY, E2E_TARGETS, kcal, magicLinkFor, ask } from "./fixtures";
+import { expect, test, signIn, signInAdmin, completeOnboarding, seed, E2E_BODY, E2E_TARGETS, kcal, magicLinkFor, ask } from "./fixtures";
 import { test as publicTest } from "@playwright/test";
 import { shortDate } from "../../src/lib/format";
 import { todayIso } from "../../src/mocks/plan";
@@ -44,6 +44,9 @@ for (const scheme of ["light", "dark"] as const) {
         const errors: string[] = [];
         page.on("pageerror", (e) => errors.push(e.message));
         page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+        // El panel de demostración es solo para administración (correo explícito en ADMIN_EMAILS, fase E).
+        if (name === "15-panel-templo-m") await signInAdmin(page, `org-${scheme}`);
+        if (name === "19-consumo-ia") await signInAdmin(page, `ia-${scheme}`);
         const res = await page.goto(path);
         expect(res?.status()).toBe(200);
         if (name === "11-resultado-texto") await page.getByText("Total (lo confirma el servidor al guardar)").waitFor();
@@ -315,6 +318,7 @@ publicTest("entrar: sin sesión, la app lleva a /entrar y ofrece Google y enlace
 });
 
 test("flujo: consumo de IA muestra métricas sin contenido", async ({ page }) => {
+  await signInAdmin(page, "ia-flujo");
   await ask(page, "¿Cómo va mi día?");
   await expect(page.locator('[data-mode]').first()).toBeVisible();
   await page.goto("/ajustes/ia");

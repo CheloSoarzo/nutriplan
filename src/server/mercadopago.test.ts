@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { checkoutAllowed, paymentConfig, validSignature } from "./mercadopago";
+import { checkoutAllowed, checkoutPermitted, isTestCredential, paymentConfig, validSignature } from "./mercadopago";
 
 describe("firma del webhook de Mercado Pago", () => {
   const secret = "secreto-de-prueba";
@@ -19,6 +19,35 @@ describe("firma del webhook de Mercado Pago", () => {
     expect(checkoutAllowed(false, { MP_ACCESS_TOKEN: "TEST-x", MP_SANDBOX: "1" })).toBe(true);
     expect(checkoutAllowed(true, { MP_ACCESS_TOKEN: "x" })).toBe(true);
     expect(checkoutAllowed(true, {})).toBe(false);
+  });
+
+  it("MP_SANDBOX=1 nunca abre un cobro con credenciales reales si salesEnabled=false (fase E)", async () => {
+    const calls: string[] = [];
+    const reply = (tags: string[] | null, status = 200) =>
+      (async (u: string | URL | Request) => {
+        calls.push(String(u));
+        return new Response(JSON.stringify(tags ? { id: 1, tags } : {}), { status });
+      }) as typeof fetch;
+    const sandbox = (token: string) => ({ MP_ACCESS_TOKEN: token, MP_SANDBOX: "1" });
+    // TEST- no necesita consultar a Mercado Pago.
+    expect(await checkoutPermitted(false, sandbox("TEST-1"), reply(null))).toBe(true);
+    expect(calls).toHaveLength(0);
+    // APP_USR de cuenta de prueba: Mercado Pago la marca test_user.
+    expect(await checkoutPermitted(false, sandbox("APP_USR-prueba"), reply(["normal", "test_user"]))).toBe(true);
+    // APP_USR real, error de Mercado Pago o sin red: bloqueado.
+    expect(await checkoutPermitted(false, sandbox("APP_USR-real"), reply(["normal"]))).toBe(false);
+    expect(await checkoutPermitted(false, sandbox("APP_USR-err"), reply(["test_user"], 500))).toBe(false);
+    const offline = (async () => {
+      throw new Error("sin red");
+    }) as typeof fetch;
+    expect(await checkoutPermitted(false, sandbox("APP_USR-off"), offline)).toBe(false);
+    expect(await isTestCredential({}, offline)).toBe(false);
+    // Sin MP_SANDBOX ni ventas: ni se consulta.
+    const before = calls.length;
+    expect(await checkoutPermitted(false, { MP_ACCESS_TOKEN: "APP_USR-x" }, reply(["test_user"]))).toBe(false);
+    expect(calls.length).toBe(before);
+    // Ventas activas (decisión futura del propietario): credenciales de producción permitidas.
+    expect(await checkoutPermitted(true, { MP_ACCESS_TOKEN: "APP_USR-real" }, reply(["normal"]))).toBe(true);
   });
 
   it("precio y días por defecto", () => {
