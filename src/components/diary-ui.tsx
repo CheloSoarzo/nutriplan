@@ -8,6 +8,7 @@ import { formatNumber } from "@/core/nutrition";
 import { SLOT_LABEL, SLOTS, slotFromPlan, type Slot } from "@/core/meal-log";
 import { PLAN_BLOCKED_TEXT } from "@/core/targets";
 import { localDate } from "@/core/dates";
+import { foodName, unitOf } from "@/lib/format";
 import { usePrototype } from "./prototype-provider";
 import { addWater, deleteMeal, deleteWater, saveMeal, updateMeal, useDaySummary, type DaySummary, type MealView } from "./diary-client";
 
@@ -305,12 +306,16 @@ export function WaterCard({ day, className }: { day: DaySummary | null; classNam
  * «Me la comí tal cual»: registra la comida del plan como consumida. El servidor arma los ingredientes desde el
  * plan (no confía en el teléfono) y la clave plan:<id> evita duplicarla con un doble toque.
  */
-export function PlanMealLog({ mealId, planSlot, date, today }: { mealId: string; planSlot: string; date: string; today: string }) {
+export function PlanMealLog({ mealId, planSlot, date, today, items }: { mealId: string; planSlot: string; date: string; today: string; items?: { foodId: string; grams: number; measure?: string | null }[] }) {
   const { day } = useDaySummary(date);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Minuta guardada (fase C2): primero se muestran los ingredientes y cantidades de esa versión y se pide confirmar.
+  const [confirming, setConfirming] = useState(false);
   if (date > today) return null;
-  const logged = day?.meals.find((m) => m.plannedMealId === mealId);
+  // Una comida de la minuta cuenta como registrada aunque después cambie la versión de la minuta.
+  const base = (id: string | null) => id?.replace(/-v\d+-(\d{4}-\d{2}-\d{2}-\d+)$/, "-$1");
+  const logged = day?.meals.find((m) => m.plannedMealId === mealId || (mealId.startsWith("pl-") && base(m.plannedMealId) === base(mealId)));
   if (logged)
     return (
       <p className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-surface-2 text-[15px] font-semibold" data-testid="plan-registrada">
@@ -324,9 +329,36 @@ export function PlanMealLog({ mealId, planSlot, date, today }: { mealId: string;
     setBusy(false);
     if (!r.ok) setError(r.error);
   };
+  if (items && confirming)
+    return (
+      <div className="rounded-2xl border border-line bg-surface p-4" data-testid="confirmar-plan">
+        <p className="text-[15px] font-semibold">¿Registrar esto en tu diario?</p>
+        <ul className="mt-2 text-[14px] text-ink-2">
+          {items.map((i, k) => (
+            <li key={`${i.foodId}-${k}`}>
+              {foodName(i.foodId)} · {formatNumber(i.grams)} {unitOf(i.foodId)}
+              {i.measure ? ` (≈ ${i.measure})` : ""}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-[12px] text-ink-3">Planificado no es consumido: solo se registra cuando confirmas.</p>
+        <div className="mt-3 grid gap-2">
+          <button onClick={ate} disabled={busy || !day} className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-accent text-[15px] font-semibold text-accent-ink disabled:opacity-40">
+            {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Confirmar registro
+          </button>
+          <Link href={`/registro/resultado?plan=${encodeURIComponent(mealId)}&fecha=${date}`} className="flex h-12 items-center justify-center rounded-2xl border border-line bg-surface text-[15px] font-semibold">
+            Ajustar cantidades antes
+          </Link>
+          <button onClick={() => setConfirming(false)} className="h-10 text-[14px] text-ink-2">
+            Cancelar
+          </button>
+        </div>
+        {error && <p className="mt-2 text-center text-[13px] text-danger" role="alert">{error}</p>}
+      </div>
+    );
   return (
     <>
-      <button onClick={ate} disabled={busy || !day} className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-accent text-[15px] font-semibold text-accent-ink disabled:opacity-40">
+      <button onClick={items ? () => setConfirming(true) : ate} disabled={busy || !day} className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-accent text-[15px] font-semibold text-accent-ink disabled:opacity-40">
         {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Me la comí tal cual
       </button>
       <Link href={`/registro/resultado?plan=${encodeURIComponent(mealId)}&fecha=${date}`} className="flex h-12 items-center justify-center rounded-2xl border border-line bg-surface text-[15px] font-semibold">

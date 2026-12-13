@@ -1,5 +1,24 @@
 # Registro de cambios
 
+## 0.9.0-c2 — 13/12/2026 · Fase C, bloque C2: minutas y PDF
+
+Rama `claude/project-thread-rnp1ff` (PR 9); no desplegado. Detalle en `docs/fase-c2.md`.
+
+- **Minutas guardadas** (migración 017): generador de día, semana, 15 días o mes, sin IA y determinista, con 65
+  recetas chilenas simples, gustos, alergias, rutina, tiempo de cocina, variedad, ingredientes a usar y
+  entrenamientos. Tolerancias documentadas; si no se puede, explica por qué.
+- **Edición parcial con confirmación:** otro plato, más rápida, ingrediente equivalente, porción, hora, bloquear,
+  regenerar día o todo y restaurar versión. Versiones inmutables, idempotencia y control de concurrencia.
+- **«Me la comí tal cual»** desde la minuta: muestra ingredientes, permite ajustar y confirma; no duplica.
+- **PDF** detallado, para el refrigerador y de supermercado, en color o blanco y negro, con opciones y QR opcional.
+- **Lista de compras persistente** por sección, con cantidades crudas estimadas y unidades.
+- **Asistente:** pedidos de minuta sin IA con botones que llevan a confirmar.
+- **Correcciones C1:** alergia con información incompleta no se recomienda; gel fuera de los cálculos; porciones de
+  EE. UU. revisadas; peso propio de la unidad; peso comestible/crudo/cocido explícito; brechas chilenas priorizadas.
+- Plan: navegación a la semana anterior y siguiente.
+- Exportación v4 (minutas, lista y unidades propias).
+- Pruebas: 317 unitarias (PG16 y PG17) y 91 E2E (PG16 y PG17). Gemini real no se probó.
+
 ## 0.9.0-c1 — 13/12/2026 · Fase C, bloque C1: catálogo y preferencias
 
 Rama `claude/project-thread-rnp1ff` (PR 9); no desplegado. La versión 0.9.0 queda para cuando estén C2, C3 y C4.

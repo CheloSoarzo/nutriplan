@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import { dayFrom, planIntent } from "./plan-intents";
+import { respond } from "./orchestrator";
+import type { ChatProvider, UserSnapshot } from "./types";
+
+// 2026-12-14 es lunes.
+const base: UserSnapshot = { today: "2026-12-14", trainings: [], bodyEvals: [], measurements: [], overrides: {}, targets: null };
+const plan = {
+  id: "11111111-2222-3333-4444-555555555555",
+  start: "2026-12-14",
+  end: "2026-12-20",
+  days: ["2026-12-14", "2026-12-15", "2026-12-16"].map((date) => ({
+    date,
+    meals: [
+      { ref: `pl-x-v1-${date}-0`, slot: "desayuno", label: "Desayuno", title: "Avena con plátano", locked: false },
+      { ref: `pl-x-v1-${date}-1`, slot: "almuerzo", label: "Almuerzo", title: "Porotos con riendas", locked: date === "2026-12-16" },
+    ],
+  })),
+};
+const withPlan = { ...base, plan };
+
+describe("pedidos sobre la minuta (sin IA)", () => {
+  it("fechas por nombre de día", () => {
+    expect(dayFrom("el miercoles", "2026-12-14")).toBe("2026-12-16");
+    expect(dayFrom("manana", "2026-12-14")).toBe("2026-12-15");
+    expect(dayFrom("el lunes", "2026-12-14")).toBe("2026-12-14");
+  });
+
+  it("«Hazme una minuta para la próxima semana» abre el generador con período e inicio", () => {
+    const r = planIntent("Hazme una minuta para la próxima semana", base)!;
+    expect(r.intent).toBe("generar_minuta");
+    expect(r.actions[0]).toEqual({ kind: "open", label: "Revisar y generar", href: "/plan/generar?periodo=semana&inicio=2026-12-21" });
+    expect(planIntent("Arma una minuta para el mes", base)!.actions[0]).toMatchObject({ href: expect.stringContaining("periodo=mes") });
+  });
+
+  it("con el plan bloqueado por salud no ofrece generar", () => {
+    const r = planIntent("Hazme una minuta", { ...base, planBlocked: true })!;
+    expect(r.actions[0].kind === "open" && r.actions[0].href).toBe("/anamnesis");
+  });
+
+  it("«Cambia el almuerzo del miércoles» lleva a esa comida guardada", () => {
+    const r = planIntent("Cambia el almuerzo del miércoles", withPlan)!;
+    expect(r.intent).toBe("cambiar_comida_minuta");
+    expect(r.actions[0]).toMatchObject({ kind: "open", href: "/comida/pl-x-v1-2026-12-16-1" });
+    expect(r.text).toContain("la bloqueaste");
+    expect(r.text).toContain("nada cambia hasta que lo confirmes");
+  });
+
+  it("sin minuta guardada propone generarla", () => {
+    expect(planIntent("Cambia el almuerzo del miércoles", base)!.intent).toBe("sin_minuta");
+    expect(planIntent("Descarga mi minuta", base)!.actions[0]).toMatchObject({ href: "/plan/generar" });
+  });
+
+  it("descargar y lista de compras", () => {
+    expect(planIntent("Descarga mi minuta", withPlan)!.actions[0]).toMatchObject({ href: `/plan/descargar?minuta=${plan.id}&formato=A` });
+    expect(planIntent("Quiero la minuta en pdf para el refrigerador", withPlan)!.actions[0]).toMatchObject({ href: expect.stringContaining("formato=B") });
+    const c = planIntent("Muéstrame mi lista de supermercado", withPlan)!;
+    expect(c.intent).toBe("ver_lista_compras");
+    expect(c.actions[0]).toMatchObject({ href: "/compras" });
+  });
+
+  it("no captura preguntas que no son de la minuta", () => {
+    expect(planIntent("¿Cuánta proteína llevo hoy?", withPlan)).toBeNull();
+    expect(planIntent("Almorcé arroz con pollo", withPlan)).toBeNull();
+    expect(planIntent("¿Qué como antes de entrenar?", withPlan)).toBeNull();
+  });
+
+  it("el asistente responde sin llamar al modelo y no dice que guardó algo", async () => {
+    let calls = 0;
+    const provider: ChatProvider = { id: "espia", external: true, chat: async () => { calls++; return { content: "x", toolCalls: [] }; } };
+    const { reply, stats } = await respond(
+      { messages: [{ role: "user", content: "Cambia el almuerzo del miércoles" }], snapshot: withPlan, profile: undefined as never, consentExternal: true },
+      { provider, env: {} },
+    );
+    expect(calls).toBe(0);
+    expect(stats.promptTokens).toBe(0);
+    expect(reply.mode).toBe("sistema");
+    expect(reply.text).not.toMatch(/guard[eé]|qued[oó] guardad|listo/i);
+    expect(reply.actions[0].kind).toBe("open");
+  });
+});

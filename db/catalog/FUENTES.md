@@ -68,10 +68,47 @@ contaminación cruzada.** Falta revisión profesional.
 
 ## 4. Brechas conocidas (no se rellenaron con datos inventados)
 
-Quesillo, merluza, congrio, reineta, merkén, longaniza, chorizo chileno, porotos granados, lúcuma, chirimoya y otros
-alimentos típicos no están en SR Legacy. Quedan para una fuente chilena verificable (por ejemplo, tablas de
-composición de alimentos de Chile) cuando Chelo la autorice. Mientras tanto se pueden crear como alimento propio
-con los valores de la etiqueta.
+La chirimoya sí está (USDA «Cherimoya, raw»). Los demás alimentos de abajo no están en SR Legacy y **no se
+agregaron**: no hay una fuente autorizada con licencia verificada. Mientras tanto la persona puede crearlos como
+alimento propio con los valores de la etiqueta (nunca valen cero por defecto). Lista priorizada (C2), por cuánto se
+comen en Chile y cuánto pesan en una minuta:
+
+| Prioridad | Alimento | Por qué importa | Fuentes posibles (todas: **licencia por verificar, requiere autorización de Chelo**) |
+|---|---|---|---|
+| 1 | Quesillo | Once y desayuno; reemplazo directo del queso fresco | Tabla de composición de alimentos chilenos (INTA, U. de Chile); etiqueta nutricional del fabricante (Reglamento Sanitario de los Alimentos) |
+| 2 | Merluza | Pescado más barato y común | Tabla INTA; tablas LATINFOODS/FAO INFOODS |
+| 3 | Porotos granados | Plato de temporada (verano) | Tabla INTA |
+| 4 | Reineta | Pescado frecuente en almuerzos | Tabla INTA; LATINFOODS |
+| 5 | Longaniza y chorizo chileno | Asados y completos; mucho sodio y grasa | Etiquetas de fabricantes (varían por marca: mejor como alimento propio) |
+| 6 | Congrio | Caldillo | Tabla INTA |
+| 7 | Lúcuma | Postres y helados | Tabla INTA; Tablas peruanas de composición de alimentos (INS/CENAN, Perú) |
+| 8 | Merkén | Condimento; aporta poco a la energía del día | Etiqueta del fabricante |
+
+Antes de importar cualquiera: confirmar licencia y condiciones de uso por escrito, pedir permiso de acceso al dominio,
+guardar fuente, fecha y referencia por alimento, y no copiar equivalencias que la fuente no publique. Open Food Facts
+no se usa (licencia ODbL, ver auditoría).
+
+### Porciones y pesos (revisión C2)
+
+- Se quitaron porciones de EE. UU. que no sirven en Chile (lata, bistec, sobre, barra, envase, sándwich) y las
+  «unidades» de más de 400 g. Quedan taza, cucharada, cucharadita y unidades razonables.
+- Todos los gramos del catálogo son **peso comestible**: sin cáscara, hueso, piel ni desechos. SR Legacy no trae el
+  peso bruto ni el porcentaje de desecho por alimento, así que eat4fun **no calcula peso bruto** (no se inventa).
+- Crudo y cocido son alimentos distintos (por ejemplo, arroz crudo y arroz cocido). La lista de compras convierte
+  cocido → crudo con la proporción de nutrientes de USDA y lo marca «estimado».
+- Cada persona puede guardar el peso real de su unidad (su marraqueta, su plátano) en `app.food_unit`. Solo cambia
+  los gramos de la unidad para esa persona; los valores por 100 g no cambian.
+
+## 4 b. Biblioteca de recetas de la minuta (`recetas-minuta.json`)
+
+65 recetas chilenas simples, escritas para eat4fun (contenido propio, sin copiar recetarios). Cada una usa solo
+alimentos del catálogo, en gramos comestibles; los nutrientes se calculan con el catálogo, nunca se escriben a mano.
+Tiempo, dificultad, equipo y costo relativo (bajo/medio/alto) son estimaciones del equipo, marcadas como tales.
+Falta revisión nutricional profesional.
+
+## 4 c. Tipografía y logo de los PDF
+
+Inter (Rasmus Andersson), licencia SIL Open Font License 1.1: `assets/fonts/OFL.txt`. El logo es el de eat4fun.
 
 ## 5. Cómo se actualiza
 

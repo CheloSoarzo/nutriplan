@@ -31,7 +31,6 @@ const BUY: Record<string, Buy> = {
   fideos: { name: "Fideos", aisle: "Despensa", factor: 0.43 },
   salsa_tomate: { name: "Tomates para salsa", aisle: "Frutas y verduras", factor: 1.3 },
   bebida_isotonica: { name: "Bebida isotónica", aisle: "Deporte", ml: true },
-  gel: { name: "Geles de carbohidratos", aisle: "Deporte", unitG: 40, unitLabel: "unidades" },
 };
 
 export type ShoppingLine = { id: string; name: string; aisle: string; qty: string };

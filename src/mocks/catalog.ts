@@ -19,8 +19,17 @@ export const CATALOG: Record<string, Food> = Object.fromEntries(
   ]),
 );
 
+/**
+ * Alimentos de minutas guardadas (fase C2): sus valores vienen de la FOTO de la versión guardada en el servidor
+ * (no del catálogo de hoy). Se registran al cargar la minuta para que las pantallas sumen igual que el servidor.
+ */
+export const PLAN_SNAPSHOT_FOODS: Record<string, Food> = {};
+export function registerSnapshotFoods(list: Food[]) {
+  for (const f of list) if (!CATALOG[f.id]) PLAN_SNAPSHOT_FOODS[f.id] = f;
+}
+
 export function food(id: keyof typeof CATALOG | string): Food {
-  const f = CATALOG[id];
+  const f = CATALOG[id] ?? PLAN_SNAPSHOT_FOODS[id];
   if (!f) throw new Error(`Alimento no encontrado en el catálogo de la minuta: ${id}`);
   return f;
 }

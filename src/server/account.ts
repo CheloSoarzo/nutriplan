@@ -1,7 +1,8 @@
 // Derechos sobre los datos (P0-7, SEG-03): exportar todo lo de la cuenta y eliminarla.
 // La eliminación borra a la persona en "user"; las claves foráneas borran en cascada sesiones, cuentas de
 // acceso, perfil y estado, memoria, conversaciones, consumo de IA, consentimientos, habilitación y (fase B) diario
-// de comidas con sus ingredientes, alimentos propios, objetivos históricos y agua.
+// de comidas con sus ingredientes, alimentos propios, objetivos históricos y agua; (fase C2) minutas con sus
+// versiones, lista de compras y peso de unidades.
 // Los pagos quedan anonimizados (migración 009). Los respaldos diarios del servidor conservan copias hasta que
 // rotan (14 días según la configuración informada; ver docs/operacion/respaldos.md).
 import { db, asUser } from "./db";
@@ -56,9 +57,14 @@ export async function exportAccount(userId: string) {
     preferences: (await c.query("select kind as tipo, item_type as clase, item_id as id, label as nombre, created_at from app.food_preference order by created_at")).rows,
     favorites: (await c.query("select kind as tipo, name as nombre, food_ref as alimento, slot as momento, items as alimentos, created_at, updated_at from app.favorite order by created_at")).rows,
     searches: (await c.query("select query as busqueda, chosen_ref as elegido, created_at from app.food_search order by created_at")).rows,
+    // Fase C2: minutas con todas sus versiones, lista de compras y peso real de unidades.
+    plans: (await c.query("select id, period as periodo, to_char(start_date, 'YYYY-MM-DD') as desde, to_char(end_date, 'YYYY-MM-DD') as hasta, current_version as version_vigente, status as estado, created_at, updated_at from app.meal_plan order by created_at")).rows,
+    planVersions: (await c.query("select plan_id, version, reason as motivo, inputs as entradas, days as dias, totals as totales, catalog_version, recipes_version, created_at from app.meal_plan_version order by plan_id, version")).rows,
+    shopping: (await c.query("select plan_id, food_id, name as nombre, category as categoria, needed as cantidad_minuta, units as unidades, unit_label, qty_text as cantidad_tuya, checked as comprado, at_home as en_casa, manual, orphan as fuera_de_minuta, updated_at from app.shopping_item order by plan_id, category, name")).rows,
+    units: (await c.query("select food_id as alimento, name as unidad, grams as gramos, updated_at from app.food_unit order by food_id")).rows,
   }));
   return {
-    formato: "eat4fun-exportacion-v3",
+    formato: "eat4fun-exportacion-v4",
     generado: new Date().toISOString(),
     cuenta: user ? { id: user.id, nombre: user.name, correo: user.email, creada: user.createdAt, imagen: user.image } : null,
     accesos: logins.map((l) => ({ proveedor: l.providerId, desde: l.createdAt })),
@@ -76,6 +82,9 @@ export async function exportAccount(userId: string) {
     preferencias_alimentarias: own.preferences,
     favoritos: own.favorites,
     busquedas_recientes: own.searches,
+    minutas: own.plans.map((p) => ({ ...p, versiones: own.planVersions.filter((v) => v.plan_id === p.id) })),
+    lista_de_compras: own.shopping,
+    unidades_propias: own.units,
   };
 }
 

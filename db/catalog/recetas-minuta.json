@@ -1,0 +1,2953 @@
+{
+ "version": "2026-12-13",
+ "fuente": "Recetas de referencia eat4fun (fase C2). Cantidades por porción; nutrientes calculados con el catálogo (USDA FoodData Central). Sin revisión profesional.",
+ "costo": "Categoría relativa por tipo de ingrediente (legumbres, huevo, cereales = bajo; pollo, cerdo, lácteos = medio; vacuno en cortes y salmón = alto). No usa precios.",
+ "recetas": [
+  {
+   "id": "avena_platano_nueces",
+   "nombre": "Avena con leche, plátano y nueces",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "avena",
+     "g": 60
+    },
+    {
+     "id": "leche",
+     "g": 250
+    },
+    {
+     "id": "platano",
+     "g": 118
+    },
+    {
+     "id": "nueces",
+     "g": 15
+    }
+   ],
+   "tiempo": 8,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Calienta la leche y agrega la avena; cocina 3 a 5 minutos revolviendo.",
+    "Sirve con el plátano en rodajas y las nueces picadas."
+   ],
+   "costo": "bajo",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena"
+   ]
+  },
+  {
+   "id": "avena_fria_manzana",
+   "nombre": "Avena remojada con yogur, manzana y canela",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "avena",
+     "g": 50
+    },
+    {
+     "id": "yogur",
+     "g": 170
+    },
+    {
+     "id": "manzana",
+     "g": 150
+    },
+    {
+     "id": "canela",
+     "g": 1
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [
+    "refrigerador"
+   ],
+   "instrucciones": [
+    "Mezcla la avena con el yogur y deja reposar en el refrigerador desde la noche anterior.",
+    "En la mañana agrega la manzana picada y la canela."
+   ],
+   "costo": "bajo",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": []
+  },
+  {
+   "id": "marraqueta_huevo_palta",
+   "nombre": "Marraqueta con huevo revuelto y palta",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "marraqueta",
+     "g": 100
+    },
+    {
+     "id": "huevo",
+     "g": 100
+    },
+    {
+     "id": "palta",
+     "g": 50
+    },
+    {
+     "id": "aceite",
+     "g": 3
+    }
+   ],
+   "tiempo": 10,
+   "activo": 10,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Bate los huevos y cocínalos en un sartén con el aceite hasta que estén firmes, sin partes líquidas.",
+    "Rellena la marraqueta con la palta molida y el huevo."
+   ],
+   "costo": "bajo",
+   "proteina": "huevo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena"
+   ]
+  },
+  {
+   "id": "pan_integral_queso_tomate",
+   "nombre": "Pan integral con queso fresco y tomate",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "pan_integral",
+     "g": 64
+    },
+    {
+     "id": "queso",
+     "g": 40
+    },
+    {
+     "id": "tomate",
+     "g": 80
+    },
+    {
+     "id": "leche",
+     "g": 200
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Arma el pan con queso fresco y rodajas de tomate.",
+    "Acompaña con un vaso de leche."
+   ],
+   "costo": "bajo",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "chilena"
+   ]
+  },
+  {
+   "id": "hallulla_palta_te",
+   "nombre": "Hallulla con palta y tomate, y té con leche",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "hallulla",
+     "g": 90
+    },
+    {
+     "id": "palta",
+     "g": 60
+    },
+    {
+     "id": "tomate",
+     "g": 60
+    },
+    {
+     "id": "te",
+     "g": 200
+    },
+    {
+     "id": "leche",
+     "g": 100
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Rellena la hallulla con palta molida y tomate.",
+    "Prepara el té y agrega la leche."
+   ],
+   "costo": "bajo",
+   "proteina": "ninguna",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "once"
+   ]
+  },
+  {
+   "id": "pan_amasado_huevo_duro",
+   "nombre": "Pan amasado con huevo duro y tomate",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "pan_amasado",
+     "g": 80
+    },
+    {
+     "id": "huevo_duro",
+     "g": 50
+    },
+    {
+     "id": "tomate",
+     "g": 80
+    },
+    {
+     "id": "cafe",
+     "g": 200
+    }
+   ],
+   "tiempo": 15,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece el huevo 10 minutos desde que hierve el agua y enfríalo en agua fría.",
+    "Sírvelo en rodajas dentro del pan con el tomate."
+   ],
+   "costo": "bajo",
+   "proteina": "huevo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "once"
+   ]
+  },
+  {
+   "id": "yogur_fruta_avena",
+   "nombre": "Yogur con frutillas, plátano y avena",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "yogur",
+     "g": 200
+    },
+    {
+     "id": "frutilla",
+     "g": 120
+    },
+    {
+     "id": "platano",
+     "g": 60
+    },
+    {
+     "id": "avena",
+     "g": 30
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Lava las frutillas y córtalas junto con el plátano.",
+    "Sirve el yogur con la fruta y la avena."
+   ],
+   "costo": "medio",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": []
+  },
+  {
+   "id": "batido_platano",
+   "nombre": "Batido de leche con plátano y avena",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "leche",
+     "g": 300
+    },
+    {
+     "id": "platano",
+     "g": 118
+    },
+    {
+     "id": "avena",
+     "g": 40
+    },
+    {
+     "id": "mantequilla_mani",
+     "g": 15
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [
+    "licuadora"
+   ],
+   "instrucciones": [
+    "Licúa todos los ingredientes hasta que quede homogéneo.",
+    "Tómalo de inmediato o guárdalo refrigerado hasta 24 horas."
+   ],
+   "costo": "bajo",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": []
+  },
+  {
+   "id": "pan_molde_jamon_queso",
+   "nombre": "Sándwich de pan de molde con jamón y queso",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "pan_molde",
+     "g": 58
+    },
+    {
+     "id": "jamon_cerdo",
+     "g": 30
+    },
+    {
+     "id": "queso_gouda",
+     "g": 20
+    },
+    {
+     "id": "leche",
+     "g": 200
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Arma el sándwich con el jamón y el queso.",
+    "Acompaña con un vaso de leche."
+   ],
+   "costo": "medio",
+   "proteina": "cerdo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "chilena",
+    "once"
+   ]
+  },
+  {
+   "id": "tostadas_mantequilla_mani",
+   "nombre": "Tostadas integrales con mantequilla de maní y plátano",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "pan_integral",
+     "g": 64
+    },
+    {
+     "id": "mantequilla_mani",
+     "g": 20
+    },
+    {
+     "id": "platano",
+     "g": 118
+    },
+    {
+     "id": "leche",
+     "g": 200
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Tuesta el pan y úntalo con la mantequilla de maní.",
+    "Agrega el plátano en rodajas y acompaña con leche."
+   ],
+   "costo": "bajo",
+   "proteina": "ninguna",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": []
+  },
+  {
+   "id": "omelette_espinaca_pan",
+   "nombre": "Omelette de espinaca con pan integral",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "huevo",
+     "g": 100
+    },
+    {
+     "id": "espinaca",
+     "g": 40
+    },
+    {
+     "id": "aceite",
+     "g": 3
+    },
+    {
+     "id": "pan_integral",
+     "g": 64
+    }
+   ],
+   "tiempo": 10,
+   "activo": 10,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Saltea la espinaca un minuto, agrega los huevos batidos y cocina hasta que estén firmes por dentro.",
+    "Sirve con el pan."
+   ],
+   "costo": "bajo",
+   "proteina": "huevo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": []
+  },
+  {
+   "id": "avena_soya_frutos",
+   "nombre": "Avena con bebida de soya, manzana y almendras",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "avena",
+     "g": 60
+    },
+    {
+     "id": "bebida_soya",
+     "g": 250
+    },
+    {
+     "id": "manzana",
+     "g": 150
+    },
+    {
+     "id": "almendras",
+     "g": 15
+    }
+   ],
+   "tiempo": 8,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cocina la avena en la bebida de soya 3 a 5 minutos.",
+    "Sirve con la manzana picada y las almendras."
+   ],
+   "costo": "medio",
+   "proteina": "soya",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "vegana"
+   ]
+  },
+  {
+   "id": "tofu_revuelto_pan",
+   "nombre": "Tofu revuelto con tomate y pan integral",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "tofu_firme",
+     "g": 120
+    },
+    {
+     "id": "tomate",
+     "g": 80
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    },
+    {
+     "id": "curcuma",
+     "g": 1
+    },
+    {
+     "id": "pan_integral",
+     "g": 64
+    }
+   ],
+   "tiempo": 10,
+   "activo": 10,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Desmenuza el tofu y saltéalo en el aceite con la cúrcuma 5 minutos.",
+    "Agrega el tomate picado y sirve con el pan."
+   ],
+   "costo": "medio",
+   "proteina": "soya",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "vegana"
+   ]
+  },
+  {
+   "id": "pan_hummus_palta",
+   "nombre": "Pan pita integral con hummus, palta y tomate",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "pan_pita_integral",
+     "g": 64
+    },
+    {
+     "id": "hummus",
+     "g": 60
+    },
+    {
+     "id": "palta",
+     "g": 40
+    },
+    {
+     "id": "tomate",
+     "g": 60
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Abre el pan pita y rellénalo con el hummus, la palta y el tomate."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "vegana"
+   ]
+  },
+  {
+   "id": "cottage_fruta_pan",
+   "nombre": "Queso cottage con durazno y pan tostado",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "queso_cottage",
+     "g": 150
+    },
+    {
+     "id": "durazno",
+     "g": 150
+    },
+    {
+     "id": "pan_molde_tostado",
+     "g": 34
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Sirve el queso cottage con el durazno picado.",
+    "Acompaña con el pan tostado."
+   ],
+   "costo": "medio",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": []
+  },
+  {
+   "id": "fruta_nueces",
+   "nombre": "Manzana y nueces",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "manzana",
+     "g": 150
+    },
+    {
+     "id": "nueces",
+     "g": 15
+    }
+   ],
+   "tiempo": 1,
+   "activo": 1,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Lava la manzana y llévala con las nueces."
+   ],
+   "costo": "bajo",
+   "proteina": "ninguna",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "vegana"
+   ]
+  },
+  {
+   "id": "yogur_platano",
+   "nombre": "Yogur griego con plátano",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "yogur",
+     "g": 170
+    },
+    {
+     "id": "platano",
+     "g": 100
+    }
+   ],
+   "tiempo": 2,
+   "activo": 2,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Sirve el yogur con el plátano en rodajas."
+   ],
+   "costo": "bajo",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": []
+  },
+  {
+   "id": "platano_mani",
+   "nombre": "Plátano y maní tostado",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "platano",
+     "g": 118
+    },
+    {
+     "id": "mani_tostado",
+     "g": 15
+    }
+   ],
+   "tiempo": 1,
+   "activo": 1,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Lleva el plátano y una porción de maní."
+   ],
+   "costo": "bajo",
+   "proteina": "ninguna",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "vegana"
+   ]
+  },
+  {
+   "id": "huevo_duro_tomate",
+   "nombre": "Huevo duro con tomates",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "huevo_duro",
+     "g": 50
+    },
+    {
+     "id": "tomate",
+     "g": 120
+    }
+   ],
+   "tiempo": 12,
+   "activo": 3,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece el huevo 10 minutos desde que hierve el agua; enfríalo y pélalo.",
+    "Acompaña con tomate en gajos."
+   ],
+   "costo": "bajo",
+   "proteina": "huevo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": []
+  },
+  {
+   "id": "leche_cultivada_fruta",
+   "nombre": "Leche cultivada con naranja",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "leche_cultivada",
+     "g": 200
+    },
+    {
+     "id": "naranja",
+     "g": 130
+    }
+   ],
+   "tiempo": 1,
+   "activo": 1,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Lleva la leche cultivada fría y una naranja."
+   ],
+   "costo": "bajo",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": []
+  },
+  {
+   "id": "hummus_zanahoria",
+   "nombre": "Hummus con bastones de zanahoria",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "hummus",
+     "g": 60
+    },
+    {
+     "id": "zanahoria",
+     "g": 100
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Pela la zanahoria y córtala en bastones.",
+    "Sírvela con el hummus."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "vegana"
+   ]
+  },
+  {
+   "id": "mandarinas_almendras",
+   "nombre": "Mandarinas y almendras",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "mandarina",
+     "g": 160
+    },
+    {
+     "id": "almendras",
+     "g": 15
+    }
+   ],
+   "tiempo": 1,
+   "activo": 1,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Lleva dos mandarinas y una porción de almendras."
+   ],
+   "costo": "medio",
+   "proteina": "ninguna",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "vegana"
+   ]
+  },
+  {
+   "id": "pan_queso_colacion",
+   "nombre": "Media marraqueta con queso fresco",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "marraqueta",
+     "g": 50
+    },
+    {
+     "id": "queso",
+     "g": 30
+    }
+   ],
+   "tiempo": 2,
+   "activo": 2,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Rellena media marraqueta con el queso fresco."
+   ],
+   "costo": "bajo",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "chilena"
+   ]
+  },
+  {
+   "id": "pera_yogur_natural",
+   "nombre": "Pera con yogur natural",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "pera",
+     "g": 160
+    },
+    {
+     "id": "yogur_natural",
+     "g": 125
+    }
+   ],
+   "tiempo": 2,
+   "activo": 2,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Pica la pera y mézclala con el yogur."
+   ],
+   "costo": "bajo",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": []
+  },
+  {
+   "id": "edamame_colacion",
+   "nombre": "Edamame cocido",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "edamame",
+     "g": 120
+    }
+   ],
+   "tiempo": 8,
+   "activo": 3,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece el edamame congelado 5 minutos en agua hirviendo y escúrrelo."
+   ],
+   "costo": "medio",
+   "proteina": "soya",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "vegana"
+   ]
+  },
+  {
+   "id": "porotos_riendas",
+   "nombre": "Porotos con riendas",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "porotos_cocidos",
+     "g": 220
+    },
+    {
+     "id": "fideos",
+     "g": 80
+    },
+    {
+     "id": "zapallo_cocido",
+     "g": 80
+    },
+    {
+     "id": "cebolla",
+     "g": 30
+    },
+    {
+     "id": "aji_color",
+     "g": 1
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    },
+    {
+     "id": "ensalada",
+     "g": 150
+    }
+   ],
+   "tiempo": 120,
+   "activo": 25,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Remoja los porotos secos la noche anterior; bota el agua del remojo.",
+    "Cuécelos en agua nueva 1 a 1,5 horas (30 a 40 minutos en olla a presión) con el zapallo.",
+    "Sofríe la cebolla con el aceite y el ají de color y agrégala a la olla.",
+    "Agrega los fideos los últimos 10 minutos. Sirve con ensalada chilena."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": [
+    "chilena",
+    "vegana"
+   ]
+  },
+  {
+   "id": "lentejas_arroz",
+   "nombre": "Lentejas guisadas con arroz y ensalada",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "lentejas_cocidas",
+     "g": 220
+    },
+    {
+     "id": "arroz",
+     "g": 100
+    },
+    {
+     "id": "zanahoria_cocida",
+     "g": 40
+    },
+    {
+     "id": "cebolla",
+     "g": 30
+    },
+    {
+     "id": "pimenton_rojo",
+     "g": 30
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 60
+    }
+   ],
+   "tiempo": 50,
+   "activo": 20,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece las lentejas 30 a 40 minutos con la zanahoria (no necesitan remojo).",
+    "Sofríe cebolla y pimentón en el aceite y agrégalos a las lentejas.",
+    "Sirve con arroz y lechuga."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": [
+    "chilena",
+    "vegana"
+   ]
+  },
+  {
+   "id": "garbanzos_guiso",
+   "nombre": "Garbanzos guisados con zapallo y huevo duro",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "garbanzos_cocidos",
+     "g": 200
+    },
+    {
+     "id": "zapallo_cocido",
+     "g": 100
+    },
+    {
+     "id": "cebolla",
+     "g": 30
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    },
+    {
+     "id": "huevo_duro",
+     "g": 50
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 60
+    }
+   ],
+   "tiempo": 100,
+   "activo": 20,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Remoja los garbanzos la noche anterior y cuécelos 1 a 1,5 horas en agua nueva.",
+    "Sofríe la cebolla, agrega el zapallo en cubos y los garbanzos; cocina 15 minutos.",
+    "Sirve con huevo duro y lechuga."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": [
+    "chilena"
+   ]
+  },
+  {
+   "id": "charquican_huevo",
+   "nombre": "Charquicán con huevo frito y ensalada de tomate",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "carne_molida_10_cocida",
+     "g": 80
+    },
+    {
+     "id": "papa",
+     "g": 180
+    },
+    {
+     "id": "zapallo_cocido",
+     "g": 100
+    },
+    {
+     "id": "choclo_cocido",
+     "g": 40
+    },
+    {
+     "id": "arveja_cocida",
+     "g": 30
+    },
+    {
+     "id": "cebolla",
+     "g": 40
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    },
+    {
+     "id": "huevo_frito",
+     "g": 46
+    },
+    {
+     "id": "tomate",
+     "g": 100
+    }
+   ],
+   "tiempo": 50,
+   "activo": 30,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Sofríe la cebolla en el aceite, agrega la carne molida y cocínala hasta que no quede rosada.",
+    "Agrega papas y zapallo en cubos con agua justa; cocina 20 minutos y muele grueso.",
+    "Incorpora choclo y arvejas. Sirve con un huevo frito y tomate."
+   ],
+   "costo": "bajo",
+   "proteina": "vacuno",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena"
+   ]
+  },
+  {
+   "id": "cazuela_ave",
+   "nombre": "Cazuela de ave",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "trutro_pollo_asado",
+     "g": 130
+    },
+    {
+     "id": "papa",
+     "g": 150
+    },
+    {
+     "id": "zapallo_cocido",
+     "g": 80
+    },
+    {
+     "id": "choclo_cocido",
+     "g": 60
+    },
+    {
+     "id": "arroz",
+     "g": 40
+    },
+    {
+     "id": "poroto_verde_cocido",
+     "g": 40
+    },
+    {
+     "id": "zanahoria_cocida",
+     "g": 30
+    },
+    {
+     "id": "cilantro",
+     "g": 3
+    }
+   ],
+   "tiempo": 70,
+   "activo": 25,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece el trutro en agua con sal 30 minutos, retirando la espuma.",
+    "Agrega papa, zapallo, zanahoria y arroz; cocina 20 minutos más.",
+    "Suma choclo y porotos verdes los últimos 8 minutos. El pollo debe quedar sin partes rosadas.",
+    "Sirve con cilantro picado."
+   ],
+   "costo": "medio",
+   "proteina": "pollo",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena"
+   ]
+  },
+  {
+   "id": "pollo_arroz_ensalada",
+   "nombre": "Pechuga de pollo a la plancha con arroz y ensalada chilena",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "pollo",
+     "g": 150
+    },
+    {
+     "id": "arroz",
+     "g": 160
+    },
+    {
+     "id": "ensalada",
+     "g": 150
+    },
+    {
+     "id": "palta",
+     "g": 30
+    }
+   ],
+   "tiempo": 30,
+   "activo": 20,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece el arroz 15 a 18 minutos tapado a fuego bajo.",
+    "Cocina la pechuga en un sartén caliente 5 a 6 minutos por lado, hasta que el centro no esté rosado.",
+    "Sirve con ensalada chilena y palta."
+   ],
+   "costo": "medio",
+   "proteina": "pollo",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": [
+    "chilena"
+   ]
+  },
+  {
+   "id": "pollo_pure_porotos_verdes",
+   "nombre": "Pollo al horno con puré y porotos verdes",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "pechuga_pollo_asada",
+     "g": 140
+    },
+    {
+     "id": "pure_papas",
+     "g": 200
+    },
+    {
+     "id": "poroto_verde_cocido",
+     "g": 100
+    },
+    {
+     "id": "aceite",
+     "g": 3
+    }
+   ],
+   "tiempo": 50,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "horno",
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Hornea el pollo a horno medio-alto 30 a 35 minutos, hasta que el centro no esté rosado.",
+    "Prepara el puré con papas cocidas, un poco de leche y sal.",
+    "Cuece los porotos verdes 6 a 8 minutos y alíñalos con el aceite."
+   ],
+   "costo": "medio",
+   "proteina": "pollo",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena"
+   ]
+  },
+  {
+   "id": "pollo_arvejado_arroz",
+   "nombre": "Pollo arvejado con arroz",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "trutro_pollo_asado",
+     "g": 120
+    },
+    {
+     "id": "arveja_cocida",
+     "g": 80
+    },
+    {
+     "id": "zanahoria_cocida",
+     "g": 50
+    },
+    {
+     "id": "cebolla",
+     "g": 40
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    },
+    {
+     "id": "arroz",
+     "g": 130
+    }
+   ],
+   "tiempo": 50,
+   "activo": 20,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Dora el pollo en el aceite, agrega cebolla y zanahoria y un poco de agua; cocina tapado 25 minutos.",
+    "Suma las arvejas los últimos 8 minutos. El pollo debe quedar sin partes rosadas.",
+    "Sirve con arroz."
+   ],
+   "costo": "medio",
+   "proteina": "pollo",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena"
+   ]
+  },
+  {
+   "id": "tallarines_bolonesa",
+   "nombre": "Tallarines con salsa boloñesa",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "fideos",
+     "g": 200
+    },
+    {
+     "id": "carne_molida_10_cocida",
+     "g": 90
+    },
+    {
+     "id": "salsa_tomate_casera",
+     "g": 120
+    },
+    {
+     "id": "queso_parmesano",
+     "g": 8
+    }
+   ],
+   "tiempo": 30,
+   "activo": 20,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece los fideos en abundante agua con sal según el envase.",
+    "Cocina la carne molida hasta que no quede rosada y agrega la salsa de tomate; 10 minutos a fuego bajo.",
+    "Sirve sobre los fideos con queso rallado."
+   ],
+   "costo": "medio",
+   "proteina": "vacuno",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena"
+   ]
+  },
+  {
+   "id": "bistec_papas_ensalada",
+   "nombre": "Posta a la plancha con papas cocidas y ensalada",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "carne",
+     "g": 130
+    },
+    {
+     "id": "papa",
+     "g": 200
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 60
+    },
+    {
+     "id": "tomate",
+     "g": 80
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    }
+   ],
+   "tiempo": 30,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece las papas con cáscara 20 minutos y pélalas.",
+    "Cocina la carne en un sartén muy caliente 3 a 4 minutos por lado.",
+    "Sirve con lechuga y tomate aliñados con el aceite."
+   ],
+   "costo": "alto",
+   "proteina": "vacuno",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena"
+   ]
+  },
+  {
+   "id": "lomo_cerdo_pure_manzana",
+   "nombre": "Lomo de cerdo con puré y ensalada de repollo",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "lomo_cerdo_plancha",
+     "g": 130
+    },
+    {
+     "id": "pure_papas",
+     "g": 200
+    },
+    {
+     "id": "repollo",
+     "g": 80
+    },
+    {
+     "id": "zanahoria",
+     "g": 40
+    },
+    {
+     "id": "aceite",
+     "g": 4
+    }
+   ],
+   "tiempo": 35,
+   "activo": 20,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cocina el lomo en un sartén 4 a 5 minutos por lado, hasta que el centro esté blanco.",
+    "Ralla repollo y zanahoria y alíñalos con el aceite.",
+    "Sirve con el puré."
+   ],
+   "costo": "medio",
+   "proteina": "cerdo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena"
+   ]
+  },
+  {
+   "id": "salmon_papas_brocoli",
+   "nombre": "Salmón al horno con papas y brócoli",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "salmon",
+     "g": 130
+    },
+    {
+     "id": "papa",
+     "g": 200
+    },
+    {
+     "id": "brocoli",
+     "g": 120
+    },
+    {
+     "id": "limon",
+     "g": 20
+    }
+   ],
+   "tiempo": 35,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "horno",
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Hornea el salmón 12 a 15 minutos a horno medio-alto, hasta que se separe en láminas.",
+    "Cuece papas y brócoli; sirve con limón."
+   ],
+   "costo": "alto",
+   "proteina": "pescado",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": []
+  },
+  {
+   "id": "pescado_blanco_arroz",
+   "nombre": "Tilapia al horno con arroz y ensalada de tomate",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "tilapia_cocida",
+     "g": 150
+    },
+    {
+     "id": "arroz",
+     "g": 150
+    },
+    {
+     "id": "tomate",
+     "g": 120
+    },
+    {
+     "id": "cebolla",
+     "g": 20
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    }
+   ],
+   "tiempo": 30,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "horno",
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Hornea el pescado 12 a 15 minutos a horno medio, hasta que esté opaco y se separe fácilmente.",
+    "Sirve con arroz y ensalada de tomate con cebolla."
+   ],
+   "costo": "medio",
+   "proteina": "pescado",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": []
+  },
+  {
+   "id": "jurel_papas_ensalada",
+   "nombre": "Jurel en conserva con papas y ensalada chilena",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "jurel_conserva",
+     "g": 120
+    },
+    {
+     "id": "papa",
+     "g": 200
+    },
+    {
+     "id": "ensalada",
+     "g": 150
+    },
+    {
+     "id": "limon",
+     "g": 20
+    }
+   ],
+   "tiempo": 25,
+   "activo": 10,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece las papas 20 minutos.",
+    "Escurre el jurel y sírvelo con las papas, la ensalada y limón.",
+    "Guarda el resto de la conserva abierta en un envase tapado en el refrigerador."
+   ],
+   "costo": "bajo",
+   "proteina": "pescado",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena"
+   ]
+  },
+  {
+   "id": "ensalada_atun_garbanzos",
+   "nombre": "Ensalada de atún, garbanzos, tomate y lechuga",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "atun_agua",
+     "g": 120
+    },
+    {
+     "id": "garbanzos_conserva",
+     "g": 170
+    },
+    {
+     "id": "tomate",
+     "g": 120
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 60
+    },
+    {
+     "id": "aceite",
+     "g": 8
+    }
+   ],
+   "tiempo": 10,
+   "activo": 10,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Enjuaga y escurre los garbanzos de conserva.",
+    "Mezcla con atún, tomate y lechuga; aliña con el aceite."
+   ],
+   "costo": "medio",
+   "proteina": "pescado",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": []
+  },
+  {
+   "id": "pollo_asado_comprado",
+   "nombre": "Pollo asado con ensalada chilena y marraqueta",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "pollo_entero_asado",
+     "g": 130
+    },
+    {
+     "id": "ensalada",
+     "g": 150
+    },
+    {
+     "id": "marraqueta",
+     "g": 50
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Retira la piel del pollo asado si quieres menos grasa.",
+    "Sirve con ensalada chilena y media marraqueta.",
+    "Refrigera lo que sobre dentro de las 2 horas."
+   ],
+   "costo": "medio",
+   "proteina": "pollo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "chilena"
+   ]
+  },
+  {
+   "id": "tomatican_arroz",
+   "nombre": "Tomaticán con arroz",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "posta_negra_guisada",
+     "g": 90
+    },
+    {
+     "id": "tomate",
+     "g": 200
+    },
+    {
+     "id": "choclo_cocido",
+     "g": 60
+    },
+    {
+     "id": "cebolla",
+     "g": 50
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    },
+    {
+     "id": "arroz",
+     "g": 140
+    }
+   ],
+   "tiempo": 40,
+   "activo": 25,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Sofríe la cebolla con la carne en tiras hasta dorar.",
+    "Agrega el tomate picado y el choclo; cocina 15 minutos.",
+    "Sirve con arroz."
+   ],
+   "costo": "medio",
+   "proteina": "vacuno",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena"
+   ]
+  },
+  {
+   "id": "quinoa_verduras_pollo",
+   "nombre": "Quínoa con verduras salteadas y pollo",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "quinoa",
+     "g": 160
+    },
+    {
+     "id": "pollo",
+     "g": 120
+    },
+    {
+     "id": "zapallo_italiano_cocido",
+     "g": 100
+    },
+    {
+     "id": "pimenton_rojo",
+     "g": 50
+    },
+    {
+     "id": "aceite",
+     "g": 6
+    }
+   ],
+   "tiempo": 30,
+   "activo": 20,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Lava la quínoa y cuécela 15 minutos.",
+    "Saltea zapallo italiano y pimentón en el aceite.",
+    "Cocina el pollo hasta que el centro no esté rosado y mezcla todo."
+   ],
+   "costo": "medio",
+   "proteina": "pollo",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": []
+  },
+  {
+   "id": "tofu_arroz_verduras",
+   "nombre": "Tofu salteado con arroz y verduras",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "tofu_firme",
+     "g": 150
+    },
+    {
+     "id": "arroz",
+     "g": 150
+    },
+    {
+     "id": "brocoli",
+     "g": 100
+    },
+    {
+     "id": "zanahoria",
+     "g": 50
+    },
+    {
+     "id": "aceite_maravilla",
+     "g": 8
+    }
+   ],
+   "tiempo": 25,
+   "activo": 20,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Corta el tofu en cubos y dóralo en el aceite.",
+    "Agrega brócoli y zanahoria en tiras y saltea 5 minutos.",
+    "Sirve con arroz."
+   ],
+   "costo": "medio",
+   "proteina": "soya",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "vegana"
+   ]
+  },
+  {
+   "id": "porotos_negros_arroz",
+   "nombre": "Porotos negros con arroz, palta y pebre",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "porotos_negros_cocidos",
+     "g": 200
+    },
+    {
+     "id": "arroz",
+     "g": 140
+    },
+    {
+     "id": "palta",
+     "g": 40
+    },
+    {
+     "id": "pebre",
+     "g": 40
+    }
+   ],
+   "tiempo": 100,
+   "activo": 20,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Remoja los porotos la noche anterior y cuécelos 1 a 1,5 horas.",
+    "Sirve con arroz, palta y pebre."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": [
+    "vegana"
+   ]
+  },
+  {
+   "id": "lentejas_ensalada_fria",
+   "nombre": "Ensalada de lentejas, tomate y pepino",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "lentejas_cocidas",
+     "g": 200
+    },
+    {
+     "id": "tomate",
+     "g": 100
+    },
+    {
+     "id": "pepino",
+     "g": 80
+    },
+    {
+     "id": "cebolla",
+     "g": 20
+    },
+    {
+     "id": "aceite",
+     "g": 8
+    },
+    {
+     "id": "limon",
+     "g": 15
+    }
+   ],
+   "tiempo": 45,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece las lentejas 25 a 30 minutos y enfríalas.",
+    "Mezcla con tomate, pepino y cebolla picados; aliña con aceite y limón."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": [
+    "vegana"
+   ]
+  },
+  {
+   "id": "cerdo_camote",
+   "nombre": "Filete de cerdo con camote al horno y ensalada verde",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "filete_cerdo_asado",
+     "g": 130
+    },
+    {
+     "id": "camote_horno",
+     "g": 200
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 60
+    },
+    {
+     "id": "pepino",
+     "g": 60
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    }
+   ],
+   "tiempo": 50,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "horno"
+   ],
+   "instrucciones": [
+    "Hornea el camote 40 a 45 minutos hasta que esté blando.",
+    "Asa el filete hasta que el centro esté blanco.",
+    "Sirve con lechuga y pepino aliñados."
+   ],
+   "costo": "medio",
+   "proteina": "cerdo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": []
+  },
+  {
+   "id": "charquican_vegetariano",
+   "nombre": "Charquicán de verduras con huevo",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "papa",
+     "g": 200
+    },
+    {
+     "id": "zapallo_cocido",
+     "g": 120
+    },
+    {
+     "id": "choclo_cocido",
+     "g": 50
+    },
+    {
+     "id": "arveja_cocida",
+     "g": 50
+    },
+    {
+     "id": "cebolla",
+     "g": 40
+    },
+    {
+     "id": "aceite",
+     "g": 6
+    },
+    {
+     "id": "huevo_frito",
+     "g": 92
+    }
+   ],
+   "tiempo": 45,
+   "activo": 25,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Sofríe la cebolla, agrega papas y zapallo en cubos con agua justa y cocina 20 minutos.",
+    "Muele grueso e incorpora choclo y arvejas.",
+    "Sirve con dos huevos fritos."
+   ],
+   "costo": "bajo",
+   "proteina": "huevo",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena"
+   ]
+  },
+  {
+   "id": "fideos_atun",
+   "nombre": "Fideos con atún y salsa de tomate",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "fideos",
+     "g": 200
+    },
+    {
+     "id": "atun_agua",
+     "g": 100
+    },
+    {
+     "id": "salsa_tomate_casera",
+     "g": 120
+    }
+   ],
+   "tiempo": 20,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece los fideos según el envase.",
+    "Calienta la salsa con el atún escurrido y mezcla."
+   ],
+   "costo": "bajo",
+   "proteina": "pescado",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": []
+  },
+  {
+   "id": "humitas_ensalada",
+   "nombre": "Humitas con ensalada chilena",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "humitas",
+     "g": 360
+    },
+    {
+     "id": "ensalada",
+     "g": 150
+    }
+   ],
+   "tiempo": 90,
+   "activo": 60,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Si las preparas en casa: muele choclo con cebolla sofrita y albahaca, envuelve en hojas y cuece 45 minutos.",
+    "Sirve con ensalada chilena."
+   ],
+   "costo": "medio",
+   "proteina": "ninguna",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena"
+   ]
+  },
+  {
+   "id": "pastel_papas_pollo",
+   "nombre": "Pastel de papas con pollo",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "pollo",
+     "g": 120
+    },
+    {
+     "id": "pure_papas",
+     "g": 250
+    },
+    {
+     "id": "cebolla",
+     "g": 40
+    },
+    {
+     "id": "aceite",
+     "g": 4
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 60
+    }
+   ],
+   "tiempo": 60,
+   "activo": 30,
+   "dificultad": "media",
+   "equipo": [
+    "horno",
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Sofríe la cebolla con el pollo picado hasta que no quede rosado.",
+    "Pon el pollo en una fuente, cubre con puré y gratina 15 minutos.",
+    "Sirve con lechuga."
+   ],
+   "costo": "medio",
+   "proteina": "pollo",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena"
+   ]
+  },
+  {
+   "id": "sandwich_atun_palta",
+   "nombre": "Sándwich de atún con palta y tomate",
+   "momentos": [
+    "cena",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "pan_integral",
+     "g": 96
+    },
+    {
+     "id": "atun_agua",
+     "g": 100
+    },
+    {
+     "id": "palta",
+     "g": 50
+    },
+    {
+     "id": "tomate",
+     "g": 80
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 20
+    }
+   ],
+   "tiempo": 8,
+   "activo": 8,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Mezcla el atún escurrido con la palta molida.",
+    "Arma el sándwich con tomate y lechuga."
+   ],
+   "costo": "medio",
+   "proteina": "pescado",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "chilena",
+    "once"
+   ]
+  },
+  {
+   "id": "yogur_avena_cena",
+   "nombre": "Yogur con avena, fruta y almendras",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "yogur",
+     "g": 250
+    },
+    {
+     "id": "avena",
+     "g": 40
+    },
+    {
+     "id": "pera",
+     "g": 150
+    },
+    {
+     "id": "almendras",
+     "g": 15
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Sirve el yogur con la avena, la pera picada y las almendras."
+   ],
+   "costo": "medio",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": []
+  },
+  {
+   "id": "tortilla_acelga",
+   "nombre": "Tortilla de acelga con ensalada de tomate",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "huevo",
+     "g": 150
+    },
+    {
+     "id": "acelga_cocida",
+     "g": 150
+    },
+    {
+     "id": "cebolla",
+     "g": 30
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    },
+    {
+     "id": "tomate",
+     "g": 120
+    },
+    {
+     "id": "pan_integral",
+     "g": 32
+    }
+   ],
+   "tiempo": 25,
+   "activo": 20,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece la acelga y estrújala.",
+    "Mezcla con los huevos batidos y la cebolla; cocina a fuego bajo tapado hasta que el centro esté firme, y da vuelta.",
+    "Sirve con tomate y una rebanada de pan."
+   ],
+   "costo": "bajo",
+   "proteina": "huevo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena"
+   ]
+  },
+  {
+   "id": "sopa_verduras_huevo",
+   "nombre": "Sopa de verduras con huevo y pan",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "sopa_verduras",
+     "g": 350
+    },
+    {
+     "id": "huevo_duro",
+     "g": 100
+    },
+    {
+     "id": "pan_integral",
+     "g": 32
+    }
+   ],
+   "tiempo": 40,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece zapallo, zanahoria, papa y apio en caldo 25 minutos.",
+    "Sirve con huevo duro picado y una rebanada de pan."
+   ],
+   "costo": "bajo",
+   "proteina": "huevo",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena"
+   ]
+  },
+  {
+   "id": "omelette_champinones",
+   "nombre": "Omelette de champiñones con ensalada",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "huevo",
+     "g": 150
+    },
+    {
+     "id": "champinon_cocido",
+     "g": 100
+    },
+    {
+     "id": "aceite",
+     "g": 4
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 80
+    },
+    {
+     "id": "tomate",
+     "g": 80
+    },
+    {
+     "id": "pan_integral",
+     "g": 32
+    }
+   ],
+   "tiempo": 15,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Saltea los champiñones, agrega los huevos batidos y cocina hasta que estén firmes.",
+    "Sirve con ensalada y pan."
+   ],
+   "costo": "medio",
+   "proteina": "huevo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": []
+  },
+  {
+   "id": "pantrucas_cena",
+   "nombre": "Pantrucas",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "pantrucas",
+     "g": 400
+    }
+   ],
+   "tiempo": 40,
+   "activo": 30,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Prepara una masa simple de harina, agua y sal, estírala fino y córtala en cuadrados.",
+    "Cuécelos 5 minutos en caldo hirviendo con verduras; agrega un huevo batido al final y revuelve hasta que cuaje."
+   ],
+   "costo": "bajo",
+   "proteina": "huevo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena"
+   ]
+  },
+  {
+   "id": "salmon_ensalada_quinoa",
+   "nombre": "Salmón con ensalada de quínoa",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "salmon",
+     "g": 110
+    },
+    {
+     "id": "quinoa",
+     "g": 120
+    },
+    {
+     "id": "tomate",
+     "g": 80
+    },
+    {
+     "id": "pepino",
+     "g": 60
+    },
+    {
+     "id": "aceite",
+     "g": 4
+    }
+   ],
+   "tiempo": 25,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "horno",
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Hornea el salmón 12 a 15 minutos.",
+    "Mezcla quínoa cocida con tomate y pepino; aliña."
+   ],
+   "costo": "alto",
+   "proteina": "pescado",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": []
+  },
+  {
+   "id": "pavo_verduras_pure",
+   "nombre": "Pavo asado con puré de zapallo",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "pavo_asado",
+     "g": 120
+    },
+    {
+     "id": "zapallo_cocido",
+     "g": 200
+    },
+    {
+     "id": "papa",
+     "g": 100
+    },
+    {
+     "id": "espinaca_cocida",
+     "g": 80
+    },
+    {
+     "id": "aceite",
+     "g": 4
+    }
+   ],
+   "tiempo": 40,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "horno",
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Asa el pavo hasta que el centro no esté rosado.",
+    "Muele zapallo y papa cocidos para el puré.",
+    "Sirve con espinaca salteada."
+   ],
+   "costo": "medio",
+   "proteina": "pavo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": []
+  },
+  {
+   "id": "ensalada_completa_pollo",
+   "nombre": "Ensalada completa con pollo, choclo y palta",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "pollo",
+     "g": 120
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 80
+    },
+    {
+     "id": "tomate",
+     "g": 100
+    },
+    {
+     "id": "choclo_cocido",
+     "g": 80
+    },
+    {
+     "id": "palta",
+     "g": 50
+    },
+    {
+     "id": "aceite",
+     "g": 4
+    }
+   ],
+   "tiempo": 20,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cocina el pollo hasta que el centro no esté rosado y córtalo en tiras.",
+    "Mezcla con lechuga, tomate, choclo y palta; aliña."
+   ],
+   "costo": "medio",
+   "proteina": "pollo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": []
+  },
+  {
+   "id": "garbanzos_espinaca",
+   "nombre": "Garbanzos salteados con espinaca y huevo",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "garbanzos_cocidos",
+     "g": 150
+    },
+    {
+     "id": "espinaca_cocida",
+     "g": 120
+    },
+    {
+     "id": "huevo_duro",
+     "g": 50
+    },
+    {
+     "id": "ajo",
+     "g": 3
+    },
+    {
+     "id": "aceite",
+     "g": 6
+    }
+   ],
+   "tiempo": 15,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Saltea el ajo en el aceite, agrega los garbanzos cocidos y la espinaca 5 minutos.",
+    "Sirve con huevo duro."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": []
+  },
+  {
+   "id": "sandwich_pollo_palta",
+   "nombre": "Sándwich de pollo y palta en pan integral",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "pan_integral",
+     "g": 96
+    },
+    {
+     "id": "pollo",
+     "g": 90
+    },
+    {
+     "id": "palta",
+     "g": 50
+    },
+    {
+     "id": "tomate",
+     "g": 60
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 20
+    }
+   ],
+   "tiempo": 10,
+   "activo": 10,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cocina el pollo hasta que el centro no esté rosado (o usa pollo ya cocido del refrigerador).",
+    "Arma el sándwich con palta, tomate y lechuga."
+   ],
+   "costo": "medio",
+   "proteina": "pollo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "chilena",
+    "once"
+   ]
+  },
+  {
+   "id": "tofu_salteado_fideos",
+   "nombre": "Fideos salteados con tofu y verduras",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "fideos",
+     "g": 160
+    },
+    {
+     "id": "tofu_firme",
+     "g": 120
+    },
+    {
+     "id": "zanahoria",
+     "g": 50
+    },
+    {
+     "id": "pimenton_rojo",
+     "g": 50
+    },
+    {
+     "id": "aceite_maravilla",
+     "g": 6
+    }
+   ],
+   "tiempo": 20,
+   "activo": 20,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece los fideos.",
+    "Dora el tofu en cubos y agrega las verduras en tiras; saltea 5 minutos y mezcla con los fideos."
+   ],
+   "costo": "medio",
+   "proteina": "soya",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "vegana"
+   ]
+  },
+  {
+   "id": "crema_zapallo_queso",
+   "nombre": "Crema de zapallo con queso fresco y pan",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "zapallo_cocido",
+     "g": 300
+    },
+    {
+     "id": "papa",
+     "g": 100
+    },
+    {
+     "id": "cebolla",
+     "g": 30
+    },
+    {
+     "id": "aceite",
+     "g": 4
+    },
+    {
+     "id": "queso",
+     "g": 40
+    },
+    {
+     "id": "pan_integral",
+     "g": 32
+    }
+   ],
+   "tiempo": 35,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas",
+    "licuadora"
+   ],
+   "instrucciones": [
+    "Cuece zapallo, papa y cebolla 20 minutos con agua justa.",
+    "Licúa con cuidado (deja enfriar un poco antes) y sirve con queso fresco en cubos y pan."
+   ],
+   "costo": "bajo",
+   "proteina": "lacteo",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena"
+   ]
+  },
+  {
+   "id": "lentejas_cena",
+   "nombre": "Lentejas con arroz y huevo duro",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "lentejas_cocidas",
+     "g": 170
+    },
+    {
+     "id": "arroz",
+     "g": 80
+    },
+    {
+     "id": "huevo_duro",
+     "g": 50
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 60
+    },
+    {
+     "id": "aceite",
+     "g": 4
+    }
+   ],
+   "tiempo": 45,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Calienta lentejas y arroz cocidos (del meal prep).",
+    "Sirve con huevo duro y lechuga aliñada."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena"
+   ]
+  }
+ ],
+ "intercambios": {
+  "almidones": {
+   "ancla": "carbs",
+   "ids": [
+    "arroz",
+    "arroz_integral",
+    "papa",
+    "pure_papas",
+    "fideos",
+    "fideos_integrales",
+    "quinoa",
+    "cuscus_cocido",
+    "choclo_cocido",
+    "camote_horno",
+    "marraqueta",
+    "pan_integral",
+    "pan_amasado",
+    "hallulla",
+    "pan_molde",
+    "avena"
+   ]
+  },
+  "proteinas": {
+   "ancla": "protein",
+   "ids": [
+    "pollo",
+    "pechuga_pollo_asada",
+    "trutro_pollo_asado",
+    "pavo_asado",
+    "carne",
+    "posta_negra_guisada",
+    "carne_molida_10_cocida",
+    "lomo_cerdo_plancha",
+    "filete_cerdo_asado",
+    "salmon",
+    "tilapia_cocida",
+    "bacalao_cocido",
+    "lenguado_cocido",
+    "corvina_cocida",
+    "jurel_conserva",
+    "atun_agua",
+    "huevo_duro",
+    "huevo",
+    "omelette",
+    "tofu_firme",
+    "tempeh",
+    "lentejas_cocidas",
+    "garbanzos_cocidos",
+    "porotos_cocidos",
+    "porotos_negros_cocidos",
+    "queso",
+    "queso_cottage"
+   ]
+  },
+  "frutas": {
+   "ancla": "carbs",
+   "ids": [
+    "platano",
+    "manzana",
+    "pera",
+    "naranja",
+    "mandarina",
+    "kiwi",
+    "frutilla",
+    "durazno",
+    "uva",
+    "arandano",
+    "chirimoya",
+    "melon_tuna",
+    "sandia"
+   ]
+  },
+  "lacteos": {
+   "ancla": "protein",
+   "ids": [
+    "leche",
+    "leche_semidescremada",
+    "yogur",
+    "yogur_natural",
+    "leche_cultivada",
+    "bebida_soya",
+    "queso_cottage"
+   ]
+  },
+  "grasas": {
+   "ancla": "fat",
+   "ids": [
+    "palta",
+    "aceite",
+    "nueces",
+    "almendras",
+    "mani_tostado",
+    "mantequilla_mani"
+   ]
+  },
+  "verduras": {
+   "ancla": "gramos",
+   "ids": [
+    "ensalada",
+    "tomate",
+    "lechuga_costina",
+    "zanahoria",
+    "brocoli",
+    "zapallo_italiano_cocido",
+    "acelga_cocida",
+    "espinaca_cocida",
+    "poroto_verde_cocido",
+    "coliflor_cocida",
+    "pepino",
+    "betarraga_cocida",
+    "repollo",
+    "zapallo_cocido",
+    "champinon_cocido"
+   ]
+  }
+ },
+ "crudo_de": {
+  "arroz": "arroz_crudo",
+  "arroz_integral": "arroz_integral_crudo",
+  "fideos": "fideos_crudos",
+  "quinoa": "quinoa_cruda",
+  "lentejas_cocidas": "lentejas_crudas",
+  "porotos_cocidos": "porotos_crudos",
+  "garbanzos_cocidos": "garbanzos_crudos",
+  "porotos_negros_cocidos": "porotos_negros_crudos",
+  "papa": "papa_cruda",
+  "pure_papas": "papa_cruda",
+  "pollo": "pechuga_pollo_cruda",
+  "pechuga_pollo_asada": "pechuga_pollo_cruda",
+  "trutro_pollo_asado": "trutro_pollo_crudo",
+  "carne_molida_10_cocida": "carne_molida_10",
+  "tilapia_cocida": "tilapia",
+  "salmon": "salmon_crudo",
+  "bacalao_cocido": "bacalao",
+  "lenguado_cocido": "lenguado",
+  "corvina_cocida": "corvina",
+  "lomo_cerdo_plancha": "lomo_cerdo",
+  "posta_negra_guisada": "posta_negra",
+  "carne": "posta_negra",
+  "filete_cerdo_asado": "filete_cerdo",
+  "zapallo_cocido": "zapallo",
+  "choclo_cocido": "choclo",
+  "arveja_cocida": "arveja",
+  "poroto_verde_cocido": "poroto_verde",
+  "acelga_cocida": "acelga",
+  "espinaca_cocida": "espinaca",
+  "brocoli": "brocoli_crudo",
+  "coliflor_cocida": "coliflor",
+  "zanahoria_cocida": "zanahoria",
+  "zapallo_italiano_cocido": "zapallo_italiano",
+  "champinon_cocido": "champinon",
+  "camote_horno": "camote",
+  "huevo_duro": "huevo",
+  "huevo_revuelto": "huevo",
+  "omelette": "huevo",
+  "huevo_frito": "huevo",
+  "pavo_asado": "pechuga_pavo_cruda",
+  "betarraga_cocida": "betarraga",
+  "repollo_cocido": "repollo"
+ },
+ "nota_crudo": "Para la lista de compras, una cantidad cocida se pasa a cruda con la razón entre los nutrientes USDA del alimento cocido y del crudo (proteína en carnes, pescados y huevos; carbohidratos en cereales, legumbres y tubérculos; energía en el resto). Es una estimación: el rendimiento real depende de la cocción."
+}

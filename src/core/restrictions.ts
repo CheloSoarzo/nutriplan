@@ -289,6 +289,13 @@ export const isBlocked = (foodId: string, r: FoodRules) => !!r.blocked[foodId] |
 /** Sin ficha de etiquetas no se puede asegurar nada: con alergias o restricciones, un alimento desconocido no se recomienda. */
 const hasStrictRules = (r: FoodRules) => Object.keys(r.blocked).length > 0;
 
+/**
+ * Se puede RECOMENDAR (minuta, alternativas, equivalencias): no está bloqueado y, si hay alergias declaradas, su
+ * información de alérgenos está completa. Un alimento elaborado sin ficha completa se puede registrar (con aviso),
+ * pero nunca se propone (corrección C1 → C2).
+ */
+export const isRecommendable = (foodId: string, r: FoodRules) => !isBlocked(foodId, r) && !r.warnings[foodId];
+
 export function itemsProblem(items: { foodId: string }[], r: FoodRules) {
   const blocked = items.filter((i) => isBlocked(i.foodId, r)).map((i) => i.foodId);
   const avoided = items.filter((i) => !isBlocked(i.foodId, r) && r.avoided[i.foodId]).map((i) => i.foodId);
@@ -308,15 +315,16 @@ export function compatibleMeal<T extends MealLike>(
   r: FoodRules,
   nameOf: (foodId: string) => string = (id) => FOOD_INFO[id]?.synonyms[0] ?? id,
 ): (T & { adapted?: boolean }) | null {
-  if (!Object.keys(r.blocked).length && !Object.keys(r.avoided).length) return meal;
+  if (!Object.keys(r.blocked).length && !Object.keys(r.avoided).length && !Object.keys(r.warnings).length) return meal;
   const all = [meal, ...alternatives];
-  const clean = all.find((m) => m.items.length && itemsProblem(m.items, r).ok && !itemsProblem(m.items, r).avoided.length);
-  const safe = clean ?? all.find((m) => m.items.length && itemsProblem(m.items, r).ok);
+  const recommendable = (m: MealLike) => m.items.every((i) => !r.warnings[i.foodId]);
+  const clean = all.find((m) => m.items.length && itemsProblem(m.items, r).ok && recommendable(m) && !itemsProblem(m.items, r).avoided.length);
+  const safe = clean ?? all.find((m) => m.items.length && itemsProblem(m.items, r).ok && recommendable(m));
   if (safe === meal) return meal;
   if (safe) return { ...meal, title: safe.title, items: safe.items, note: "Adaptada a tus restricciones.", adapted: true };
-  const left = meal.items.filter((i) => !isBlocked(i.foodId, r));
+  const left = meal.items.filter((i) => isRecommendable(i.foodId, r));
   if (!left.length) return null;
-  const removed = [...new Set(meal.items.filter((i) => isBlocked(i.foodId, r)).map((i) => FOOD_INFO[i.foodId]?.synonyms[0] ?? i.foodId))];
+  const removed = [...new Set(meal.items.filter((i) => !isRecommendable(i.foodId, r)).map((i) => FOOD_INFO[i.foodId]?.synonyms[0] ?? i.foodId))];
   const without = `sin ${removed.join(", ")}`;
   // El nombre sale de lo que queda: no se muestra un plato que nombra lo que se sacó.
   const names = [...new Set(left.map((i) => nameOf(i.foodId)))].map((n, i) => (i ? n.toLowerCase() : n));

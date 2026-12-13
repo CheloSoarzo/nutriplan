@@ -1,4 +1,4 @@
-// GENERADO por scripts/catalog-build.mjs (catálogo 2026-12-13-e33ee3502760d51e). No editar a mano.
+// GENERADO por scripts/catalog-build.mjs (catálogo 2026-12-13-76fc792f347b8ea3). No editar a mano.
 export const PLAN_FOODS = {
  "avena": {
   "id": "avena",
@@ -245,7 +245,7 @@ export const PLAN_FOODS = {
   },
   "unit": "g",
   "source": "USDA FDC 168649",
-  "portion": 277
+  "portion": null
  },
  "pan_integral": {
   "id": "pan_integral",

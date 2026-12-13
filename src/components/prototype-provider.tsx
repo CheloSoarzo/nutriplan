@@ -13,6 +13,8 @@ import type { Lifestyle } from "@/core/lifestyle";
 import { TARGETS, buildDay, type PlanDay, type PlannedMeal } from "@/mocks/plan";
 import { useToday } from "./use-today";
 import { diaryChanged } from "./diary-client";
+import { fetchPlanDays, PLANS_CHANGED, registerDays, toPlanDay, type PersistedDay } from "./plan-client";
+import { addDays } from "@/core/dates";
 import type { BodyEval, Measurement } from "@/core/body";
 
 export type ThemePref = "system" | "light" | "dark";
@@ -82,6 +84,11 @@ type Ctx = {
   setLifestyle: (l: Lifestyle) => Promise<boolean>;
   /** Resuelve el conflicto: "mio" vuelve a guardar lo de esta pantalla; "guardado" se queda con lo del servidor. */
   resolveConflict: (keep: "mio" | "guardado") => void;
+  /** Días de minutas guardadas (fase C2), por fecha. Mandan sobre la minuta de ejemplo. */
+  planDays: Record<string, PersistedDay>;
+  /** true cuando ya se leyeron las minutas guardadas. */
+  plansReady: boolean;
+  reloadPlans: () => Promise<void>;
 };
 
 const byDate = <T extends { date: string }>(list: T[]) => [...list].sort((a, b) => a.date.localeCompare(b.date));
@@ -110,6 +117,8 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
   const [prefsVersion, setPrefsVersion] = useState(0);
   const [prefsReady, setPrefsReady] = useState(false);
   const [lifestyle, setLifestyleState] = useState<Lifestyle | null>(null);
+  const [planDays, setPlanDays] = useState<Record<string, PersistedDay>>({});
+  const [plansReady, setPlansReady] = useState(false);
   /** Versión de cada clave según el servidor: se manda con cada cambio para no pisar otro dispositivo. */
   const versions = useRef<Record<string, number>>({});
   const TODAY = useToday();
@@ -179,6 +188,22 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
       alive = false;
     };
   }, []);
+
+  // Minutas guardadas: desde dos semanas atrás hasta ~6 semanas adelante. Se recargan cuando cambia una.
+  const reloadPlans = useCallback(async () => {
+    const r = await fetchPlanDays(addDays(TODAY, -14), addDays(TODAY, 45));
+    if (r.ok) {
+      registerDays(r.days);
+      setPlanDays(Object.fromEntries(r.days.map((d) => [d.date, d])));
+    }
+    setPlansReady(true);
+  }, [TODAY]);
+  useEffect(() => {
+    void reloadPlans();
+    const on = () => void reloadPlans();
+    window.addEventListener(PLANS_CHANGED, on);
+    return () => window.removeEventListener(PLANS_CHANGED, on);
+  }, [reloadPlans]);
 
   /** Envía lo pendiente y espera la confirmación. Lo que falla vuelve a la cola y se reintenta. */
   const send = useCallback((): Promise<boolean> => {
@@ -509,6 +534,9 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
         setHydrationUnits,
         conflict,
         resolveConflict,
+        planDays,
+        plansReady,
+        reloadPlans,
       }}
     >
       {children}
@@ -524,7 +552,10 @@ export function usePrototype(): Ctx {
 
 /** Día del plan calculado con los entrenamientos que la persona agregó y las comidas que cambió. */
 export function useDay(date: string): PlanDay {
-  const { trainings, mealOverrides, targets, rules, planBlocked } = usePrototype();
+  const { trainings, mealOverrides, targets, rules, planBlocked, planDays } = usePrototype();
+  // Fase C2: si hay una minuta guardada para ese día, manda (es la que la persona generó y editó).
+  const saved = planDays[date];
+  if (saved && !planBlocked) return toPlanDay(saved);
   const day = buildDay(date, trainings, mealOverrides, targets ?? TARGETS, rules);
   // Sin plan automático (situación de salud): no se muestra ninguna minuta ni objetivo de ejemplo.
   return planBlocked ? { ...day, meals: [], notices: undefined } : day;

@@ -123,7 +123,6 @@ const KEYWORDS: { re: RegExp; foodId: string }[] = [
   { re: /nuez|nueces/, foodId: "nueces" },
   { re: /aceite/, foodId: "aceite" },
   { re: /isotonica|gatorade|powerade/, foodId: "bebida_isotonica" },
-  { re: /\bgel\b/, foodId: "gel" },
 ];
 
 /** Minúsculas y sin tildes, para comparar nombres de alimentos. */

@@ -4,7 +4,7 @@ import type { PoolClient } from "pg";
 import { parseCustomFood, type FoodData } from "@/core/meal-log";
 import { normalize, scoreFood } from "@/core/food-search";
 import { asUser, hasDatabase } from "./db";
-import { catalogFoodData, foodCard, loadCatalog, searchCatalogFoods, type FoodCard } from "./catalog";
+import { catalogFoodData, foodCard, getCatalogFood, loadCatalog, searchCatalogFoods, toFoodData, type FoodCard } from "./catalog";
 export { catalogFoodData };
 
 type CustomRow = {
@@ -54,7 +54,9 @@ export async function resolveFoods(c: PoolClient, refs: string[]): Promise<Map<s
   for (const ref of new Set(refs)) {
     const [kind, id] = ref.split(":");
     if (kind === "catalog") {
-      const f = await catalogFoodData(id);
+      // Un alimento oculto (el gel de demostración sin fuente) no se usa en registros nuevos: los antiguos guardan su foto.
+      const raw = await getCatalogFood(id);
+      const f = raw && !raw.hidden ? toFoodData(raw) : null;
       if (f) out.set(ref, f);
     } else if (kind === "custom" && UUID.test(id)) custom.push(id);
   }
@@ -62,7 +64,21 @@ export async function resolveFoods(c: PoolClient, refs: string[]): Promise<Map<s
     const r = await c.query<CustomRow>("select * from app.custom_food where id = any($1::uuid[])", [custom]);
     for (const row of r.rows) out.set(`custom:${row.id}`, fromRow(row));
   }
+  await applyUnits(c, out);
   return out;
+}
+
+/** Peso real de una unidad que la persona corrigió (p. ej. «mi marraqueta pesa 90 g»): reemplaza la porción de la fuente. */
+async function applyUnits<T extends { ref: string; portionGrams: number | null; portionName: string | null }>(c: PoolClient, foods: Map<string, T> | T[]) {
+  const list = foods instanceof Map ? [...foods.values()] : foods;
+  const ids = list.filter((f) => f.ref.startsWith("catalog:")).map((f) => f.ref.slice(8));
+  if (!ids.length) return;
+  const r = await c.query<{ food_id: string; name: string; grams: string }>("select food_id, name, grams from app.food_unit where food_id = any($1)", [ids]);
+  const byId = new Map(r.rows.map((x) => [x.food_id, x]));
+  for (const f of list) {
+    const u = byId.get(f.ref.slice(8));
+    if (u) Object.assign(f, { portionGrams: Number(u.grams), portionName: `1 ${u.name}`, userUnit: true });
+  }
 }
 
 export type CustomCard = FoodData & { custom: true; labelKcal: number | null; id: string; category: "propios"; usable: true };
@@ -156,6 +172,7 @@ export async function foodCards(userId: string, refs: string[]): Promise<(FoodCa
       if (f) out.push(foodCard(f));
     }
   }
+  if (out.length && hasDatabase()) await asUser(userId, (c) => applyUnits(c, out as (FoodCard & { ref: string; portionGrams: number | null; portionName: string | null })[]));
   return [...rows.map(customCard), ...out];
 }
 

@@ -150,6 +150,21 @@ docker compose -f /opt/eat4fun/docker-compose.yml exec -T postgres psql -U eat4f
 
 (Lo esperado: 616 activos; `false` para escribir el catálogo y `true` para favoritos.)
 
+
+## 6 ter. Fase C2: migración 017
+
+| Archivo | Qué agrega |
+|---|---|
+| `017_meal_plans.sql` | `app.meal_plan`, `app.meal_plan_version` (la app solo lee e inserta), `app.shopping_item`, `app.food_unit` (RLS forzada, cascada al borrar la cuenta) |
+
+Solo crea tablas nuevas; no toca filas existentes. Verificación de solo lectura después de migrar:
+
+```sh
+docker compose -f /opt/eat4fun/docker-compose.yml exec -T postgres psql -U eat4fun -Atc \
+  "select has_table_privilege('eat4fun_app','app.meal_plan_version','update'),
+          has_table_privilege('eat4fun_app','app.meal_plan','insert')"   # esperado: f, t
+```
+
 ## 7. Tokens de Google guardados (opcional, con respaldo previo)
 
 eat4fun solo usa Google para entrar; no llama a APIs de Google en nombre de la persona. Desde la 0.8.0 los

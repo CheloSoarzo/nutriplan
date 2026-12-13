@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Camera, Check, ChefHat, ChevronDown, Mic, PartyPopper, RefreshCw, ScanBarcode, Sparkles, Type } from "lucide-react";
+import { Camera, Check, ChefHat, ChevronDown, Lock, Mic, PartyPopper, RefreshCw, ScanBarcode, Sparkles, Type } from "lucide-react";
 import { Card, Chip, MacroInline, cx } from "./ui";
 import { formatNumber, roundMacros } from "@/core/nutrition";
 import { itemMacros, mealMacros } from "@/lib/meals";
@@ -76,7 +76,17 @@ export function MealCard({ meal, showStatus, showSwap }: { meal: PlannedMeal; sh
             <ChefHat className="size-3.5" /> Meal prep
           </Chip>
         )}
-        {showSwap && (
+        {meal.persisted?.locked && (
+          <Chip>
+            <Lock className="size-3.5" /> Bloqueada
+          </Chip>
+        )}
+        {showSwap && meal.persisted && (
+          <Link href={`/comida/${meal.id}`} className="ml-auto inline-flex h-11 items-center gap-1 rounded-xl px-2 text-[13px] font-semibold text-accent-strong">
+            <RefreshCw className="size-3.5" /> Cambiar
+          </Link>
+        )}
+        {showSwap && !meal.persisted && (
           <Link
             href={`/asistente?q=${encodeURIComponent(`Cámbiame ${meal.slot.toLowerCase()}: ${meal.title}`)}`}
             className="ml-auto inline-flex h-11 items-center gap-1 rounded-xl px-2 text-[13px] font-semibold text-accent-strong"
@@ -88,11 +98,14 @@ export function MealCard({ meal, showStatus, showSwap }: { meal: PlannedMeal; sh
 
       {open && (
         <ul id={listId} className="mx-4 mb-3 divide-y divide-line border-t border-line text-[13px]">
-          {meal.items.map((it) => {
+          {meal.items.map((it, k) => {
             const im = roundMacros(itemMacros(it));
             return (
-              <li key={it.foodId} className="flex items-center justify-between gap-3 py-2">
-                <span className="min-w-0 text-ink-2">{foodName(it.foodId)}</span>
+              <li key={`${it.foodId}-${k}`} className="flex items-center justify-between gap-3 py-2">
+                <span className="min-w-0 text-ink-2">
+                  {foodName(it.foodId)}
+                  {it.measure && <span className="text-ink-3"> · ≈ {it.measure}</span>}
+                </span>
                 <span className="tabular shrink-0 whitespace-nowrap text-ink-3">
                   {it.grams} {unitOf(it.foodId)} · {formatNumber(im.kcal)} kcal
                 </span>

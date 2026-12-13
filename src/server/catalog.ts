@@ -154,6 +154,17 @@ export async function catalogFoodData(id: string): Promise<FoodData | null> {
   return f ? toFoodData(f) : null;
 }
 
+/**
+ * Qué peso indica el catálogo (corrección C1 → C2). USDA informa la PARTE COMESTIBLE: sin cáscara, hueso, carozo ni
+ * desechos. No informa peso bruto, así que nunca se muestra uno. Crudo y cocido son alimentos distintos del catálogo.
+ */
+export const WEIGHT_LABEL: Record<CatalogFood["state"], string> = {
+  crudo: "peso comestible crudo (sin cáscara, hueso ni desechos)",
+  cocido: "peso cocido, listo para comer",
+  procesado: "peso del producto tal como se come",
+  preparacion: "peso de la preparación lista",
+};
+
 /** Ficha liviana para listas y el buscador del teléfono. */
 export function foodCard(f: CatalogFood) {
   const d = toFoodData(f);
@@ -163,6 +174,7 @@ export function foodCard(f: CatalogFood) {
     category: f.category,
     subcategory: f.subcategory,
     state: f.state,
+    weightLabel: WEIGHT_LABEL[f.state],
     portions: f.portions.map((p) => ({ name: p.name, g: p.g })),
     allergens: f.allergens,
     verification: f.verification,

@@ -27,6 +27,7 @@ import { asUser } from "./db";
 import { privateJson } from "./session";
 import { catalogFoodData, resolveFoods } from "./foods";
 import { readPreferences } from "./preferences";
+import { plannedMealIn } from "./plans";
 import { baseForDay, dayTarget } from "./day-target";
 import { listWater, type WaterEntry } from "./water";
 import type { UserState } from "./user-state";
@@ -238,6 +239,12 @@ export async function loadPlanContext(c: PoolClient, today: string) {
 
 /** Comida del plan tal como la arma el servidor (no se confía en lo que diga el teléfono). */
 async function plannedMeal(c: PoolClient, userId: string, date: string, mealId: string, today: string) {
+  // Fase C2: comida de una minuta guardada (versión exacta). Se usa la foto de esa versión, no el catálogo de hoy.
+  if (mealId.startsWith("pl-")) {
+    const found = await plannedMealIn(c, mealId);
+    if (!found || found.date !== date) throw new MealError(404, "Esa comida ya no está en tu minuta. Regístrala a mano.");
+    return { title: found.meal.title, slot: found.meal.label, items: found.meal.items.map((i) => ({ foodId: i.foodId, grams: i.grams })) };
+  }
   const ctx = await loadPlanContext(c, today);
   const base = await baseForDay(c, userId, date, today, ctx.body);
   if (!base) throw new MealError(422, "No hay un plan calculado para ese día.");
@@ -273,6 +280,12 @@ async function createIn(c: PoolClient, userId: string, input: MealInput, today: 
   if (input.origin === "plan") {
     if (!input.plannedMealId) throw new MealError(422, "Falta la comida del plan.");
     const meal = await plannedMeal(c, userId, input.date, input.plannedMealId, today);
+    // Minuta guardada: la misma comida (cualquier versión) no se registra dos veces.
+    const ref = /^pl-([0-9a-f-]{36})-v\d+-(\d{4}-\d{2}-\d{2}-\d+)$/.exec(input.plannedMealId);
+    if (ref) {
+      const dup = await c.query<{ id: string }>("select id from app.meal_log where planned_meal_id like $1 and planned_meal_id like $2 limit 1", [`pl-${ref[1]}-v%`, `%-${ref[2]}`]);
+      if (dup.rows[0]) throw new MealError(409, "Ya registraste esta comida de tu minuta. Si comiste más, edítala en el diario.");
+    }
     // «Me la comí tal cual»: los ítems salen del plan del servidor. Si la persona ajustó cantidades, se usan las suyas.
     if (!items?.length) {
       items = [];

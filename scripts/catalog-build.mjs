@@ -94,6 +94,11 @@ function portionsOf(f) {
     const amountText = amount === 0.5 ? "1/2" : amount === 0.25 ? "1/4" : amount === 0.33 || amount === 0.333 ? "1/3" : String(round(amount, 2)).replace(".", ",");
     const name = `${amountText} ${unit[1]}${qual ? ` ${qual[1]}` : ""}`;
     if (out.some((o) => o.name === name)) continue;
+    // Revisión C2 de porciones de EE. UU.: los formatos comerciales de allá (lata, bistec, sobre, barra, envase,
+    // sándwich) no equivalen a los de Chile y se descartan; también una pieza de más de 400 g (p. ej. pechuga
+    // de pavo entera). Se conservan las medidas caseras (taza de medir, cucharada, cucharadita) y las unidades.
+    if (/^(lata|bistec|sobre|barra|envase|sándwich)$/.test(unit[1])) continue;
+    if (!/taza|cuchar/.test(unit[1]) && p.gramWeight / amount > 400) continue;
     out.push({ name, g: round(p.gramWeight, 1), source: `USDA FDC porción ${p.id}` });
   }
   const rank = (n) => (/unidad mediana/.test(n) ? 0 : /unidad/.test(n) ? 1 : /rebanada|filete|bistec|pechuga|trutro|ala|tortilla|galleta|barra|hoja|diente/.test(n) ? 2 : /cucharada/.test(n) ? 3 : 4);
@@ -159,7 +164,7 @@ for (const row of rows) {
     category: row.category,
     subcategory: row.subcategory,
     state: row.state,
-    basis: row.category === "bebidas" || /^(leche|jugo|aceite|vinagre|nectar|bebida|agua|cafe|te|cerveza|vino|destilado|caldo|salsa_soya|jarabe)/.test(row.id) && row.category !== "lacteos" ? "ml" : "g",
+    basis: row.category === "bebidas" || /^(leche|jugo|aceite|vinagre|nectar|bebida|agua|cafe|te(?:_|$)|cerveza|vino|destilado|caldo|salsa_soya|jarabe)/.test(row.id) && row.category !== "lacteos" ? "ml" : "g",
     per100: n,
     kcalSource: n.kcal == null ? "atwater" : "declarada",
     kcalAtwater: atwater(n),

@@ -1,5 +1,5 @@
 {
- "version": "2026-12-13-e33ee3502760d51e",
+ "version": "2026-12-13-76fc792f347b8ea3",
  "builtAt": "2026-12-13",
  "sources": [
   {
@@ -3234,13 +3234,7 @@
    },
    "kcalSource": "declarada",
    "kcalAtwater": 169,
-   "portions": [
-    {
-     "name": "1 trozo",
-     "g": 432,
-     "source": "USDA FDC porción 87270"
-    }
-   ],
+   "portions": [],
    "ingredients": null,
    "allergens": {
     "contains": [
@@ -3342,11 +3336,6 @@
    "kcalAtwater": 190,
    "portions": [
     {
-     "name": "1 lata",
-     "g": 171,
-     "source": "USDA FDC porción 93151"
-    },
-    {
      "name": "1 taza",
      "g": 146,
      "source": "USDA FDC porción 93149"
@@ -3400,11 +3389,6 @@
    "kcalSource": "declarada",
    "kcalAtwater": 86,
    "portions": [
-    {
-     "name": "1 lata",
-     "g": 165,
-     "source": "USDA FDC porción 93156"
-    },
     {
      "name": "1 taza",
      "g": 154,
@@ -3950,13 +3934,7 @@
    },
    "kcalSource": "declarada",
    "kcalAtwater": 476,
-   "portions": [
-    {
-     "name": "1 barra",
-     "g": 21,
-     "source": "USDA FDC porción 81600"
-    }
-   ],
+   "portions": [],
    "ingredients": null,
    "allergens": {
     "contains": [],
@@ -6260,13 +6238,7 @@
    },
    "kcalSource": "declarada",
    "kcalAtwater": 154,
-   "portions": [
-    {
-     "name": "1 bistec",
-     "g": 277,
-     "source": "USDA FDC porción 83496"
-    }
-   ],
+   "portions": [],
    "ingredients": null,
    "allergens": {
     "contains": [
@@ -7473,13 +7445,7 @@
    },
    "kcalSource": "declarada",
    "kcalAtwater": 16,
-   "portions": [
-    {
-     "name": "1 lata",
-     "g": 356,
-     "source": "USDA FDC porción 83687"
-    }
-   ],
+   "portions": [],
    "ingredients": null,
    "allergens": {
     "contains": [
@@ -8316,11 +8282,6 @@
      "name": "1 taza",
      "g": 164,
      "source": "USDA FDC porción 84446"
-    },
-    {
-     "name": "1 lata",
-     "g": 298,
-     "source": "USDA FDC porción 84448"
     }
    ],
    "ingredients": null,
@@ -8366,13 +8327,7 @@
    },
    "kcalSource": "declarada",
    "kcalAtwater": 598,
-   "portions": [
-    {
-     "name": "1 barra",
-     "g": 101,
-     "source": "USDA FDC porción 86354"
-    }
-   ],
+   "portions": [],
    "ingredients": null,
    "allergens": {
     "contains": [],
@@ -8483,11 +8438,6 @@
    "kcalAtwater": 536,
    "portions": [
     {
-     "name": "1 barra",
-     "g": 7,
-     "source": "USDA FDC porción 81684"
-    },
-    {
      "name": "1 taza",
      "g": 168,
      "source": "USDA FDC porción 81686"
@@ -8591,13 +8541,7 @@
    },
    "kcalSource": "declarada",
    "kcalAtwater": 579,
-   "portions": [
-    {
-     "name": "1 barra",
-     "g": 112,
-     "source": "USDA FDC porción 86352"
-    }
-   ],
+   "portions": [],
    "ingredients": null,
    "allergens": {
     "contains": [],
@@ -12938,13 +12882,7 @@
    },
    "kcalSource": "declarada",
    "kcalAtwater": 143,
-   "portions": [
-    {
-     "name": "1 lata",
-     "g": 253,
-     "source": "USDA FDC porción 93273"
-    }
-   ],
+   "portions": [],
    "ingredients": null,
    "allergens": {
     "contains": [],
@@ -16365,11 +16303,6 @@
      "source": "USDA FDC porción 83301"
     },
     {
-     "name": "1 sobre",
-     "g": 9,
-     "source": "USDA FDC porción 83302"
-    },
-    {
      "name": "1 taza",
      "g": 240,
      "source": "USDA FDC porción 83303"
@@ -17754,11 +17687,6 @@
      "name": "1 cucharadita",
      "g": 4,
      "source": "USDA FDC porción 95489"
-    },
-    {
-     "name": "1 sobre",
-     "g": 7.2,
-     "source": "USDA FDC porción 95491"
     }
    ],
    "ingredients": null,
@@ -18158,13 +18086,7 @@
    },
    "kcalSource": "declarada",
    "kcalAtwater": 143,
-   "portions": [
-    {
-     "name": "1 bistec",
-     "g": 267,
-     "source": "USDA FDC porción 93615"
-    }
-   ],
+   "portions": [],
    "ingredients": null,
    "allergens": {
     "contains": [
@@ -19710,11 +19632,6 @@
      "name": "1 taza",
      "g": 220,
      "source": "USDA FDC porción 87759"
-    },
-    {
-     "name": "1 sobre",
-     "g": 10,
-     "source": "USDA FDC porción 87760"
     }
    ],
    "ingredients": null,
@@ -21692,13 +21609,7 @@
    },
    "kcalSource": "declarada",
    "kcalAtwater": 136,
-   "portions": [
-    {
-     "name": "1 bistec",
-     "g": 188,
-     "source": "USDA FDC porción 94894"
-    }
-   ],
+   "portions": [],
    "ingredients": null,
    "allergens": {
     "contains": [
@@ -21745,13 +21656,7 @@
    },
    "kcalSource": "declarada",
    "kcalAtwater": 178,
-   "portions": [
-    {
-     "name": "1 bistec",
-     "g": 383,
-     "source": "USDA FDC porción 94890"
-    }
-   ],
+   "portions": [],
    "ingredients": null,
    "allergens": {
     "contains": [
@@ -24032,13 +23937,7 @@
    },
    "kcalSource": "declarada",
    "kcalAtwater": 109,
-   "portions": [
-    {
-     "name": "1 pechuga",
-     "g": 1769,
-     "source": "USDA FDC porción 87962"
-    }
-   ],
+   "portions": [],
    "ingredients": null,
    "allergens": {
     "contains": [
@@ -25235,11 +25134,6 @@
    "kcalAtwater": 56,
    "portions": [
     {
-     "name": "1 unidad",
-     "g": 905,
-     "source": "USDA FDC porción 84288"
-    },
-    {
      "name": "1 rebanada",
      "g": 56,
      "source": "USDA FDC porción 84291"
@@ -26139,13 +26033,7 @@
    },
    "kcalSource": "declarada",
    "kcalAtwater": 121,
-   "portions": [
-    {
-     "name": "1 bistec",
-     "g": 140,
-     "source": "USDA FDC porción 89330"
-    }
-   ],
+   "portions": [],
    "ingredients": null,
    "allergens": {
     "contains": [
@@ -27175,13 +27063,7 @@
    },
    "kcalSource": "declarada",
    "kcalAtwater": 127,
-   "portions": [
-    {
-     "name": "1 lata",
-     "g": 266,
-     "source": "USDA FDC porción 94082"
-    }
-   ],
+   "portions": [],
    "ingredients": null,
    "allergens": {
     "contains": [],
@@ -27279,13 +27161,7 @@
    },
    "kcalSource": "declarada",
    "kcalAtwater": 121,
-   "portions": [
-    {
-     "name": "1 bistec",
-     "g": 344,
-     "source": "USDA FDC porción 89320"
-    }
-   ],
+   "portions": [],
    "ingredients": null,
    "allergens": {
     "contains": [
@@ -29709,13 +29585,7 @@
    },
    "kcalSource": "declarada",
    "kcalAtwater": 136,
-   "portions": [
-    {
-     "name": "1 lata",
-     "g": 242,
-     "source": "USDA FDC porción 93188"
-    }
-   ],
+   "portions": [],
    "ingredients": null,
    "allergens": {
     "contains": [
@@ -30642,11 +30512,6 @@
      "name": "1 taza",
      "g": 89,
      "source": "USDA FDC porción 95728"
-    },
-    {
-     "name": "1 lata",
-     "g": 370,
-     "source": "USDA FDC porción 95729"
     }
    ],
    "ingredients": null,
@@ -31475,13 +31340,7 @@
    },
    "kcalSource": "declarada",
    "kcalAtwater": 132,
-   "portions": [
-    {
-     "name": "1 trozo",
-     "g": 1855,
-     "source": "USDA FDC porción 83510"
-    }
-   ],
+   "portions": [],
    "ingredients": null,
    "allergens": {
     "contains": [
@@ -31528,13 +31387,7 @@
    },
    "kcalSource": "declarada",
    "kcalAtwater": 189,
-   "portions": [
-    {
-     "name": "1 bistec",
-     "g": 247,
-     "source": "USDA FDC porción 84931"
-    }
-   ],
+   "portions": [],
    "ingredients": null,
    "allergens": {
     "contains": [
@@ -31718,7 +31571,7 @@
    "category": "legumbres",
    "subcategory": "derivados de soya",
    "state": "procesado",
-   "basis": "ml",
+   "basis": "g",
    "per100": {
     "kcal": 192,
     "protein": 20.3,
@@ -31757,11 +31610,7 @@
    },
    "verification": "fuente_oficial",
    "planningOk": true,
-   "updatedAt": "2026-12-13",
-   "density": {
-    "gPerMl": 0.702,
-    "from": "USDA FDC porción 94061 (cup)"
-   }
+   "updatedAt": "2026-12-13"
   },
   {
    "id": "ternera",
@@ -32347,11 +32196,6 @@
      "name": "1 taza",
      "g": 240,
      "source": "USDA FDC porción 85963"
-    },
-    {
-     "name": "1 lata",
-     "g": 190,
-     "source": "USDA FDC porción 85965"
     }
    ],
    "ingredients": null,

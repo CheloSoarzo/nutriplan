@@ -126,6 +126,8 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
     if (!a || msgs[msgIndex].applied?.includes(actionIndex)) return;
     // Registrar no se marca como aplicado aquí: se abre la confirmación y solo el servidor confirma el guardado.
     if (a.kind === "logMeal") return router.push(proposalHref(a));
+    // Abrir una pantalla de la minuta: la confirmación y el guardado ocurren allí, nunca se marca «Listo» aquí.
+    if (a.kind === "open") return router.push(a.href);
     if (a.kind === "swap") setMealOverride(a.mealId, a.meal);
     else addTraining(a.training);
     setMsgs((all) =>

@@ -14,6 +14,8 @@ const SECURITY_HEADERS = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // pdfkit lee sus fuentes y datos desde node_modules en tiempo de ejecución: no se empaqueta (fase C2).
+  serverExternalPackages: ["pdfkit"],
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },

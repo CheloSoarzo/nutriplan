@@ -10,7 +10,7 @@ import { daysBetween, localDate } from "@/core/dates";
 // Minutas base y armado del día. Los objetivos se calculan con los datos de la persona (core/targets.ts);
 // TARGETS queda como valor de referencia cuando aún no completa su perfil.
 
-export type MealItem = { foodId: string; grams: number };
+export type MealItem = { foodId: string; grams: number; measure?: string | null; state?: string };
 export type MealStatus = "registrada" | "pendiente" | "proxima";
 
 export type PlannedMeal = {
@@ -26,6 +26,20 @@ export type PlannedMeal = {
   swapped?: boolean;
   prep?: string;
   note?: string;
+  /** Comida de una minuta guardada (fase C2): datos de la versión. */
+  persisted?: {
+    planId: string;
+    version: number;
+    idx: number;
+    label: string;
+    locked: boolean;
+    recipeId: string | null;
+    instructions: string[];
+    minutes: number | null;
+    activeMinutes: number | null;
+    difficulty: string | null;
+    portable: boolean;
+  };
 };
 
 export type PlanDay = {
@@ -38,6 +52,8 @@ export type PlanDay = {
   meals: PlannedMeal[];
   /** Avisos del motor de restricciones (comida sin alternativa compatible, etc.). */
   notices?: string[];
+  /** Día de una minuta guardada (fase C2). */
+  persisted?: { planId: string; version: number; status: "ok" | "aviso" };
 };
 
 // Objetivos por tipo de día. La suma 4P+4C+9G cuadra con la energía dentro de ±2 % (ver core/nutrition.test.ts).
@@ -207,11 +223,8 @@ const duringRide = (): PlannedMeal => ({
   slot: "Durante",
   time: "En ruta",
   title: "Hidratación y carbohidratos en ruta",
-  note: "500 ml de bebida isotónica por hora y un gel a los 60 min",
-  items: [
-    { foodId: "bebida_isotonica", grams: 1000 },
-    { foodId: "gel", grams: 40 },
-  ],
+  note: "500 ml de bebida isotónica por hora",
+  items: [{ foodId: "bebida_isotonica", grams: 1000 }],
 });
 
 const toMin = (t: string) => {
@@ -238,13 +251,14 @@ function timeAround(meals: PlannedMeal[], trainings: Training[]): PlannedMeal[] 
       const h = main.durationMin / 60;
       const carbs = Math.round(carbsPerHour(main) * h);
       const iso = Math.round((500 * h) / 50) * 50; // 30 g/h desde la bebida
-      const gels = Math.max(0, Math.round((carbs - iso * 0.06) / 25));
+      // Fase C2: el gel de demostración (sin fuente) ya no se recomienda. Si la bebida no alcanza, se dice cuánto falta.
+      const missing = Math.max(0, Math.round(carbs - iso * 0.06));
       return {
         ...m,
         time: start !== null ? hhmm(start) : "En ruta",
         title: `Durante ${main.sport.toLowerCase()} (${main.durationMin} min)`,
-        note: `${carbs} g de carbohidratos: ${iso} ml de bebida isotónica${gels ? ` y ${gels} gel${gels > 1 ? "es" : ""} de 25 g` : ""}, desde los 20–30 min.`,
-        items: [{ foodId: "bebida_isotonica", grams: iso }, ...(gels ? [{ foodId: "gel", grams: gels * 40 }] : [])],
+        note: `${carbs} g de carbohidratos: ${iso} ml de bebida isotónica desde los 20–30 min${missing >= 15 ? `; faltan unos ${missing} g que puedes cubrir con alimentos que ya hayas probado entrenando (plátano, pan con miel)` : ""}.`,
+        items: [{ foodId: "bebida_isotonica", grams: iso }],
       };
     }
     return m;

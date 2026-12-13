@@ -90,6 +90,15 @@ export type UserSnapshot = {
   planBlocked?: boolean;
   /** Diario real por fecha (hoy y ayer), armado por el servidor desde PostgreSQL. El teléfono no lo puede cambiar. */
   diary?: Record<string, DiaryDay>;
+  /** Minuta guardada vigente (fase C2), armada por el servidor: solo fechas, momentos, títulos y referencias. */
+  plan?: PlanContext | null;
+};
+
+export type PlanContext = {
+  id: string;
+  start: string;
+  end: string;
+  days: { date: string; meals: { ref: string; slot: string; label: string; title: string; locked: boolean }[] }[];
 };
 
 /** Lo registrado en un día, tal como lo calculó el servidor. */
@@ -122,7 +131,10 @@ export type AssistantAction =
   | { kind: "swap"; label: string; mealId: string; meal: PlannedMeal }
   | { kind: "addTraining"; label: string; training: Omit<Training, "id"> }
   /** Registrar en el diario: abre la confirmación editable; solo se guarda cuando la persona confirma. */
-  | { kind: "logMeal"; label: string; date: string; slot: string; origin: "asistente" | "foto"; items: LogItemProposal[] };
+  | { kind: "logMeal"; label: string; date: string; slot: string; origin: "asistente" | "foto"; items: LogItemProposal[] }
+  /** Abrir una pantalla de la app (generador, cambio de comida, descarga, compras). La pantalla pide la confirmación y
+   *  solo el servidor guarda: el asistente nunca escribe en la base de datos ni dice que algo quedó guardado. */
+  | { kind: "open"; label: string; href: string };
 
 export type AssistantReply = {
   text: string;

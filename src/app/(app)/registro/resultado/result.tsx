@@ -33,6 +33,7 @@ import {
 } from "@/components/diary-client";
 import { CATEGORY_LABEL } from "@/components/food-preferences";
 import { DemoResult } from "./demo-result";
+import { setUnitWeight } from "@/components/plan-client";
 
 /** pending: referencia que el servidor todavía no entrega (la ficha llega con /api/foods?refs=). */
 type Row = { key: string; label: string; food: FoodData | null; quantity: number; unit: Unit; grams?: number; count?: number; pending?: string; fixedUnit?: boolean };
@@ -461,6 +462,9 @@ function RowEditor({
               <Plus className="size-4" />
             </button>
           </div>
+          {f.portionGrams && row.unit === portionUnit(f) && f.ref?.startsWith("catalog:") && (
+            <UnitWeight food={f} onSaved={(g) => onChange({ food: { ...f, portionGrams: g } })} />
+          )}
           <div className="mt-1 flex items-center justify-between">
             {n ? <MacroInline m={n} /> : <span className="text-[12px] text-danger">Revisa la cantidad</span>}
             <span className="tabular text-[13px] text-ink-2">{n ? `${formatNumber(Math.round(n.kcal))} kcal` : ""}</span>
@@ -470,6 +474,49 @@ function RowEditor({
         <ResolveFood row={row} onResolve={(food) => onChange({ food, label: food.name, unit: food.basis, quantity: row.grams ?? food.portionGrams ?? 100 })} />
       )}
     </Card>
+  );
+}
+
+/** Peso real de la unidad habitual de la persona (su pan, su fruta). Se guarda en su cuenta y se usa desde entonces;
+ *  el aviso de guardado aparece solo cuando el servidor lo confirma. */
+function UnitWeight({ food, onSaved }: { food: FoodData; onSaved: (grams: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState(String(food.portionGrams ?? ""));
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (!open)
+    return (
+      <button className="mt-1 text-[12px] font-semibold text-accent-strong underline-offset-2 hover:underline" onClick={() => setOpen(true)} data-testid="peso-unidad">
+        ¿Tu {(food.portionName ?? "unidad").replace(/^1 /, "")} pesa distinto? Ajustar peso
+      </button>
+    );
+  const save = async () => {
+    const g = Number(value.replace(",", "."));
+    if (!Number.isFinite(g) || g < 1 || g > 2000) return setMsg({ ok: false, text: "Ingresa un peso entre 1 y 2000 g." });
+    setBusy(true);
+    const r = await setUnitWeight(food.ref!.slice(8), (food.portionName ?? "unidad").replace(/^1 /, ""), Math.round(g));
+    setBusy(false);
+    if (!r.ok) return setMsg({ ok: false, text: r.error });
+    onSaved(r.unit.grams);
+    setMsg({ ok: true, text: `Guardado: tu ${r.unit.name} pesa ${formatNumber(r.unit.grams)} ${food.basis}.` });
+  };
+  return (
+    <div className="mt-2 rounded-xl bg-surface-2 p-2 text-[12px]">
+      <label className="flex items-center gap-2">
+        Peso de 1 {(food.portionName ?? "unidad").replace(/^1 /, "")}:
+        <input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} aria-label="Peso de la unidad en gramos" className="tabular h-9 w-16 rounded-lg bg-surface px-2 text-center text-[14px]" />
+        {food.basis}
+        <button onClick={save} disabled={busy} className="ml-auto h-9 rounded-lg bg-accent px-3 font-semibold text-accent-ink">
+          {busy ? "Guardando…" : "Guardar"}
+        </button>
+      </label>
+      <p className="mt-1 text-ink-3">Pésalo sin envase ni cáscara. Solo cambia el peso para ti; los nutrientes por 100 g no cambian.</p>
+      {msg && (
+        <p className={cx("mt-1", msg.ok ? "text-accent-strong" : "text-danger")} role="status" data-testid={msg.ok ? "peso-unidad-ok" : undefined}>
+          {msg.text}
+        </p>
+      )}
+    </div>
   );
 }
 

@@ -5,6 +5,7 @@
 //    citadas como {clave}: el sistema pone los valores del motor y rechaza claves o números inventados.
 // 4. Si algo falla: 1 reintento; si no, respuesta de respaldo escrita por el motor, marcada como tal.
 import type { CommunicationProfile } from "@/core/personality";
+import { planIntent } from "./plan-intents";
 import {
   fillFigures,
   hasArithmetic,
@@ -186,6 +187,13 @@ export async function respond(
   // Riesgo: no pasa por la IA ni lleva humor.
   if (isRisk(userText)) {
     const r = sys(RISK_REPLY);
+    return { reply: r, stats: statsOf(r), memory };
+  }
+
+  // Pedidos sobre la minuta guardada: se resuelven sin IA (0 tokens) y solo proponen abrir la pantalla que confirma.
+  const pi = planIntent(userText, input.snapshot);
+  if (pi && !input.image) {
+    const r: AssistantReply = { ...sys(pi.text), actions: pi.actions, suggestions: pi.suggestions, tools: [pi.intent] };
     return { reply: r, stats: statsOf(r), memory };
   }
 

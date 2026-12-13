@@ -11,6 +11,7 @@ import { asUser } from "./db";
 import { getConsents } from "./consent";
 import { baseForDay } from "./day-target";
 import { daySummaryIn, loadPlanContext, type DaySummary } from "./meals";
+import { daysIn } from "./plans";
 
 const diaryOf = (d: DaySummary): DiaryDay => ({
   consumed: {
@@ -34,10 +35,12 @@ export async function buildSnapshot(userId: string, now = new Date()) {
       const ctx = await loadPlanContext(c, today);
       const base = await baseForDay(c, userId, today, today, ctx.body);
       const [d0, d1] = [await daySummaryIn(c, userId, today, today), await daySummaryIn(c, userId, yesterday, today)];
-      return { ctx, base, d0, d1 };
+      // Minuta guardada de hoy a 13 días: solo títulos y referencias (nada de esto va a la IA externa).
+      const planned = await daysIn(c, today, addDays(today, 13));
+      return { ctx, base, d0, d1, planned };
     }),
   ]);
-  const { ctx, base, d0, d1 } = data;
+  const { ctx, base, d0, d1, planned } = data;
   const st = ctx.state;
   const bodyEvals = (Array.isArray(st.bodyEvals) ? st.bodyEvals : []) as BodyEval[];
   const measurements = (Array.isArray(st.measurements) ? st.measurements : []) as Measurement[];
@@ -53,6 +56,17 @@ export async function buildSnapshot(userId: string, now = new Date()) {
     competition: ctx.body?.competition ?? null,
     rules: ctx.rules,
     diary: { [today]: diaryOf(d0), [yesterday]: diaryOf(d1) },
+    plan: planned.length
+      ? {
+          id: planned[0].planId,
+          start: planned[0].date,
+          end: planned[planned.length - 1].date,
+          days: planned.map((d) => ({
+            date: d.date,
+            meals: d.meals.map((m, i) => ({ ref: d.refs[i], slot: m.slot, label: m.label, title: m.title, locked: m.locked })),
+          })),
+        }
+      : null,
   };
   const profile: CommunicationProfile = {
     ...DEFAULT_PROFILE,

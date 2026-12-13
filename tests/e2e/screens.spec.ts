@@ -432,7 +432,7 @@ test("exportar los datos y eliminar la cuenta", async ({ page }) => {
   const exp = await page.request.get("/api/account/export");
   expect(exp.ok()).toBe(true);
   const data = await exp.json();
-  expect(data.formato).toBe("eat4fun-exportacion-v3");
+  expect(data.formato).toBe("eat4fun-exportacion-v4");
   expect(Array.isArray(data.diario_de_comidas)).toBe(true);
   expect(data.perfil_y_datos.data.body.weightKg).toBe(E2E_BODY.weightKg);
   expect(data.consentimientos.length).toBeGreaterThan(0);
