@@ -12,15 +12,22 @@ avisar() { # $1 = clave, $2 = texto
     -d "{\"sender\":{\"email\":\"hola@eat4fun.cl\",\"name\":\"eat4fun alertas\"},\"to\":[{\"email\":\"$ALERTA_PARA\"}],\"subject\":\"[eat4fun] $1\",\"textContent\":\"$2\"}"
 }
 ok() { rm -f "$marca/$1"; }
-# 1. App y base (dos fallas seguidas)
-if curl -sf -m 10 "$BASE/api/health" | grep -q '"database":"ok"'; then ok app; rm -f "$marca/.app1"
+# Prueba del canal de correo: ALERTA_PRUEBA=1 vigilancia.sh
+if [ "${ALERTA_PRUEBA:-}" = "1" ]; then rm -f "$marca/prueba"; avisar prueba "Correo de prueba de la vigilancia de eat4fun (sin datos)."; exit 0; fi
+# 1. App y base (dos fallas seguidas). 1.0.0-rc.1: /api/health con la base. 0.6.0 no tiene /api/health:
+#    HEALTH_SIMPLE=1 revisa solo que la portada responda 200.
+salud() {
+  if [ "${HEALTH_SIMPLE:-}" = "1" ]; then [ "$(curl -s -o /dev/null -m 10 -w '%{http_code}' "$BASE/")" = "200" ]
+  else curl -sf -m 10 "$BASE/api/health" | grep -q '"database":"ok"'; fi
+}
+if salud; then ok app; rm -f "$marca/.app1"
 elif [ -f "$marca/.app1" ]; then avisar app "La app o la base no responden en /api/health (2 intentos seguidos)."
 else touch "$marca/.app1"; fi
-# 2. Respaldo de hoy (después de las 05:00)
-if [ "$(date +%H)" -ge 5 ]; then
-  if find "$BACKUP_DIR" -name "eat4fun-$(date -u +%Y%m%d)*.dump.age" -size +1k | grep -q .; then ok respaldo
-  else avisar respaldo "No hay respaldo cifrado de hoy en $BACKUP_DIR."; fi
-fi
+# 2. Respaldo cifrado de las últimas 26 horas (corre a las 03:30; margen para un atraso)
+if find "$BACKUP_DIR" -name 'eat4fun-*.dump.age' -size +1k -mmin -1560 | grep -q .; then ok respaldo
+else avisar respaldo "No hay respaldo cifrado de las últimas 26 horas en $BACKUP_DIR."; fi
+# 2b. Última corrida del respaldo con error
+systemctl is-failed --quiet eat4fun-respaldo.service && avisar respaldo-fallo "La última corrida de eat4fun-respaldo.service falló (journalctl -u eat4fun-respaldo)." || ok respaldo-fallo
 # 3. Disco
 uso=$(df --output=pcent / | tail -1 | tr -dc 0-9); [ "$uso" -gt 80 ] && avisar disco "Disco al $uso %." || ok disco
 # 4. Errores 5xx de la app en la última hora (solo conteo)
