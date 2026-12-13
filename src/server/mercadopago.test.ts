@@ -119,6 +119,52 @@ suite("cobro y activación con PostgreSQL (Mercado Pago simulado)", () => {
     expect((await getAccess(user)).until!.getTime()).toBe(until);
   });
 
+  // Fase E3 (validación comercial en sandbox, sin cobros reales): avisos repetidos, simultáneos y fuera de orden.
+  it("avisos simultáneos del mismo pago activan una sola vez y quedan en el registro de auditoría", async () => {
+    const { createCheckout, syncOrder } = await import("./mercadopago");
+    const { getAccess } = await import("./access");
+    const { db } = await import("./db");
+    const user = { id: U, email: `${U}@ejemplo.cl`, name: U };
+    const before = (await getAccess(user)).until!.getTime();
+    await createCheckout(user, env, fakeFetch);
+    const id = `ORD${orders.size}`;
+    orders.get(id)!.status = "processed";
+    const all = await Promise.all(Array.from({ length: 8 }, () => syncOrder(id, env, fakeFetch)));
+    expect(all.every((x) => x === "paid")).toBe(true);
+    const after = (await getAccess(user)).until!.getTime();
+    // Renovación: los 30 días se suman sobre el vencimiento vigente, una sola vez.
+    expect(Math.round((after - before) / 86_400_000)).toBe(30);
+    const log = await db().query(
+      "select actor, action, result from app.admin_audit where target_user_id = $1 and actor = 'sistema:mercadopago' order by id",
+      [U],
+    );
+    expect(log.rows.length).toBe(2); // ORD1 y este pago; los 7 avisos repetidos no suman filas
+    expect(log.rows.every((r) => r.action === "habilitar_dias" && r.result === "ok")).toBe(true);
+  });
+
+  it("un aviso atrasado («created») después de pagado no deshace el pago; orden desconocida o id inválido no cambian nada", async () => {
+    const { syncOrder } = await import("./mercadopago");
+    const { db } = await import("./db");
+    orders.get("ORD1")!.status = "created";
+    expect(await syncOrder("ORD1", env, fakeFetch)).toBe("created");
+    const r = await db().query("select status from app.payment where provider_order_id = 'ORD1'");
+    expect(r.rows[0].status).toBe("paid");
+    orders.get("ORD1")!.status = "processed";
+    // Orden que Mercado Pago no conoce: error (el webhook responde 500 y Mercado Pago reintenta); no toca nada.
+    await expect(syncOrder("ORD999", env, fakeFetch)).rejects.toThrow(/404/);
+    await expect(syncOrder("../../users/me", env, fakeFetch)).resolves.toBe("unknown");
+  });
+
+  it("un reembolso queda registrado en el pago; el acceso ya otorgado no se quita solo (decisión pendiente)", async () => {
+    const { syncOrder } = await import("./mercadopago");
+    const { getAccess } = await import("./access");
+    const { db } = await import("./db");
+    orders.get("ORD1")!.status = "refunded";
+    expect(await syncOrder("ORD1", env, fakeFetch)).toBe("refunded");
+    expect((await db().query("select status from app.payment where provider_order_id = 'ORD1'")).rows[0].status).toBe("refunded");
+    expect((await getAccess({ id: U, email: `${U}@ejemplo.cl`, name: U })).allowed).toBe(true);
+  });
+
   it("no activa si el monto pagado no coincide", async () => {
     const { createCheckout, syncOrder } = await import("./mercadopago");
     await createCheckout({ id: U, email: `${U}@ejemplo.cl` }, env, fakeFetch);

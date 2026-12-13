@@ -1,4 +1,4 @@
-# eat4fun — Plan de respaldos y recuperación (fase E2)
+# eat4fun — Plan de respaldos y recuperación (fase E2, estrategia definitiva propuesta en E3)
 
 Fecha: 13/12/2026. **No se contrató nada ni se tocó el servidor.** Los precios vienen de las páginas oficiales consultadas
 hoy y deben confirmarse en la consola antes de contratar. Procedimiento base: `docs/operacion/respaldos.md` (fase A).
@@ -20,30 +20,30 @@ sin los permisos de `eat4fun_web` y la app no habría podido leerla. Desde E2 el
 verificación compara también la estructura de seguridad. Un archivo de respaldo **solo se considera válido si pasó
 `restore-check.sh`**, no porque exista.
 
-## 2. Estrategia propuesta
+## 2. Estrategia definitiva propuesta (servidor actual en São Paulo; nada contratado)
 
-| Elemento | Propuesta |
+| Elemento | Propuesta | Estado |
+|---|---|---|
+| **Retención (resuelve la contradicción)** | **14 días en total**, igual que lo que ya informa la política de privacidad: 7 volcados diarios en el servidor, 14 volcados diarios en R2 y 7 días de WAL. **Se eliminan las copias semanales y mensuales de 12 meses** de la propuesta E2. Si el propietario quiere una retención mayor, antes debe aprobarla la revisión legal y cambiar el texto de privacidad | Decisión del propietario |
+| Volcado diario | 03:30 hora de Chile + uno antes de cada despliegue y migración | `scripts/backup-db.sh` |
+| Recuperación a un punto en el tiempo (RPO ≤ 5 min) | Archivo continuo de WAL con **WAL-G** hacia R2 (`archive_mode=on`, `archive_timeout=300`), un respaldo base semanal y WAL de 7 días. Requiere una imagen de PostgreSQL con WAL-G (Dockerfile propio) y un reinicio de PostgreSQL: necesita autorización | Diseño; probar primero en staging |
+| Cifrado y clave **fuera del servidor** | **age con clave pública**: el servidor guarda solo la clave pública (`BACKUP_AGE_RECIPIENT`), así que puede cifrar pero no descifrar. La clave privada queda en el equipo del propietario y en una copia sin conexión (papel o llave USB en un lugar seguro), nunca en el servidor ni en el repositorio. WAL-G usa el mismo criterio (cifrado con clave pública) | **Probado**: respaldo `.dump.age` restaurado con `restore-check.sh` (695 objetos iguales); sin la clave privada no se puede descifrar |
+| Rol BYPASSRLS | `eat4fun_backup` **sin contraseña**, solo por el socket local del contenedor (`docker exec`). No existe una credencial BYPASSRLS que copiar; usarlo exige el mismo acceso que administrar Docker. `CONNECTION LIMIT 2`, sin uso por la app | Diseño (rol probado en el ensayo) |
+| Escribir sin poder borrar | R2 entrega tokens de «lectura y escritura» que incluyen borrar. Por eso se usa un **bloqueo de retención del bucket** (R2 *bucket locks*) de 14 días: ni con el token se pueden borrar ni sobrescribir copias de menos de 14 días (Cloudflare responde 409). Una regla de ciclo de vida borra al día 15. Token limitado a ese bucket | Verificado en la documentación oficial de R2 (13/12/2026); falta probarlo en una cuenta real |
+| No reactivar cuentas eliminadas | Registro de bajas `app.deletion_ledger` (migración 025, solo la huella SHA-256 del id interno y la fecha). Cada respaldo lo exporta aparte (`bajas-*.csv`); después de restaurar se ejecuta `db/ops/reaplicar-bajas.sql` con el **más reciente** | **Probado** en PG16 y PG17 (`deletion-ledger.db.test.ts`) |
+| Integridad | SHA-256 por archivo; `restore-check.sh` semanal (filas + estructura de seguridad); `db/ops/huellas.sql` para comparar origen y copia | Probado |
+| Alertas | Línea de estado por respaldo; `/api/health`; correo con Brevo si falta el respaldo o la verificación del día | Diseño (`MONITOREO_Y_ALERTAS.md`) |
+| Respaldos de Vultr (instantáneas del servidor) | Se mantienen como segunda capa (el propietario ya los paga). Están en el mismo proveedor y no reemplazan la copia externa | Sin verificar desde dentro del servidor |
+
+## 3. Almacenamiento externo: verificación al 13/12/2026 (no contratado)
+
+| Punto | Cloudflare R2 (preferente, aprobado como alternativa técnica) |
 |---|---|
-| Frecuencia | Diario 03:30 (hora de Santiago) + uno antes de cada despliegue y de cada migración |
-| Retención local (servidor) | 7 días (hoy 14; bajar reduce datos borrados que siguen en copias) |
-| Retención externa | 30 diarios + 12 semanales (domingo) + 12 mensuales (día 1); los mensuales a 12 meses a revisar con abogado/a |
-| Cifrado | En el servidor, antes de salir (AES-256, clave en archivo `0600` fuera del repo). La clave se guarda **también fuera del servidor** (gestor de contraseñas del propietario); sin ella el respaldo es inútil |
-| Acceso | Rol de base `eat4fun_backup` solo lectura; credencial del almacenamiento externo **solo de escritura** (sin borrar ni listar) en el servidor; una segunda credencial de lectura solo en el equipo del propietario |
-| Protección contra borrado | Bloqueo de retención del bucket (R2 *bucket locks* o B2 *object lock*) por 30 días: ni un atacante en el servidor puede borrar las copias |
-| Integridad | SHA-256 junto a cada archivo; `restore-check.sh` semanal automático en el servidor (o en staging) y mensual manual con registro |
-| Alertas (sin servicios nuevos) | El script escribe una línea de estado; un *healthcheck* de la app (`/api/health`, E2 staging) informa la edad del último respaldo verificado; correo con Brevo (ya contratado) si falla el respaldo o la verificación |
-| RPO / RTO | RPO 24 h (diario). RTO 4 h en servidor nuevo: crear servidor (30 min), Docker + Postgres (30 min), restaurar (< 1 min con el volumen actual), app + DNS (30 min) y verificación |
-
-## 3. Almacenamiento externo: alternativas (no contratado)
-
-| Opción | Precio publicado (13/12/2026) | Volumen esperado | Costo mensual estimado | Notas |
-|---|---|---|---|---|
-| **Cloudflare R2** (recomendado) | USD 0,0185/GB-mes (sube desde USD 0,015 el 1/1/2027); 10 GB-mes, 1 M operaciones clase A y 10 M clase B gratis; sin costo de salida | 54 copias × 4–40 MB ≈ 0,2–2 GB | **USD 0** (dentro del nivel gratuito) | Misma cuenta Cloudflare que ya usa el DNS; *bucket locks* para retención; jurisdicción elegible (UE o automática) |
-| Backblaze B2 | USD 6,95/TB-mes; 10 GB gratis; salida gratis hasta 3× lo almacenado | igual | USD 0 | Object lock disponible; otra cuenta y otro proveedor |
-| Vultr Object Storage | Plan base de pago fijo (confirmar en consola) | igual | ~USD 5–6 | Mismo proveedor que el servidor: no protege de una falla de la cuenta |
-
-Con 5.000 personas activas y diario de comidas (≈1,5 MB/persona/año) la base llegaría a ≈8 GB/año sin comprimir; los
-respaldos comprimidos y cifrados seguirían cerca del nivel gratuito de R2 durante el primer año.
+| Precio | USD 0,015/GB-mes hasta el 31/12/2026 y USD 0,0185 desde el 1/1/2027 (las cuentas de pago por uso existentes mantienen 0,015 hasta el 15/3/2027). Nivel gratuito: 10 GB-mes, 1 M operaciones clase A y 10 M clase B. Sin costo de salida |
+| Volumen esperado | 14 volcados de 3–40 MB + 7 días de WAL comprimido ≈ 0,1–2 GB. Con `archive_timeout=300` son ≤ 300 subidas de WAL al día (~9.000 al mes, clase A) → **USD 0** dentro del nivel gratuito |
+| Jurisdicción | R2 **no tiene región en Sudamérica**. Las ubicaciones posibles son Norteamérica, Europa, Asia-Pacífico y Oceanía; las jurisdicciones con garantía de residencia son `eu`, `us` y `fedramp`. La jurisdicción se elige al crear el bucket y no se puede cambiar. **Recomendación: `eu`**, porque es un marco de protección de datos comparable. Es una **segunda transferencia internacional** (los respaldos cifrados quedarían fuera de Brasil): debe entrar en la revisión legal y en la política de privacidad **antes** de activarla |
+| Condiciones | Bloqueos de retención por prefijo, por plazo o indefinidos, que tienen prioridad sobre el ciclo de vida. Mientras haya bloqueos el bucket no se puede vaciar. Hay que revisar los términos de Cloudflare (acuerdo de procesamiento de datos) dentro del paquete legal |
+| Alternativas | Backblaze B2 (USD 6,95/TB, 10 GB gratis, object lock) o Vultr Object Storage (mismo proveedor, ~USD 5–6/mes y no protege de una falla de la cuenta) |
 
 ## 4. Procedimiento de restauración (resumen)
 
@@ -57,7 +57,9 @@ respaldos comprimidos y cifrados seguirían cerca del nivel gratuito de R2 duran
 
 ## 5. Decisiones pendientes del propietario
 
-1. Aprobar R2 (costo esperado USD 0) y crear el bucket con su cuenta Cloudflare.
-2. Retención de mensuales (12 meses) frente a la promesa de borrado (hoy «hasta 14 días») — revisión legal.
-3. Dónde guardar la clave de cifrado fuera del servidor.
-4. Ejecutar en producción: crear `eat4fun_backup`, cambiar el cron al nuevo script (requiere autorizar acceso al servidor).
+1. Aprobar la retención de 14 días en total (sin mensuales de 12 meses), o pedir una retención mayor con revisión legal.
+2. Aprobar R2 con jurisdicción `eu` (costo esperado USD 0), crear el bucket con bloqueo de 14 días y el token limitado
+   a ese bucket (lo hace el propietario con su cuenta de Cloudflare), y actualizar la política de privacidad antes.
+3. Generar el par de claves age en su equipo y guardar la clave privada sin conexión.
+4. Autorizar en el servidor: crear `eat4fun_backup` sin contraseña, cambiar el respaldo diario al nuevo script, ubicar
+   qué programa hoy los respaldos y, más adelante, activar WAL-G (requiere reiniciar PostgreSQL).

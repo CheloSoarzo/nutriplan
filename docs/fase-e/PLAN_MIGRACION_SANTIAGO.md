@@ -1,4 +1,11 @@
-# eat4fun — Plan de migración a Santiago (fase E2)
+# eat4fun — Plan de migración a Santiago (fase E2) — ALTERNATIVA FUTURA
+
+> **Cancelado como requisito de lanzamiento (decisión del propietario, 13/12/2026, 13:36 hora de Chile).** eat4fun se
+> queda en Vultr São Paulo, en el servidor actual. Este documento queda solo como alternativa futura. Si algún día se
+> retoma: la vuelta atrás debe seguir el mismo método de `PLAN_DESPLIEGUE_Y_RECUPERACION.md` §5 (copia completa en
+> sentido inverso con mantenimiento y huellas, sin reaplicar escrituras a mano), y el RPO se distingue entre la ventana
+> (0, sin escrituras) y después de habilitarlas (el de la estrategia de respaldos). La «vuelta atrás» descrita abajo
+> (reaplicar a mano) está **reemplazada**.
 
 Fecha: 13/12/2026. **No se contrató ni migró nada.** Precios de Vultr leídos el 11/12/2026 (API de planes); confirmarlos
 en la consola el día de contratar. Todos los montos en USD sin IVA (la cuenta cobra IVA 19 % adicional).
