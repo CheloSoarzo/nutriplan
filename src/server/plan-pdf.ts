@@ -84,13 +84,12 @@ const MONO: Palette = { ink: "#000000", muted: "#3A3A3A", line: "#B5B5B5", accen
 
 type Doc = InstanceType<typeof PDFDocument>;
 
-function newDoc(landscape: boolean, title: string): Doc {
+export function newDoc(landscape: boolean, title: string): Doc {
   const doc = new PDFDocument({
     size: "A4",
     layout: landscape ? "landscape" : "portrait",
     margins: { top: 46, bottom: 54, left: 44, right: 44 },
     bufferPages: true,
-    font: path.join(FONT_DIR, "Inter-Regular.otf"),
     info: { Title: title, Author: "eat4fun", Subject: "Minuta de alimentación (orientación general, no prescripción)", Creator: "eat4fun" },
     compress: true,
   });
@@ -98,6 +97,10 @@ function newDoc(landscape: boolean, title: string): Doc {
   doc.registerFont("m", path.join(FONT_DIR, "Inter-Medium.otf"));
   doc.registerFont("s", path.join(FONT_DIR, "Inter-SemiBold.otf"));
   doc.registerFont("b", path.join(FONT_DIR, "Inter-Bold.otf"));
+  // Fase D: la fuente inicial se fija con el nombre registrado. Si se pasara la ruta en el constructor, pdfkit
+  // reconoce la misma fuente bajo otro nombre y no la guarda con la clave «r»: cada doc.font("r") volvía a leer y
+  // decodificar el archivo (~6 s en un PDF familiar mensual).
+  doc.font("r");
   return doc;
 }
 

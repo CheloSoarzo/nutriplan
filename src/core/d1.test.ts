@@ -13,7 +13,7 @@ import { planShared, type Member, type MemberProfile } from "./household";
 import { consolidate } from "./plan-shopping";
 import { planMealPrep } from "./meal-prep";
 import { asPlanDays } from "@/server/household-plans";
-import { amountsBasis, renderPlanPdf, renderPrepPdf, type PdfOptions } from "@/server/plan-pdf";
+import { amountsBasis, newDoc, renderPlanPdf, renderPrepPdf, type PdfOptions } from "@/server/plan-pdf";
 import type { PlanView } from "@/server/plans";
 
 const root = process.cwd();
@@ -179,4 +179,21 @@ describe("D1 · documentos", () => {
       const prepPages = text(await renderPrepPdf(prep, { bw: false, name: null, generatedAt: "13-12-2026 10:00", planId: plan.id, version: 1, start: WEEK[0], end: WEEK[6], inputs: { cookDays: [WEEK[0], WEEK[3]], minutes: 360, maxPreps: 8, freeze: true, daily: false }, group: "Casa" }));
       expect(prepPages.join("\n")).not.toMatch(/· 1 porción\n/);
     });
+
+  it.skipIf(!hasPdftotext)("PDF: la fuente se carga una sola vez y el documento solo incrusta Inter", async () => {
+    const { days } = group([ANA, BETO, CAMI, DANI]);
+    const plan = { id: "00000000-0000-4000-8000-000000000002", period: "semana", start: WEEK[0], end: WEEK[6], version: 1, status: "activa", createdAt: "", updatedAt: "", shownVersion: 1, days: days.map((d) => ({ ...d, refs: [] })), totals: { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: null, days: 7, okDays: 7 }, inputs: {}, catalogVersion: "x", recipesVersion: book.version, versions: [] } as unknown as PlanView;
+    // Antes de la fase D cada doc.font() volvía a abrir y decodificar el archivo (~6 s en el PDF familiar mensual).
+    const doc = newDoc(false, "x") as unknown as { font: (n: string) => unknown; _fontFamilies: Record<string, unknown> };
+    for (const k of ["r", "m", "s", "b"]) doc.font(k);
+    // pdfkit solo reutiliza la fuente ya decodificada si quedó guardada con su nombre registrado.
+    for (const k of ["r", "m", "s", "b"]) expect(doc._fontFamilies[k], k).toBeDefined();
+    const buf = await renderPlanPdf(plan, { format: "a", bw: false, name: null, kcal: false, macros: false, times: true, equivalences: false, shopping: true, qr: false, appUrl: "https://eat4fun.cl", generatedAt: "13-12-2026 10:00", family: { group: "Casa", qrPath: "/juntos/minuta/x" } }, { book, foods, alternatives: () => [], shopping: null });
+    const dir = mkdtempSync(path.join(tmpdir(), "e4f-pdf-"));
+    const f = path.join(dir, "x.pdf");
+    writeFileSync(f, buf);
+    const fonts = execFileSync("pdffonts", [f]).toString();
+    expect(fonts).toMatch(/Inter/);
+    expect(fonts).not.toMatch(/Helvetica/);
+  });
 });
