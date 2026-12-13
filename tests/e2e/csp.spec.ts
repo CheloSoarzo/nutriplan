@@ -31,3 +31,13 @@ test("el panel de demostración /org no se abre sin administración", async ({ p
   const r = await page.goto("/org/templo-m");
   expect(r?.status()).toBe(404);
 });
+
+// Fase E2: el estado para el monitoreo responde sin sesión y sin datos de personas.
+test("GET /api/health responde sin sesión, sin datos personales y sin caché", async ({ request }) => {
+  const r = await request.get("/api/health");
+  expect(r.status()).toBe(200);
+  expect(r.headers()["cache-control"]).toContain("no-store");
+  const body = await r.json();
+  expect(Object.keys(body).sort()).toEqual(["database", "ok", "staging", "version"]);
+  expect(body.database).toBe("ok");
+});

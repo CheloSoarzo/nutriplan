@@ -4,6 +4,8 @@ import type { MetadataRoute } from "next";
 const BASE = process.env.BETTER_AUTH_URL || "https://eat4fun.cl";
 
 export default function robots(): MetadataRoute.Robots {
+  // Staging (fase E2): nada se indexa.
+  if (process.env.E4F_STAGING === "1") return { rules: { userAgent: "*", disallow: "/" } };
   return {
     rules: {
       userAgent: "*",

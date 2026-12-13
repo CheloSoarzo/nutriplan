@@ -36,7 +36,9 @@ const nextConfig: NextConfig = {
   // pdfkit lee sus fuentes y datos desde node_modules en tiempo de ejecución: no se empaqueta (fase C2).
   serverExternalPackages: ["pdfkit"],
   async headers() {
-    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+    // Staging (fase E2): además de robots.txt, cabecera noindex en todas las respuestas.
+    const staging = process.env.E4F_STAGING === "1" ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] : [];
+    return [{ source: "/:path*", headers: [...SECURITY_HEADERS, ...staging] }];
   },
 };
 
