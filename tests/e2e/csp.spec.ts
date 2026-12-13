@@ -22,3 +22,12 @@ test("la política de seguridad de contenido no bloquea recursos propios", async
     expect(v, path).toEqual([]);
   }
 });
+
+// SEG-22 (fase E1): el panel de demostración de organización no existe para una cuenta que no es de administración.
+test("el panel de demostración /org no se abre sin administración", async ({ page }) => {
+  const { signIn, completeOnboarding } = await import("./fixtures");
+  await signIn(page, `e1_${Date.now()}_${process.pid}@no-admin.cl`);
+  await completeOnboarding(page);
+  const r = await page.goto("/org/templo-m");
+  expect(r?.status()).toBe(404);
+});

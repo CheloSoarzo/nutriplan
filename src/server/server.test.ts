@@ -88,6 +88,10 @@ describe("API del asistente", () => {
     expect(r.status).toBe(403);
     // Ver y borrar lo propio sigue permitido aunque la cuenta no esté habilitada.
     expect((await memory.GET(req("/api/memory", { cookie }))).status).toBe(200);
+    // Fase E1 (SEG-21): guardar estado también exige cuenta habilitada.
+    const state = await import("@/app/api/state/route");
+    const patch = await state.PATCH(req("/api/state", { method: "PATCH", body: JSON.stringify({ hydration: { goalMl: 2000 } }), cookie }));
+    expect(patch.status).toBe(403);
   });
 
   it("guarda conversación y memoria por persona; otra persona no ve nada", async () => {
