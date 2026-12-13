@@ -32,7 +32,7 @@ export const kcal = (n: number) => n.toLocaleString("es-CL");
  * Enlace mágico del correo local. Desde la fase B /dev/correos no existe en producción (las pruebas corren con
  * `npm run start`), así que se lee el archivo que el servidor escribe en su propio disco (.data/correos-dev.jsonl).
  */
-export async function magicLinkFor(email: string): Promise<string> {
+export async function magicLinkFor(email: string, kind: "acceso" | "invitacion" = "acceso"): Promise<string> {
   const file = path.join(process.env.E4F_DATA_DIR ?? path.join(process.cwd(), ".data"), "correos-dev.jsonl");
   for (let i = 0; i < 40; i++) {
     const lines = existsSync(file) ? readFileSync(file, "utf8").trim().split("\n") : [];
@@ -40,12 +40,12 @@ export async function magicLinkFor(email: string): Promise<string> {
       .reverse()
       .map((l) => {
         try {
-          return JSON.parse(l) as { to: string; url: string };
+          return JSON.parse(l) as { to: string; url: string; kind?: string };
         } catch {
           return null;
         }
       })
-      .find((m) => m?.to === email);
+      .find((m) => m?.to === email && (m.kind ?? "acceso") === kind);
     if (hit) return hit.url;
     await new Promise((r) => setTimeout(r, 100));
   }

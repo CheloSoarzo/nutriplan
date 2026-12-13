@@ -32,7 +32,11 @@ export type PdfOptions = {
   appUrl: string;
   /** Fecha y hora de generación (texto ya formateado en la zona de la app). */
   generatedAt: string;
+  /** Fase C4: minuta del grupo (nombre del grupo y ruta del QR, que solo abre con una cuenta del grupo). */
+  family?: { group: string; qrPath: string };
 };
+
+const qrUrl = (o: PdfOptions, planId: string) => `${o.appUrl.replace(/\/$/, "")}${o.family ? o.family.qrPath : `/plan?minuta=${planId}`}`;
 
 const FONT_DIR = path.join(process.cwd(), "assets/fonts");
 const LOGO = (bw: boolean) => path.join(process.cwd(), `assets/pdf/${bw ? "logo-bn" : "logo"}.png`);
@@ -136,17 +140,17 @@ async function header(doc: Doc, plan: PlanView, days: PlanDayOut[], o: PdfOption
   doc.font("b").fontSize(16).fillColor(c.ink).text(title, rx, top, { width: rightW, align: "right" });
   doc.font("r").fontSize(8.5).fillColor(c.muted);
   const lines = [
-    ...(o.name ? [`Para: ${o.name}`] : []),
+    ...(o.family ? [`Grupo: ${o.family.group}`] : o.name ? [`Para: ${o.name}`] : []),
     periodText(days),
     `Generada el ${o.generatedAt}`,
     `Minuta ${plan.id.slice(0, 8)} · versión ${plan.shownVersion}${plan.shownVersion !== plan.version ? ` (la vigente es la ${plan.version})` : ""}`,
   ];
   doc.text(lines.join("\n"), rx, top + 22, { width: rightW, align: "right", lineGap: 1 });
   if (o.qr) {
-    const url = `${o.appUrl.replace(/\/$/, "")}/plan?minuta=${plan.id}`;
+    const url = qrUrl(o, plan.id);
     const png = await QRCode.toBuffer(url, { margin: 0, width: 240, color: { dark: "#000000", light: "#FFFFFF" }, errorCorrectionLevel: "M" });
     doc.image(png, left + width - qrSize, top, { width: qrSize });
-    doc.font("r").fontSize(6.5).fillColor(c.muted).text("Abre en eat4fun\n(con tu cuenta)", left + width - qrSize - 4, top + qrSize + 3, { width: qrSize + 8, align: "center" });
+    doc.font("r").fontSize(6.5).fillColor(c.muted).text(o.family ? "Abre en eat4fun\n(integrantes)" : "Abre en eat4fun\n(con tu cuenta)", left + width - qrSize - 4, top + qrSize + 3, { width: qrSize + 8, align: "center" });
   }
   doc.y = top + Math.max(78, qrSize + 26);
   doc.x = left;
@@ -259,7 +263,7 @@ function mealBlock(doc: Doc, meal: PlanMeal, alts: string[], o: PdfOptions, c: P
 async function formatA(plan: PlanView, days: PlanDayOut[], o: PdfOptions, ctx: PdfContext): Promise<Buffer> {
   const c = o.bw ? MONO : COLOR;
   const doc = newDoc(false, "Mi minuta eat4fun");
-  await header(doc, plan, days, o, c, "Mi minuta");
+  await header(doc, plan, days, o, c, o.family ? "Minuta del grupo" : "Mi minuta");
   summaryBox(doc, plan, days, o, c);
   const left = doc.page.margins.left;
   const width = doc.page.width - left - doc.page.margins.right;
@@ -300,7 +304,7 @@ async function formatA(plan: PlanView, days: PlanDayOut[], o: PdfOptions, ctx: P
     doc.y = doc.page.margins.top;
     shoppingBody(doc, days, o, c, ctx);
   }
-  return finish(doc, plan, c, `eat4fun · Mi minuta · ${periodText(days)}${o.name ? ` · ${o.name}` : ""}`);
+  return finish(doc, plan, c, o.family ? `eat4fun · Minuta del grupo ${o.family.group} · ${periodText(days)}` : `eat4fun · Mi minuta · ${periodText(days)}${o.name ? ` · ${o.name}` : ""}`);
 }
 
 /** Alto estimado de una comida en el formato detallado (para no cortarla entre páginas). */
@@ -338,7 +342,7 @@ function compactMeal(doc: Doc, m: PlanMeal, o: PdfOptions, c: Palette, left: num
 async function formatD(plan: PlanView, days: PlanDayOut[], o: PdfOptions): Promise<Buffer> {
   const c = o.bw ? MONO : COLOR;
   const doc = newDoc(false, "Mi minuta compacta eat4fun");
-  await header(doc, plan, days, o, c, "Mi minuta (compacta)");
+  await header(doc, plan, days, o, c, o.family ? "Minuta del grupo (compacta)" : "Mi minuta (compacta)");
   const left = doc.page.margins.left;
   const width = doc.page.width - left - doc.page.margins.right;
   for (const d of days) {
@@ -356,7 +360,7 @@ async function formatD(plan: PlanView, days: PlanDayOut[], o: PdfOptions): Promi
   }
   ensure(doc, 40);
   doc.font("r").fontSize(7.5).fillColor(c.muted).text("Cantidades por persona, en peso comestible (cocido si la preparación lo es). La preparación paso a paso está en la minuta detallada y en la app.", left, doc.y, { width });
-  return finish(doc, plan, c, `eat4fun · Mi minuta compacta · ${periodText(days)}`);
+  return finish(doc, plan, c, o.family ? `eat4fun · Minuta compacta del grupo ${o.family.group} · ${periodText(days)}` : `eat4fun · Mi minuta compacta · ${periodText(days)}`);
 }
 
 function complementary(doc: Doc, plan: PlanView, days: PlanDayOut[], o: PdfOptions, c: Palette, ctx: PdfContext) {
@@ -426,12 +430,12 @@ async function compactHeader(doc: Doc, plan: PlanView, days: PlanDayOut[], o: Pd
   const top = doc.page.margins.top - 10;
   doc.image(LOGO(o.bw), left, top, { width: 110 });
   doc.font("m").fontSize(8).fillColor(c.accent).text(SLOGAN, left + 118, top + 11);
-  const title = `Mi semana${o.name ? ` · ${o.name}` : ""}`;
+  const title = o.family ? `Nuestra semana · ${o.family.group}` : `Mi semana${o.name ? ` · ${o.name}` : ""}`;
   const qr = o.qr ? 40 : 0;
   doc.font("b").fontSize(13).fillColor(c.ink).text(title, left + 260, top, { width: width - 260 - (qr ? qr + 8 : 0), align: "right" });
   doc.font("r").fontSize(8).fillColor(c.muted).text(`${periodText(days)} · versión ${plan.shownVersion}`, left + 260, top + 17, { width: width - 260 - (qr ? qr + 8 : 0), align: "right" });
   if (qr) {
-    const png = await QRCode.toBuffer(`${o.appUrl.replace(/\/$/, "")}/plan?minuta=${plan.id}`, { margin: 0, width: 160, errorCorrectionLevel: "M" });
+    const png = await QRCode.toBuffer(qrUrl(o, plan.id), { margin: 0, width: 160, errorCorrectionLevel: "M" });
     doc.image(png, left + width - qr, top - 2, { width: qr });
   }
   doc.y = top + 44;
@@ -613,7 +617,19 @@ export const PDF_FILENAME: Record<PdfFormat, string> = { a: "minuta-detallada", 
 
 // ---------- Meal prep ----------
 
-export type PrepPdfOptions = { bw: boolean; name: string | null; generatedAt: string; planId: string; version: number; start: string; end: string; inputs: PrepOptions };
+export type PrepPdfOptions = {
+  bw: boolean;
+  name: string | null;
+  generatedAt: string;
+  planId: string;
+  version: number;
+  start: string;
+  end: string;
+  inputs: PrepOptions;
+  /** Fase C4: grupo y reparto de porciones (solo con las porciones que cada persona autorizó mostrar). */
+  group?: string;
+  distribution?: { date: string; label: string; title: string; servings: number; lines: string[] }[];
+};
 
 export async function renderPrepPdf(prep: PrepPlan, o: PrepPdfOptions): Promise<Buffer> {
   const c = o.bw ? MONO : COLOR;
@@ -627,7 +643,7 @@ export async function renderPrepPdf(prep: PrepPlan, o: PrepPdfOptions): Promise<
   doc.font("b").fontSize(16).fillColor(c.ink).text("Meal prep", left + width - 280, top, { width: 280, align: "right" });
   doc.font("r").fontSize(8.5).fillColor(c.muted).text(
     [
-      ...(o.name ? [`Para: ${o.name}`] : []),
+      ...(o.group ? [`Grupo: ${o.group}`] : o.name ? [`Para: ${o.name}`] : []),
       periodText(span),
       `Generado el ${o.generatedAt}`,
       `Minuta ${o.planId.slice(0, 8)} · versión ${o.version}`,
@@ -681,12 +697,24 @@ export async function renderPrepPdf(prep: PrepPlan, o: PrepPdfOptions): Promise<
     doc.font("r").fontSize(8.5).fillColor(c.ink).text(text, left, doc.y + 3, { width, lineGap: 1 });
     doc.y += 10;
   }
+  if (o.distribution?.length) {
+    ensure(doc, 60);
+    doc.font("b").fontSize(10).fillColor(c.accent).text("Reparto de porciones", left, doc.y);
+    doc.y += 3;
+    for (const d of o.distribution) {
+      const text = `${dayTitle(d.date)} · ${d.label}: ${d.title} — ${d.servings} ${d.servings === 1 ? "porción" : "porciones"}${d.lines.length ? `\n${d.lines.join("\n")}` : ""}`;
+      ensure(doc, doc.font("r").fontSize(8.5).heightOfString(text, { width: width - 12 }) + 6);
+      doc.font("r").fontSize(8.5).fillColor(c.ink).text(text, left + 6, doc.y, { width: width - 12, lineGap: 1 });
+      doc.y += 4;
+    }
+    doc.y += 6;
+  }
   const storage = prep.storage.map((t) => `• ${t}`).join("\n");
   ensure(doc, doc.font("r").fontSize(8.5).heightOfString(storage, { width }) + 50);
   doc.font("b").fontSize(10).fillColor(c.accent).text("Conservación", left, doc.y);
   doc.font("r").fontSize(8.5).fillColor(c.ink).text(storage, left, doc.y + 3, { width, lineGap: 1.5 });
   doc.y += 6;
   doc.font("r").fontSize(7.5).fillColor(c.muted).text(`Referencias: ${SAFETY_SOURCES.map((x) => x.title).join("; ")}. Son plazos de referencia general: no garantizan que un alimento esté libre de microorganismos. Si dudas, bótalo.`, left, doc.y, { width });
-  return finish(doc, { id: o.planId, shownVersion: o.version }, c, `eat4fun · Meal prep · ${periodText(span)}`);
+  return finish(doc, { id: o.planId, shownVersion: o.version }, c, o.group ? `eat4fun · Meal prep del grupo ${o.group} · ${periodText(span)}` : `eat4fun · Meal prep · ${periodText(span)}`);
 }
 

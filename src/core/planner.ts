@@ -41,6 +41,8 @@ export type Recipe = {
   lotes: boolean;
   llevar: boolean;
   etiquetas: string[];
+  /** Nota de seguridad alimentaria (C3), si la receta la tiene. */
+  seguridad?: string[];
 };
 export type RecipeBook = {
   version: string;
@@ -149,6 +151,8 @@ export type PlanMeal = {
   eatOut?: { place: string; estimated: boolean };
   /** Sobra usada en esta comida. */
   leftoverId?: string;
+  /** Fase C4: comida del grupo aceptada por la persona (su porción). No suma a su lista de compras personal. */
+  shared?: { planId: string; version: number; key: string; mode: string; group: string };
 };
 export type PlanDayOut = {
   date: string;

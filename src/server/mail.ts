@@ -4,7 +4,7 @@
 // MAIL_MODE=resend queda como alternativa (RESEND_API_KEY).
 import { appendLine, readLines } from "./store";
 
-export type DevMail = { at: string; to: string; subject: string; url: string };
+export type DevMail = { at: string; to: string; subject: string; url: string; kind?: "acceso" | "invitacion" };
 const FILE = "correos-dev.jsonl";
 
 export const mailMode = () => process.env.MAIL_MODE ?? "local";
@@ -43,11 +43,12 @@ export async function sendWithResend(
   url: string,
   env: Record<string, string | undefined> = process.env,
   fetchImpl: typeof fetch = fetch,
+  message: { subject: string; text: string; html: string } = magicLinkMessage(url),
 ) {
   const key = env.RESEND_API_KEY;
   const from = env.MAIL_FROM;
   if (!key || !from) throw new Error("MAIL_MODE=resend necesita RESEND_API_KEY y MAIL_FROM");
-  const { subject, text, html } = magicLinkMessage(url);
+  const { subject, text, html } = message;
   const res = await fetchImpl("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -72,11 +73,12 @@ export async function sendWithBrevo(
   url: string,
   env: Record<string, string | undefined> = process.env,
   fetchImpl: typeof fetch = fetch,
+  message: { subject: string; text: string; html: string } = magicLinkMessage(url),
 ) {
   const key = env.BREVO_API_KEY;
   const from = env.MAIL_FROM;
   if (!key || !from) throw new Error("MAIL_MODE=brevo necesita BREVO_API_KEY y MAIL_FROM");
-  const { subject, text, html } = magicLinkMessage(url);
+  const { subject, text, html } = message;
   const res = await fetchImpl("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": key, "Content-Type": "application/json", accept: "application/json" },
@@ -116,4 +118,23 @@ export function devMailPageAllowed(env: Record<string, string | undefined> = pro
 export async function devMails(limit = 20): Promise<DevMail[]> {
   if (!devMailPageAllowed()) return [];
   return (await readLines<DevMail>(FILE)).slice(-limit).reverse();
+}
+
+/** Invitación a un grupo (fase C4). Sin datos de salud ni de otros integrantes; el enlace sirve una vez y vence. */
+export function householdInviteMessage(url: string, groupName: string, inviter: string, hours: number) {
+  const subject = `${inviter} te invita a «${groupName}» en eat4fun`;
+  const text = `Hola:\n\n${inviter} te invitó a su grupo «${groupName}» en eat4fun para organizar comidas juntos. Cada persona mantiene su cuenta, sus objetivos y su diario privados.\n\nPara revisar la invitación entra con este mismo correo:\n${url}\n\nVence en ${hours} horas y sirve una sola vez. Si no la esperabas, ignora este correo.\n\neat4fun`;
+  const safe = escapeHtml(url);
+  const html = `<p>Hola:</p><p>${escapeHtml(inviter)} te invitó a su grupo «${escapeHtml(groupName)}» en eat4fun para organizar comidas juntos. Cada persona mantiene su cuenta, sus objetivos y su diario privados.</p><p><a href="${safe}">Revisar la invitación</a></p><p>Entra con este mismo correo. Vence en ${hours} horas y sirve una sola vez. Si no la esperabas, ignora este correo.</p><p>eat4fun</p>`;
+  return { subject, text, html };
+}
+
+/** Envía una invitación. En modo local se guarda en el archivo del servidor, sin escribir el enlace en la consola. */
+export async function sendHouseholdInviteMail(to: string, url: string, groupName: string, inviter: string, hours: number) {
+  const message = householdInviteMessage(url, groupName, inviter, hours);
+  if (mailMode() === "brevo") return sendWithBrevo(to, url, process.env, fetch, message);
+  if (mailMode() === "resend") return sendWithResend(to, url, process.env, fetch, message);
+  if (mailMode() !== "local") throw new Error(`MAIL_MODE=${mailMode()} todavía no está implementado`);
+  if (!devMailAllowed()) throw new Error("El correo local solo funciona en una dirección privada");
+  await appendLine(FILE, { at: new Date().toISOString(), to, subject: message.subject, url, kind: "invitacion" } satisfies DevMail);
 }

@@ -6,11 +6,14 @@ import { leftoverWindow, pantryState, type Storage } from "@/core/food-safety";
 
 export type PantryRow = { id: string; foodId: string | null; name: string; quantity: number | null; unit: "g" | "ml" | "unidad"; addedOn: string; expiresOn: string | null; status: string; location: string | null; source: string; version: number };
 
-export async function pantryRows(c: PoolClient, all = false): Promise<PantryRow[]> {
+/** Despensa personal (household null) o la del grupo (fase C4). Nunca mezcla las dos. */
+export async function pantryRows(c: PoolClient, all = false, household: string | null = null): Promise<PantryRow[]> {
   const r = await c.query(
     `select id, food_id, name, quantity, unit, to_char(added_on, 'YYYY-MM-DD') as added_on, to_char(expires_on, 'YYYY-MM-DD') as expires_on,
             status, location, source, version
-       from app.pantry_item ${all ? "" : "where status = 'disponible'"} order by expires_on nulls last, added_on desc limit 300`,
+       from app.pantry_item where ${household ? "household_id = $1" : "household_id is null"} ${all ? "" : "and status = 'disponible'"}
+      order by expires_on nulls last, added_on desc limit 300`,
+    household ? [household] : [],
   );
   return r.rows.map((x) => ({
     id: x.id,
@@ -32,10 +35,11 @@ export async function pantryFoodIds(c: PoolClient, today: string): Promise<strin
   return [...new Set((await pantryRows(c)).filter((p) => p.foodId && pantryState(p.expiresOn, today) !== "vencido").map((p) => p.foodId!))];
 }
 
-export async function priceRows(c: PoolClient): Promise<(PriceRow & { id: string; unitLabel: string | null; store: string | null; region: string | null })[]> {
+export async function priceRows(c: PoolClient, household: string | null = null): Promise<(PriceRow & { id: string; unitLabel: string | null; store: string | null; region: string | null })[]> {
   const r = await c.query(
     `select id, food_id, name, price_clp, unit_label, grams, to_char(observed_on, 'YYYY-MM-DD') as observed_on, store, region, source
-       from app.food_price order by observed_on desc, created_at desc limit 500`,
+       from app.food_price where ${household ? "household_id = $1" : "household_id is null"} order by observed_on desc, created_at desc limit 500`,
+    household ? [household] : [],
   );
   return r.rows.map((x) => ({
     id: x.id,

@@ -93,7 +93,7 @@ export async function updatePantryItem(userId: string, id: string, v: unknown) {
   if (x.quantity !== undefined && x.quantity !== null && quantity === undefined) throw new PlanError(422, "La cantidad debe ser mayor que cero.");
   const expires = dateField(x.expiresOn, "vencimiento");
   return asUser(userId, async (c) => {
-    const cur = (await c.query("select * from app.pantry_item where id = $1 for update", [id])).rows[0];
+    const cur = (await c.query("select * from app.pantry_item where id = $1 and household_id is null for update", [id])).rows[0];
     if (!cur) throw new PlanError(404, "No encontramos ese alimento.");
     if (cur.version !== x.version) throw new PlanError(409, "Este alimento cambió en otro dispositivo. Revisa y vuelve a intentar.");
     await c.query(
@@ -115,7 +115,7 @@ export async function updatePantryItem(userId: string, id: string, v: unknown) {
 
 export async function deletePantryItem(userId: string, id: string) {
   if (!UUID.test(id)) return false;
-  return asUser(userId, async (c) => (await c.query("delete from app.pantry_item where id = $1", [id])).rowCount === 1);
+  return asUser(userId, async (c) => (await c.query("delete from app.pantry_item where id = $1 and household_id is null", [id])).rowCount === 1);
 }
 
 // ---------- Sobras ----------
@@ -221,7 +221,7 @@ export async function addPrice(userId: string, v: unknown, today = localDate()) 
 
 export async function deletePrice(userId: string, id: string) {
   if (!UUID.test(id)) return false;
-  return asUser(userId, async (c) => (await c.query("delete from app.food_price where id = $1", [id])).rowCount === 1);
+  return asUser(userId, async (c) => (await c.query("delete from app.food_price where id = $1 and household_id is null", [id])).rowCount === 1);
 }
 
 export async function putBudget(userId: string, v: unknown) {

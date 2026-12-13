@@ -918,7 +918,8 @@ function shopView(r: ShopRow, have?: Map<string, number>, crudoDe?: Record<strin
  * había marcado o editado, queda como «ya no está en la minuta»; si no lo tocó, se quita. Los manuales no se tocan.
  */
 async function syncShopping(c: PoolClient, userId: string, planId: string, version: number, days: PlanDayOut[], book: RecipeBook, foods: Catalog) {
-  const needs: ShopNeed[] = consolidate(days, book, foods);
+  // Las comidas del grupo se compran en la lista del grupo: no se cuentan dos veces (fase C4).
+  const needs: ShopNeed[] = consolidate(days.map((d) => ({ ...d, meals: d.meals.filter((m) => !m.shared) })), book, foods);
   const existing = (await c.query<ShopRow>("select * from app.shopping_item where plan_id = $1 and not manual and food_id is not null", [planId])).rows;
   const byFood = new Map(existing.map((r) => [r.food_id!, r]));
   for (const n of needs) {
@@ -1107,4 +1108,94 @@ export async function pdfData(userId: string, id: string, version: number | unde
     const name = typeof (ctx0.body?.name) === "string" && ctx0.body.name.trim() ? ctx0.body.name.trim().slice(0, 60) : null;
     return { plan, pdf, name };
   });
+}
+
+// ---------- Fase C4: comidas del grupo en la minuta personal ----------
+
+export type SharedEntry = { date: string; key: string; slot: SlotConfig["slot"]; meal: PlanMeal };
+
+/**
+ * Lleva a la minuta personal las porciones que la persona ACEPTÓ (nunca antes). Crea una versión nueva por minuta
+ * afectada; no toca comidas ya registradas en el diario; no reajusta las otras comidas del día (solo recalcula
+ * totales y avisos). Las comidas de las que la persona ya no participa dejan de estar marcadas como del grupo.
+ */
+export async function applySharedMealsIn(
+  c: PoolClient,
+  userId: string,
+  entries: SharedEntry[],
+  removedKeys: string[],
+  shared: { planId: string; version: number; group: string; modes: Record<string, string> },
+  opKey: string,
+): Promise<{ plans: { planId: string; version: number }[]; applied: number; skipped: string[] }> {
+  const dates = [...new Set([...entries.map((e) => e.date), ...removedKeys.map((k) => k.split("|")[0])])].sort();
+  if (!dates.length) return { plans: [], applied: 0, skipped: [] };
+  const covering = await daysIn(c, dates[0], dates[dates.length - 1]);
+  const byPlan = new Map<string, string[]>();
+  for (const d of covering) byPlan.set(d.planId, [...(byPlan.get(d.planId) ?? []), d.date]);
+  const book = loadBook();
+  const { foods } = await planCatalog();
+  const out: { planId: string; version: number }[] = [];
+  let applied = 0;
+  const skipped: string[] = [];
+  for (const [planId, planDates] of byPlan) {
+    const plan = await planRow(c, planId, true);
+    if (!plan) continue;
+    const key = `${opKey}-${planId.slice(0, 8)}`.slice(0, 80);
+    const done = await c.query<{ version: number }>("select version from app.meal_plan_version where plan_id = $1 and op_key = $2", [planId, key]);
+    if (done.rows[0]) {
+      out.push({ planId, version: done.rows[0].version });
+      continue;
+    }
+    const v = await versionRow(c, planId, plan.current_version);
+    if (!v) continue;
+    const logged = await loggedPlanMeals(c, planId);
+    let changed = false;
+    const days = v.days.map((d) => {
+      if (!planDates.includes(d.date)) return d;
+      let meals = [...d.meals];
+      for (const e of entries.filter((x) => x.date === d.date)) {
+        const i = meals.findIndex((m) => m.shared?.key === e.key) >= 0 ? meals.findIndex((m) => m.shared?.key === e.key) : meals.findIndex((m) => m.slot === e.slot);
+        const mark = { planId: shared.planId, version: shared.version, key: e.key, mode: shared.modes[e.key] ?? "compartida", group: shared.group };
+        if (i >= 0) {
+          if (logged.has(`${d.date}-${meals[i].idx}`)) {
+            skipped.push(`${d.date} ${meals[i].label}: ya está en tu diario`);
+            continue;
+          }
+          meals[i] = { ...e.meal, idx: meals[i].idx, locked: true, shared: mark };
+        } else {
+          const idx = Math.max(-1, ...meals.map((m) => m.idx)) + 1;
+          meals.push({ ...e.meal, idx, locked: true, shared: mark });
+        }
+        applied++;
+        changed = true;
+      }
+      meals = meals.map((m) =>
+        m.shared && removedKeys.includes(m.shared.key) && !entries.some((e) => e.key === m.shared!.key)
+          ? ((changed = true), { ...m, shared: undefined, locked: false, note: "Ya no es una comida del grupo: puedes mantenerla o cambiarla." })
+          : m,
+      );
+      meals.sort((a, b) => a.time.localeCompare(b.time));
+      return refreshDay({ ...d, meals });
+    });
+    if (!changed) continue;
+    const next = plan.current_version + 1;
+    await insertVersion(c, userId, planId, next, `Comidas del grupo «${shared.group}» aceptadas`.slice(0, 120), key, v.inputs, days, v.catalog_version, v.recipes_version);
+    await c.query("update app.meal_plan set current_version = $2, updated_at = now() where id = $1", [planId, next]);
+    await syncShopping(c, userId, planId, next, days, book, foods);
+    out.push({ planId, version: next });
+  }
+  return { plans: out, applied, skipped };
+}
+
+/** Lo que piden las comidas individuales (no del grupo) de la persona entre dos fechas, por alimento. */
+export async function individualNeedsIn(c: PoolClient, from: string, to: string): Promise<{ foodId: string; grams: number }[]> {
+  const days = await daysIn(c, from, to);
+  const by = new Map<string, number>();
+  for (const d of days) for (const m of d.meals) if (!m.shared && !m.eatOut) for (const it of m.items) by.set(it.foodId, (by.get(it.foodId) ?? 0) + it.grams);
+  return [...by].map(([foodId, grams]) => ({ foodId, grams: Math.round(grams) }));
+}
+
+/** Fechas de un rango que la persona ya tiene cubiertas por alguna minuta activa. */
+export async function coveredDates(c: PoolClient, from: string, to: string): Promise<string[]> {
+  return (await daysIn(c, from, to)).map((d) => d.date);
 }
