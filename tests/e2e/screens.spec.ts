@@ -216,6 +216,7 @@ test("flujo: el asistente está en el dashboard después del saludo y responde a
   await expect(page).toHaveURL(/\/hoy$/);
   await expect(assistant.getByText(new RegExp(`día de descanso: tu objetivo es [\\d.]+ kcal y ${REST.carbs} g de carbohidratos`))).toBeVisible();
   await assistant.getByRole("link", { name: /Ver conversación completa/ }).click();
+  await expect(page).toHaveURL(/\/asistente/);
   await expect(page.getByText(new RegExp(`día de descanso: tu objetivo es [\\d.]+ kcal y ${REST.carbs} g`))).toBeVisible();
   await page.goto("/plan");
   await expect(page.getByRole("link", { name: "Abrir asistente" })).toBeVisible();

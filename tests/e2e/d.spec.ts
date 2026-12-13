@@ -48,7 +48,7 @@ test.describe("escritorio 1440", () => {
     await expect(page.getByRole("columnheader")).toHaveCount(8);
     await page.getByRole("gridcell").getByRole("button").first().click();
     const detail = page.getByRole("dialog", { name: "Detalle de la comida" });
-    await expect(detail.getByText("Ingredientes")).toBeVisible();
+    await expect(detail.getByRole("heading", { name: "Ingredientes" })).toBeVisible();
     await expect(detail.getByRole("button", { name: /Me la comí tal cual|Registrar/ }).first()).toBeVisible();
     await noHorizontalScroll(page);
     await page.screenshot({ path: `${OUT}/03-escritorio-calendario-semanal.png` });
