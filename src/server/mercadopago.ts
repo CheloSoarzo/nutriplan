@@ -19,6 +19,15 @@ export function paymentConfig(env: Env = process.env) {
   };
 }
 
+/**
+ * Fase E1: el cobro en línea solo se ofrece si la configuración comercial tiene salesEnabled (hoy false por
+ * decisión del propietario) o si el entorno declara explícitamente MP_SANDBOX=1 (pruebas con credenciales de
+ * prueba). Tener MP_ACCESS_TOKEN ya no basta para abrir un cobro.
+ */
+export function checkoutAllowed(salesEnabled: boolean, env: Env = process.env) {
+  return !!env.MP_ACCESS_TOKEN && (salesEnabled || env.MP_SANDBOX === "1");
+}
+
 type Fetch = typeof fetch;
 
 async function mp(path: string, init: RequestInit, env: Env, fetchImpl: Fetch) {

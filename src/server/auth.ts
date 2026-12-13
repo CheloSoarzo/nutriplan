@@ -156,8 +156,18 @@ export async function currentUser(
 }
 
 /** Administración del consumo de IA: correos o dominios de ADMIN_EMAILS. */
+/**
+ * Dominios de correo público: nunca sirven para dar administración por dominio (fase E1). Con «@gmail.com» en
+ * ADMIN_EMAILS cualquiera con una cuenta de Gmail sería administrador; esos valores se ignoran.
+ */
+export const PUBLIC_MAIL_DOMAINS = ["@gmail.com", "@googlemail.com", "@hotmail.com", "@outlook.com", "@live.com", "@yahoo.com", "@yahoo.es", "@icloud.com", "@me.com", "@proton.me", "@protonmail.com", "@aol.com", "@gmx.com"];
+
+export function adminList(env: Env = process.env) {
+  return emailList(env.ADMIN_EMAILS).filter((x) => !(x.startsWith("@") && PUBLIC_MAIL_DOMAINS.includes(x)));
+}
+
 export function isAdmin(user: CurrentUser | null, env: Env = process.env) {
   if (!user) return false;
-  // Acepta correos completos o dominios («@eat4fun.cl»).
-  return matches(emailList(env.ADMIN_EMAILS), user.email);
+  // Acepta correos completos o dominios propios («@eat4fun.cl»), nunca dominios de correo público.
+  return matches(adminList(env), user.email);
 }

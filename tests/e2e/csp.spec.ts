@@ -1,0 +1,24 @@
+// Fase E1 (SEG-12): la CSP completa no bloquea nada propio. Se registran las violaciones en cada página.
+import { demoAccount, expect, test } from "./fixtures";
+
+const PAGES = ["/", "/ciencia", "/privacidad", "/hoy", "/plan", "/diario", "/progreso", "/compras", "/despensa", "/juntos", "/documentos", "/ajustes", "/asistente", "/progreso/inbody"];
+
+test("la política de seguridad de contenido no bloquea recursos propios", async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { __csp: string[] }).__csp = [];
+    document.addEventListener("securitypolicyviolation", (e) =>
+      (window as unknown as { __csp: string[] }).__csp.push(`${e.violatedDirective} ${e.blockedURI}`),
+    );
+  });
+  await demoAccount(page);
+  const header = (await page.request.get("/")).headers()["content-security-policy"] ?? "";
+  expect(header).toContain("default-src 'self'");
+  expect(header).toContain("frame-ancestors 'none'");
+  for (const path of PAGES) {
+    await page.goto(path, { waitUntil: "domcontentloaded" });
+    await page.waitForLoadState("load");
+    await page.waitForTimeout(300);
+    const v = await page.evaluate(() => (window as unknown as { __csp: string[] }).__csp);
+    expect(v, path).toEqual([]);
+  }
+});

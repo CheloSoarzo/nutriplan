@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { currentUser } from "@/server/auth";
 import { getAccess } from "@/server/access";
-import { paymentConfig, userPayments } from "@/server/mercadopago";
+import { checkoutAllowed, paymentConfig, userPayments } from "@/server/mercadopago";
+import { commercialConfig } from "@/server/commercial";
 import { PayButton } from "./pay-button";
 import { SignOutButton } from "./sign-out";
 import { AccountData } from "@/components/account-data";
@@ -25,7 +26,7 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
   const consents = hasDatabase() ? await getConsents(user.id).catch(() => null) : null;
   const sinConsentimiento = consents ? !consents.datos_salud.current : false;
   const a = await getAccess(user);
-  const cfg = paymentConfig();
+  const ventas = hasDatabase() ? await commercialConfig().then((c) => c.config.salesEnabled).catch(() => false) : false;
   const pagos = await userPayments(user.id).catch(() => []);
 
   const texto = {
@@ -39,7 +40,8 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
     paid_over: `Tu plan venció el ${fecha(a.until)}.`,
     suspended: "Tu cuenta está pausada.",
   }[a.kind];
-  const puedePagar = cfg.enabled && a.kind !== "admin" && a.kind !== "suspended" && a.kind !== "active";
+  const cfg = paymentConfig();
+  const puedePagar = checkoutAllowed(ventas) && a.kind !== "admin" && a.kind !== "suspended" && a.kind !== "active";
   const nombre = user.name.trim().split(" ")[0];
 
   return (

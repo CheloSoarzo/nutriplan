@@ -18,6 +18,7 @@
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose stop postgres",
     "db:migrate": "node scripts/db-migrate.mjs",
+    "db:retencion": "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f db/ops/retencion.sql",
     "catalog:build": "node scripts/catalog-build.mjs",
     "catalog:import": "node scripts/catalog-import.mjs"
   },

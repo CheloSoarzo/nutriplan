@@ -26,4 +26,9 @@ describe("isAdmin", () => {
     expect(isAdmin({ id: "1", email: "hola@otro.cl", name: "" }, env)).toBe(false);
     expect(isAdmin(null, env)).toBe(false);
   });
+  it("un dominio de correo público nunca da administración (fase E1)", () => {
+    const env = { ADMIN_EMAILS: "@gmail.com, jefa@gmail.com" };
+    expect(isAdmin({ id: "1", email: "cualquiera@gmail.com", name: "" }, env)).toBe(false);
+    expect(isAdmin({ id: "2", email: "jefa@gmail.com", name: "" }, env)).toBe(true);
+  });
 });

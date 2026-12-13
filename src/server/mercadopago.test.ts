@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { paymentConfig, validSignature } from "./mercadopago";
+import { checkoutAllowed, paymentConfig, validSignature } from "./mercadopago";
 
 describe("firma del webhook de Mercado Pago", () => {
   const secret = "secreto-de-prueba";
@@ -14,6 +14,13 @@ describe("firma del webhook de Mercado Pago", () => {
     expect(validSignature(h, "ORD01ABC", undefined)).toBe(false);
     expect(validSignature(new Headers(), "ORD01ABC", secret)).toBe(false);
   });
+  it("sin salesEnabled ni MP_SANDBOX=1 no se abre un cobro aunque exista el token (fase E1)", () => {
+    expect(checkoutAllowed(false, { MP_ACCESS_TOKEN: "TEST-x" })).toBe(false);
+    expect(checkoutAllowed(false, { MP_ACCESS_TOKEN: "TEST-x", MP_SANDBOX: "1" })).toBe(true);
+    expect(checkoutAllowed(true, { MP_ACCESS_TOKEN: "x" })).toBe(true);
+    expect(checkoutAllowed(true, {})).toBe(false);
+  });
+
   it("precio y días por defecto", () => {
     expect(paymentConfig({})).toMatchObject({ enabled: false, priceClp: 5000, days: 30 });
     expect(paymentConfig({ MP_ACCESS_TOKEN: "x", PLAN_PRICE_CLP: "4990" })).toMatchObject({ enabled: true, priceClp: 4990 });
