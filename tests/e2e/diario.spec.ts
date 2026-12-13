@@ -219,6 +219,9 @@ test("cerrar sesión y volver a entrar: el diario sigue en la cuenta", async ({ 
   await postMeal(page, {});
   const email = await page.evaluate(async () => (await (await fetch("/api/auth/get-session")).json())?.user?.email as string);
   await page.goto("/ajustes");
+  // Un toque antes de que la pantalla termine de cargar no hace nada (observado en Firefox y WebKit con carga): se
+  // espera a que esté lista, como haría una persona que ve el botón.
+  await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page).toHaveURL(/\/entrar$/);
   expect((await page.request.get("/api/day")).status()).toBe(401);
@@ -226,6 +229,10 @@ test("cerrar sesión y volver a entrar: el diario sigue en la cuenta", async ({ 
   expect((await day(page)).meals).toHaveLength(1);
 });
 
+test.describe("sin conexión", () => {
+  // La caída de red se simula con page.route. En WebKit las solicitudes que pasan por el service worker no se pueden
+  // interceptar así, y el corte simulado no ocurría: se bloquea el service worker solo en esta prueba.
+  test.use({ serviceWorkers: "block" });
 test("sin conexión: no muestra éxito falso; al volver la conexión guarda una sola vez", async ({ page }) => {
   await page.goto("/registro/resultado?origen=texto&texto=" + encodeURIComponent("arroz"));
   await page.getByText("Total (lo confirma el servidor al guardar)").waitFor();
@@ -238,6 +245,7 @@ test("sin conexión: no muestra éxito falso; al volver la conexión guarda una 
   await page.getByRole("button", { name: "Guardar en mi diario" }).click({ timeout: 1000 }).catch(() => {});
   await expect(page.getByTestId("registro-confirmado")).toBeVisible();
   expect((await day(page)).meals).toHaveLength(1);
+});
 });
 
 test("sin asistente (IA caída o sin presupuesto): el registro y el diario siguen funcionando", async ({ page }) => {

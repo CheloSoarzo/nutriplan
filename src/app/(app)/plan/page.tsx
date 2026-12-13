@@ -136,7 +136,7 @@ function Minuta() {
           Semana siguiente <ChevronRight className="size-4" />
         </Link>
       </div>
-      <div className="no-scrollbar -mx-5 mt-1 flex gap-2 overflow-x-auto px-5">
+      <div className="no-scrollbar relative -mx-5 mt-1 flex gap-2 overflow-x-auto px-5">
         {week.map((d) => {
           const active = d.date === day.date;
           return (

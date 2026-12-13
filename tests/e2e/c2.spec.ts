@@ -136,6 +136,9 @@ test("flujo de aceptación C2: preferencias, rutina, minuta semanal, cambios, PD
   // 12. Cerrar sesión.
   const email = await page.evaluate(async () => (await (await fetch("/api/auth/get-session")).json())?.user?.email as string);
   await page.goto("/ajustes");
+  // Un toque antes de que la pantalla termine de cargar no hace nada (observado en Firefox y WebKit con carga): se
+  // espera a que esté lista, como haría una persona que ve el botón.
+  await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page).toHaveURL(/\/entrar$/);
   expect((await page.request.get(`/api/plans/${d0.planId}`)).status()).toBe(401);

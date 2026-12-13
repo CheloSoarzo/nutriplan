@@ -1,9 +1,15 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Fase E3: E2E_BROWSER=firefox|webkit corre la misma suite en Firefox (escritorio; Firefox no emula teléfonos) o en
-// WebKit (motor de Safari, con el perfil de iPhone). Es emulación: no reemplaza probar en Safari ni en equipos reales.
+// Fase E3: E2E_BROWSER=firefox|webkit corre la misma suite en Firefox o en WebKit (motor de Safari, perfil de iPhone).
+// La suite está escrita para el teléfono (navegación inferior, «Registro rápido»); Firefox no admite `isMobile`, así que
+// usa el mismo tamaño de pantalla de teléfono con toque (como Firefox en Android). El escritorio se prueba aparte en
+// d.spec.ts con contextos de 1440 px. Es emulación: no reemplaza probar en Safari ni en equipos reales.
 const browser = process.env.E2E_BROWSER ?? "chromium";
-const device = browser === "firefox" ? devices["Desktop Firefox"] : devices["iPhone 15 Pro"];
+const iphone = devices["iPhone 15 Pro"];
+const device =
+  browser === "firefox"
+    ? { viewport: iphone.viewport, deviceScaleFactor: iphone.deviceScaleFactor, hasTouch: true }
+    : iphone;
 
 export default defineConfig({
   testDir: "tests/e2e",

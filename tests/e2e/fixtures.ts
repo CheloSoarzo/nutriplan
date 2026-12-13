@@ -63,6 +63,9 @@ export async function signIn(page: Page, email = `e2e_${Date.now()}_${process.pi
   await page.goto(await magicLinkFor(email));
   // Cuenta nueva: el servidor la manda a completar el perfil; una cuenta completa entra a Hoy.
   await expect(page).toHaveURL(/\/(hoy|anamnesis)/);
+  // Esperar a que la pantalla termine sus cargas: si la prueba navega encima, WebKit registra como error de consola
+  // cada solicitud propia cancelada («due to access control checks»), aunque no sea un error de la app.
+  await page.waitForLoadState("networkidle").catch(() => {});
   return email;
 }
 

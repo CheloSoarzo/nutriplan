@@ -51,7 +51,10 @@ for (const scheme of ["light", "dark"] as const) {
         expect(res?.status()).toBe(200);
         if (name === "11-resultado-texto") await page.getByText("Total (lo confirma el servidor al guardar)").waitFor();
         await page.waitForTimeout(400);
-        await page.screenshot({ path: `test-results/screens/${scheme}/${name}.png`, fullPage: true });
+        // Firefox y WebKit no aceptan capturas de más de 32.767 px de alto en píxeles del equipo (la portada a 3× los supera):
+        // ahí la captura se toma a escala CSS. El control de errores de la página no cambia.
+        const css = test.info().project.use.browserName !== "chromium" && !!(await page.evaluate(() => document.documentElement.scrollHeight * devicePixelRatio > 32000));
+        await page.screenshot({ path: `test-results/screens/${scheme}/${name}.png`, fullPage: true, ...(css ? { scale: "css" as const } : {}) });
         expect(errors).toEqual([]);
       });
     }

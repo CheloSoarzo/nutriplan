@@ -126,9 +126,12 @@ test("aceptación C3: minuta, despensa, compras, meal prep, vida real, pizza el 
   await shot(page, "07-sin-tiempo-vista-previa", false);
   await page.getByRole("dialog", { name: "Revisa el cambio" }).getByRole("button", { name: "Confirmar cambio" }).click();
   await expect(page.getByRole("status")).toContainText("Listo");
+  // La app actualiza la pantalla después de confirmar: se espera a que termine antes de ir a otra (WebKit es más lento).
+  await page.waitForLoadState("networkidle");
 
-  // 7. Tengo comida en casa: recetas con lo que hay.
-  await page.goto("/vida-real/en-casa");
+  // 7. Tengo comida en casa: recetas con lo que hay. (Si la actualización tardía de la pantalla anterior interrumpe
+  // la navegación, se repite una vez, como en d.spec.)
+  await page.goto("/vida-real/en-casa").catch(() => page.goto("/vida-real/en-casa"));
   await expect(page.getByTestId("opcion-cocina").first()).toBeVisible();
   await shot(page, "08-cocina-con-lo-que-tienes");
 

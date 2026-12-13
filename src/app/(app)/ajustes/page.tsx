@@ -156,8 +156,12 @@ export default function Ajustes() {
 
       <button
         onClick={async () => {
-          await clearUserData();
-          window.location.href = "/entrar";
+          // Si limpiar el teléfono falla (p. ej. caché bloqueada por el navegador), igual se sale de la cuenta.
+          try {
+            await clearUserData();
+          } finally {
+            window.location.href = "/entrar";
+          }
         }}
         className="h-11 w-full text-[13px] font-semibold text-danger"
       >

@@ -384,10 +384,18 @@ function VoiceMode({ auto }: { auto: boolean }) {
 function TextMode({ extra }: { extra: string }) {
   const router = useRouter();
   const [text, setText] = useState("");
+  const box = useRef<HTMLTextAreaElement>(null);
+  // Lo escrito antes de que la página termine de cargar (frecuente en Safari y en teléfonos lentos) queda en el campo
+  // pero no en el estado: se recupera al montar para que se entienda igual (hallazgo E, WebKit).
+  useEffect(() => {
+    const v = box.current?.value ?? "";
+    if (v) setText(v);
+  }, []);
   const items = localParser.parse(text);
   return (
     <div className="mt-5">
       <textarea
+        ref={box}
         value={text}
         onChange={(e) => setText(e.target.value)}
         rows={3}

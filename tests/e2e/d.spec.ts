@@ -120,6 +120,8 @@ test.describe("escritorio 1440", () => {
 
 test.describe("anchos de pantalla", () => {
   test("320 a 1920 px: sin desplazamiento horizontal y navegación según el ancho", async ({ browser }) => {
+    // 8 anchos × 8 pantallas: en Firefox y WebKit tarda más que el minuto por prueba (mismo control, más tiempo).
+    test.slow();
     const ctx0 = await browser.newContext({ ...DESKTOP, deviceScaleFactor: 1 });
     const setup = await ctx0.newPage();
     const email = await signIn(setup);
