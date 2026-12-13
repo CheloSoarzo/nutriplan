@@ -31,6 +31,7 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
   const ventas = hasDatabase() ? await commercialConfig().then((c) => c.config.salesEnabled).catch(() => false) : false;
   const pagos = await userPayments(user.id).catch(() => []);
 
+  const cfg = paymentConfig();
   const texto = {
     admin: "Cuenta de administración.",
     open: "Tu cuenta está activa.",
@@ -42,7 +43,6 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
     paid_over: `Tu plan venció el ${fecha(a.until)}.`,
     suspended: "Tu cuenta está pausada.",
   }[a.kind];
-  const cfg = paymentConfig();
   const puedePagar = (await checkoutPermitted(ventas)) && a.kind !== "admin" && a.kind !== "suspended" && a.kind !== "active";
   const nombre = user.name.trim().split(" ")[0];
 
@@ -68,6 +68,13 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
       )}
 
       <p className="mt-3 text-[16px] text-ink-2">{texto}</p>
+      {/* A2: plan, precio y condiciones de renovación visibles. No hay renovación automática: no se presenta como tal. */}
+      {(a.kind === "paid" || a.kind === "paid_over" || a.kind === "trial" || a.kind === "trial_over" || a.kind === "pending") && (
+        <p className="mt-2 text-[14px] text-ink-3" data-testid="condiciones-plan">
+          Plan Individual · {pesos(cfg.priceClp)} por {cfg.days} días. Es un pago único: no se renueva ni se cobra
+          automáticamente. Para seguir, vuelve a pagar antes o después del vencimiento (los días se suman).
+        </p>
+      )}
 
       {sinConsentimiento && (
         <div className="mt-4 rounded-3xl bg-surface-2 p-4 text-[14px]" role="status" data-testid="sin-consentimiento">

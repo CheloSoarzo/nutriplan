@@ -163,7 +163,16 @@ export async function syncOrder(
       [ref, st, String(order.id)],
     );
     // Si la cuenta ya se eliminó, el pago queda registrado (anonimizado) y no hay acceso que activar.
-    if (upd.rowCount && row.user_id) await changeAccess(row.user_id, { type: "activate", days: row.days }, systemActor("mercadopago"));
+    if (upd.rowCount && row.user_id) {
+      try {
+        await changeAccess(row.user_id, { type: "activate", days: row.days }, systemActor("mercadopago"));
+      } catch (e) {
+        // A2: si la activación falla, el pago no puede quedar «paid» sin días (ni el reintento del aviso ni la
+        // conciliación lo volverían a activar). Se devuelve a su estado anterior y el error hace reintentar.
+        await pool.query("update app.payment set status = $2, paid_at = null where external_reference = $1 and status = 'paid'", [ref, row.status]);
+        throw e;
+      }
+    }
     return "paid";
   }
   const mapped = st === "refunded" ? "refunded" : ["failed", "canceled", "expired"].includes(st) ? "failed" : "created";

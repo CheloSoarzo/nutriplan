@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { vi } from "vitest";
 import { checkoutAllowed, checkoutPermitted, isTestCredential, paymentConfig, validSignature } from "./mercadopago";
 
 describe("firma del webhook de Mercado Pago", () => {
@@ -170,6 +171,30 @@ suite("cobro y activación con PostgreSQL (Mercado Pago simulado)", () => {
     await createCheckout({ id: U, email: `${U}@ejemplo.cl` }, env, fakeFetch);
     Object.assign(orders.get("ORD2")!, { status: "processed", total_amount: "10" });
     expect(await syncOrder("ORD2", env, fakeFetch)).not.toBe("paid");
+  });
+
+  it("si la activación falla después de marcar el pago, el pago vuelve atrás y el reintento lo activa (A2)", async () => {
+    const { createCheckout, syncOrder } = await import("./mercadopago");
+    const { getAccess } = await import("./access");
+    const access = await import("./access");
+    const { db } = await import("./db");
+    const C = `${U}_c`;
+    await db().query(`insert into "user" (id, name, email, "emailVerified", "createdAt") values ($1, $1, $1 || '@ejemplo.cl', true, now() - interval '30 days')`, [C]);
+    try {
+      await createCheckout({ id: C, email: `${C}@ejemplo.cl` }, env, fakeFetch);
+      const oc = [...orders.keys()].pop()!;
+      orders.get(oc)!.status = "processed";
+      const spy = vi.spyOn(access, "changeAccess").mockRejectedValueOnce(new Error("falla simulada"));
+      await expect(syncOrder(oc, env, fakeFetch)).rejects.toThrow("falla simulada");
+      spy.mockRestore();
+      const st = await db().query("select status from app.payment where provider_order_id = $1", [oc]);
+      expect(st.rows[0].status).not.toBe("paid");
+      expect(await syncOrder(oc, env, fakeFetch)).toBe("paid");
+      expect((await getAccess({ id: C, email: "", name: C })).kind).toBe("paid");
+    } finally {
+      await db().query(`delete from app.payment where user_id = $1`, [C]);
+      await db().query(`delete from "user" where id = $1`, [C]);
+    }
   });
 
   // A2 (13/12/2026): recuperación de un pago aprobado cuando se pierden la vuelta y el aviso; nunca activa a otra persona.
