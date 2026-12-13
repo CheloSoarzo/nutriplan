@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { FoodData } from "@/core/meal-log";
 import { searchCatalog } from "@/core/food-search";
-import { db, hasDatabase } from "./db";
+import { hasDatabase, sharedDb } from "./db";
 
 export type Per100 = {
   kcal: number | null;
@@ -67,7 +67,7 @@ type FoodRow = {
 };
 
 async function fromDb(): Promise<Loaded> {
-  const r = await db().query<FoodRow>("select * from app.food where active order by id");
+  const r = await sharedDb().query<FoodRow>("select * from app.food where active order by id");
   if (!r.rows.length) return fromFile(); // base nueva sin importar todavía: no dejar la app sin catálogo
   const foods = r.rows.map(
     (x): CatalogFood => ({

@@ -4,7 +4,7 @@
 name: CI
 on:
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
 permissions:
   contents: read
@@ -62,5 +62,56 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: resultados-e2e
+          path: test-results/
+          retention-days: 7
+
+  # Fase E3: la misma suite en Firefox y WebKit (no instalables en el entorno de desarrollo por red). Emulación: no
+  # reemplaza Safari ni equipos reales (ver GUIA_PRUEBAS_DISPOSITIVOS_REALES.md). No bloquea mientras se estabiliza.
+  navegadores:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci_solo_pruebas
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGPASSWORD: ci_solo_pruebas
+      E2E_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - name: Roles como en producción
+        run: |
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+          create role eat4fun login createrole password 'ci_dueno';
+          create role eat4fun_web login password 'ci_web';
+          create database eat4fun_ci owner eat4fun;
+          SQL
+      - run: npm ci
+      - run: DATABASE_URL=postgres://eat4fun:ci_dueno@127.0.0.1:5432/eat4fun_ci npm run db:migrate
+      - run: psql -h 127.0.0.1 -U postgres -c "grant eat4fun_app to eat4fun_web"
+      - run: npm run build
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: E2E en ${{ matrix.browser }}
+        run: npx playwright test --trace off --workers=2 --reporter=line
+        env:
+          DATABASE_URL: postgres://eat4fun_web:ci_web@127.0.0.1:5432/eat4fun_ci
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-${{ matrix.browser }}
           path: test-results/
           retention-days: 7

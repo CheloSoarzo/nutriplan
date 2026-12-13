@@ -2,6 +2,7 @@
 // pantalla; no se guarda en cachés públicas.
 import { guard } from "@/server/api-guard";
 import { privateJson } from "@/server/session";
+import { PdfBusy, withPdfSlot } from "@/server/pdf-queue";
 import { allowPlanOp, PlanError } from "@/server/plans";
 import { mealPrep } from "@/server/real-life";
 import { renderPrepPdf } from "@/server/plan-pdf";
@@ -25,7 +26,7 @@ export async function GET(request: Request) {
     const prep = await mealPrep(g.user.id, body);
     const name = sp.get("nombre") === "0" ? null : ((await getState(g.user.id)).body as { name?: string } | undefined)?.name ?? null;
     const now = new Date();
-    const pdf = await renderPrepPdf(prep.result, {
+    const pdf = await withPdfSlot(() => renderPrepPdf(prep.result, {
       bw: sp.get("bn") === "1",
       name,
       generatedAt: `${localDate(now).split("-").reverse().join("-")} ${localTime(now)}`,
@@ -34,7 +35,7 @@ export async function GET(request: Request) {
       start: prep.start,
       end: prep.end,
       inputs: prep.inputs,
-    });
+    }));
     return new Response(new Uint8Array(pdf), {
       headers: {
         "Content-Type": "application/pdf",
@@ -44,6 +45,7 @@ export async function GET(request: Request) {
       },
     });
   } catch (e) {
+    if (e instanceof PdfBusy) return privateJson({ error: e.message }, { status: 503, headers: { "Retry-After": "10" } });
     if (e instanceof PlanError) return privateJson({ error: e.message }, { status: e.status });
     return privateJson({ error: "No pudimos generar el PDF. Intenta de nuevo." }, { status: 500 });
   }

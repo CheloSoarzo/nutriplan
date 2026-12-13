@@ -6,6 +6,7 @@ import { allowPlanOp, pdfData } from "@/server/plans";
 import { PDF_FILENAME, renderPlanPdf, type PdfFormat } from "@/server/plan-pdf";
 import { isIsoDate, localDate, localTime } from "@/core/dates";
 import { recordEvent } from "@/server/events";
+import { acquirePdfSlot, PdfBusy } from "@/server/pdf-queue";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const g = await guard(request);
@@ -19,41 +20,62 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const to = isIsoDate(sp.get("hasta")) ? sp.get("hasta")! : undefined;
   const v = Number(sp.get("version"));
   const t0 = Date.now();
-  const data = await pdfData(g.user.id, (await params).id, Number.isInteger(v) && v > 0 ? v : undefined, !from && !to).catch(() => null);
-  if (!data) return privateJson({ error: "No encontramos esa minuta." }, { status: 404 });
-  const now = new Date();
+  // Fase E3: datos y PDF dentro de un mismo turno de la cola (pocos a la vez). Un error de la base ya no se informa
+  // como «no encontrada» (404) sino como «intenta de nuevo» (503).
+  let release: () => void;
   try {
-    const pdf = await renderPlanPdf(
-      data.plan,
-      {
-        format,
-        bw: flag("bn", false),
-        name: flag("nombre", true) ? data.name : null,
-        kcal: flag("kcal", true),
-        macros: flag("macros", true),
-        times: flag("horas", true),
-        equivalences: flag("equiv", true),
-        shopping: flag("compras", false),
-        qr: flag("qr", false),
-        from,
-        to,
-        appUrl: process.env.BETTER_AUTH_URL || url.origin,
-        generatedAt: `${localDate(now).split("-").reverse().join("-")} ${localTime(now)}`,
-      },
-      data.pdf,
-    );
-    void recordEvent("pdf_descargado", g.user.id);
-    const name = `${PDF_FILENAME[format]}-${data.plan.start}${flag("bn", false) ? "-bn" : ""}.pdf`;
-    return new Response(new Uint8Array(pdf), {
-      headers: {
-        "Content-Type": "application/pdf",
-        "Content-Disposition": `${sp.get("descargar") === "1" ? "attachment" : "inline"}; filename="${name}"`,
-        "Cache-Control": "private, no-store, max-age=0",
-        "X-Content-Type-Options": "nosniff",
-        "X-Generation-Ms": String(Date.now() - t0),
-      },
-    });
-  } catch {
-    return privateJson({ error: "No pudimos generar el PDF. Intenta de nuevo." }, { status: 500 });
+    release = await acquirePdfSlot();
+  } catch (e) {
+    if (e instanceof PdfBusy) return privateJson({ error: e.message }, { status: 503, headers: { "Retry-After": "10" } });
+    throw e;
+  }
+  try {
+    let data: Awaited<ReturnType<typeof pdfData>>;
+    try {
+      data = await pdfData(g.user.id, (await params).id, Number.isInteger(v) && v > 0 ? v : undefined, !from && !to);
+    } catch (e) {
+      console.error("[pdf] datos:", (e as { code?: string }).code ?? "error");
+      return privateJson({ error: "No pudimos preparar el PDF. Intenta de nuevo en un momento." }, { status: 503 });
+    }
+    if (!data) return privateJson({ error: "No encontramos esa minuta." }, { status: 404 });
+    const found = data;
+    const now = new Date();
+    try {
+      const pdf = await renderPlanPdf(
+        found.plan,
+        {
+          format,
+          bw: flag("bn", false),
+          name: flag("nombre", true) ? found.name : null,
+          kcal: flag("kcal", true),
+          macros: flag("macros", true),
+          times: flag("horas", true),
+          equivalences: flag("equiv", true),
+          shopping: flag("compras", false),
+          qr: flag("qr", false),
+          from,
+          to,
+          appUrl: process.env.BETTER_AUTH_URL || url.origin,
+          generatedAt: `${localDate(now).split("-").reverse().join("-")} ${localTime(now)}`,
+        },
+        found.pdf,
+      );
+      void recordEvent("pdf_descargado", g.user.id);
+      const name = `${PDF_FILENAME[format]}-${data.plan.start}${flag("bn", false) ? "-bn" : ""}.pdf`;
+      return new Response(new Uint8Array(pdf), {
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `${sp.get("descargar") === "1" ? "attachment" : "inline"}; filename="${name}"`,
+          "Cache-Control": "private, no-store, max-age=0",
+          "X-Content-Type-Options": "nosniff",
+          "X-Generation-Ms": String(Date.now() - t0),
+        },
+      });
+    } catch (e) {
+      if (e instanceof PdfBusy) return privateJson({ error: e.message }, { status: 503, headers: { "Retry-After": "10" } });
+      return privateJson({ error: "No pudimos generar el PDF. Intenta de nuevo." }, { status: 500 });
+    }
+  } finally {
+    release();
   }
 }

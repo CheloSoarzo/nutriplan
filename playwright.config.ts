@@ -1,9 +1,14 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// Fase E3: E2E_BROWSER=firefox|webkit corre la misma suite en Firefox (escritorio; Firefox no emula teléfonos) o en
+// WebKit (motor de Safari, con el perfil de iPhone). Es emulación: no reemplaza probar en Safari ni en equipos reales.
+const browser = process.env.E2E_BROWSER ?? "chromium";
+const device = browser === "firefox" ? devices["Desktop Firefox"] : devices["iPhone 15 Pro"];
+
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 60_000,
-  use: { baseURL: "http://localhost:3000", ...devices["iPhone 15 Pro"], browserName: "chromium", locale: "es-CL" },
+  use: { baseURL: "http://localhost:3000", ...device, browserName: browser as "chromium" | "firefox" | "webkit", locale: "es-CL" },
   webServer: { command: "npm run start", env: {
       AI_PROVIDER: "mock",
       AI_LIMIT_PER_MINUTE: "100",

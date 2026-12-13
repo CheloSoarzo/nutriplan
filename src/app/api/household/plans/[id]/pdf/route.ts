@@ -2,6 +2,7 @@
 // individuales solo de quienes autorizaron mostrarlas; sin kcal, pesos ni objetivos. Privado (no-store).
 import { guard } from "@/server/api-guard";
 import { privateJson } from "@/server/session";
+import { PdfBusy, withPdfSlot } from "@/server/pdf-queue";
 import { allowPlanOp, PlanError } from "@/server/plans";
 import { householdMealPrep, householdPdfData, isUuid } from "@/server/household-plans";
 import { PDF_FILENAME, renderPlanPdf, renderPrepPdf, type PdfFormat } from "@/server/plan-pdf";
@@ -28,7 +29,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     let name: string;
     if (f === "e") {
       const prep = await householdMealPrep(g.user.id, id, {});
-      pdf = await renderPrepPdf(prep.prep, {
+      pdf = await withPdfSlot(() => renderPrepPdf(prep.prep, {
         bw: flag("bn", false),
         name: null,
         group: data.group,
@@ -49,11 +50,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
             ...(d.hidden ? [`${d.hidden} ${d.hidden === 1 ? "porción privada" : "porciones privadas"}`] : []),
           ],
         })),
-      });
+      }));
       name = `meal-prep-grupo-${prep.plan.start}`;
     } else {
       const format = (["a", "b", "c", "d"].includes(f) ? f : "a") as PdfFormat;
-      pdf = await renderPlanPdf(
+      pdf = await withPdfSlot(() => renderPlanPdf(
         data.plan,
         {
           format,
@@ -70,7 +71,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           family: { group: data.group, qrPath: `/juntos/minuta/${id}` },
         },
         { book: loadBook(), foods: data.foods, shopping: data.shopping, alternatives: () => [] },
-      );
+      ));
       name = `${PDF_FILENAME[format]}-grupo-${data.plan.start}`;
     }
     void recordEvent("pdf_grupo_descargado", g.user.id);
@@ -84,6 +85,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       },
     });
   } catch (e) {
+    if (e instanceof PdfBusy) return privateJson({ error: e.message }, { status: 503, headers: { "Retry-After": "10" } });
     if (e instanceof PlanError) return privateJson({ error: e.message }, { status: e.status });
     return privateJson({ error: "No pudimos generar el PDF. Intenta de nuevo." }, { status: 500 });
   }

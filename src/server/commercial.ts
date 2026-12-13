@@ -2,14 +2,15 @@
 // guarda la versión por defecto de core/commercial.ts. Solo la administración la cambia (cada cambio = versión nueva).
 // No activa cobros: salesEnabled debe quedar en false (lo valida commercialProblems).
 import { DEFAULT_COMMERCIAL, commercialProblems, type CommercialConfig } from "@/core/commercial";
-import { db } from "./db";
+import { db, sharedDb } from "./db";
 
 let cache: { at: number; version: number; config: CommercialConfig } | null = null;
 const TTL = 60_000;
 
 export async function commercialConfig(): Promise<{ version: number; config: CommercialConfig }> {
   if (cache && Date.now() - cache.at < TTL) return cache;
-  const pool = db();
+  // Pool compartido: se lee también dentro de transacciones de personas (fase E3).
+  const pool = sharedDb();
   let r = await pool.query<{ version: number; config: CommercialConfig }>(
     "select version, config from app.commercial_config order by version desc limit 1",
   );
