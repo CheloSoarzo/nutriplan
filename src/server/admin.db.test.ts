@@ -111,13 +111,14 @@ suite("panel de cuentas con 10.000 cuentas sintéticas", () => {
   it("los totales cuentan todo sin traer filas y no crean filas por listar", async () => {
     const { adminTotals, listAccountsPage } = await import("./admin");
     const { db } = await import("./db");
-    const before = Number((await db().query("select count(*) as n from app.account_access")).rows[0].n);
+    // Solo las cuentas de esta prueba: otros archivos crean cuentas en paralelo en la misma base (falla vista en CI).
+    const before = Number((await db().query("select count(*) as n from app.account_access where user_id like $1", [`${PREFIX}%`])).rows[0].n);
     await listAccountsPage({ pageSize: 100 });
     const t = await timed("totales", () => adminTotals());
     expect(t.accounts.total).toBeGreaterThanOrEqual(N);
     expect(t.accounts.allowed + t.accounts.blocked).toBe(t.accounts.total);
     expect(t.groups.total).toBeGreaterThanOrEqual(750);
-    expect(Number((await db().query("select count(*) as n from app.account_access")).rows[0].n)).toBe(before);
+    expect(Number((await db().query("select count(*) as n from app.account_access where user_id like $1", [`${PREFIX}%`])).rows[0].n)).toBe(before);
   });
   it("el rol de cada persona no puede leer el panel", async () => {
     const { asUser } = await import("./db");

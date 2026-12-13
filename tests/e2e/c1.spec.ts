@@ -119,7 +119,7 @@ test("comida habitual: guardar, repetir con confirmación (sin duplicar) y copia
   await page.goto("/registro/favoritos");
   await expect(page.getByTestId("comidas-habituales")).toContainText("Desayuno de siempre");
   await shot(page, "04-lo-de-siempre");
-  await page.getByRole("link", { name: "Registrar" }).click();
+  await page.getByTestId("comidas-habituales").getByRole("link", { name: "Registrar", exact: true }).click();
   await expect(page.getByTestId("fila-alimento")).toHaveCount(2);
   await expect(page.getByLabel("Cantidad de Huevo de gallina")).toHaveValue("2");
   const before = (await (await page.request.get(`/api/day?date=${TODAY}`)).json()).day.meals.length;
