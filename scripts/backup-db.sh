@@ -25,9 +25,20 @@ ${PG_DUMP:-pg_dump} --format=custom "$DATABASE_URL" \
 # Huella con el nombre del archivo (sin ruta): sirve igual tras copiarlo a otro lugar.
 (cd "$BACKUP_DIR" && sha256sum "$(basename "$out")" > "$(basename "$out").sha256")
 echo "respaldo: $(basename "$out") ($(du -h "$out" | cut -f1))"
+# Registro de bajas (migración 025) aparte, sin cifrar (solo huellas SHA-256 de ids aleatorios y fechas): al restaurar
+# un respaldo antiguo se aplica el MÁS RECIENTE con db/ops/reaplicar-bajas.sql para no reactivar cuentas eliminadas.
+bajas="$BACKUP_DIR/bajas-$stamp.csv"
+if [ "$(${PSQL:-psql} "$DATABASE_URL" -X -At -c "select to_regclass('app.deletion_ledger') is not null")" = "t" ]; then
+  ${PSQL:-psql} "$DATABASE_URL" -X -At -c "\\copy (select id_hash, deleted_at from app.deletion_ledger order by deleted_at) to stdout with (format csv)" > "$bajas"
+  echo "registro de bajas: $(basename "$bajas") ($(wc -l < "$bajas") bajas)"
+fi
 if [ -n "${BACKUP_S3_URI:-}" ]; then
-  aws s3 cp --only-show-errors "$out" "$BACKUP_S3_URI/"
-  aws s3 cp --only-show-errors "$out.sha256" "$BACKUP_S3_URI/"
+  # R2 u otro S3 compatible: BACKUP_S3_ENDPOINT=https://<cuenta>.r2.cloudflarestorage.com
+  # Con bloqueo de retención en el bucket (R2 bucket locks) ni esta credencial puede borrar ni sobrescribir copias.
+  s3() { aws ${BACKUP_S3_ENDPOINT:+--endpoint-url "$BACKUP_S3_ENDPOINT"} s3 cp --only-show-errors "$@"; }
+  s3 "$out" "$BACKUP_S3_URI/"
+  s3 "$out.sha256" "$BACKUP_S3_URI/"
+  if [ -f "$bajas" ]; then s3 "$bajas" "$BACKUP_S3_URI/bajas/"; fi
   echo "copia externa: $BACKUP_S3_URI/$(basename "$out")"
 fi
-find "$BACKUP_DIR" -name 'eat4fun-*.dump.enc*' -mtime +"$KEEP_DAYS" -delete
+find "$BACKUP_DIR" \( -name 'eat4fun-*.dump.enc*' -o -name 'bajas-*.csv' \) -mtime +"$KEEP_DAYS" -delete

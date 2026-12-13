@@ -115,7 +115,22 @@ export async function exportAccount(userId: string) {
 }
 
 /** Elimina la cuenta y todo lo asociado (en cascada). Devuelve true si existía. */
+/**
+ * Elimina la cuenta y deja su huella en el registro de bajas (025) en la misma transacción, para que restaurar un
+ * respaldo anterior no la reactive (db/ops/reaplicar-bajas.sql).
+ */
 export async function deleteAccount(userId: string): Promise<boolean> {
-  const r = await db().query('delete from "user" where id = $1', [userId]);
-  return (r.rowCount ?? 0) > 0;
+  const c = await db().connect();
+  try {
+    await c.query("begin");
+    const r = await c.query('delete from "user" where id = $1', [userId]);
+    if (r.rowCount) await c.query("insert into app.deletion_ledger (id_hash) values (app.account_id_hash($1)) on conflict do nothing", [userId]);
+    await c.query("commit");
+    return (r.rowCount ?? 0) > 0;
+  } catch (e) {
+    await c.query("rollback").catch(() => {});
+    throw e;
+  } finally {
+    c.release();
+  }
 }

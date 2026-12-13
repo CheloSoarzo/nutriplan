@@ -28,5 +28,7 @@ with d as (delete from app.ai_usage where at < now() - interval '400 days' retur
   insert into retencion_resultado select 'ai_usage', count(*) from d;
 with d as (delete from app.admin_audit where at < now() - interval '24 months' returning 1)
   insert into retencion_resultado select 'admin_audit', count(*) from d;
+with d as (delete from app.deletion_ledger where deleted_at < now() - interval '60 days' returning 1)
+  insert into retencion_resultado select 'deletion_ledger', count(*) from d;
 select tabla, borradas from retencion_resultado order by tabla;
 commit;
