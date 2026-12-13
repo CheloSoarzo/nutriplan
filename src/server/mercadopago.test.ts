@@ -199,7 +199,7 @@ suite("cobro y activación con PostgreSQL (Mercado Pago simulado)", () => {
 
   // A2 (13/12/2026): recuperación de un pago aprobado cuando se pierden la vuelta y el aviso; nunca activa a otra persona.
   it("al abrir /cuenta se recupera un pago aprobado propio; nunca se activa la cuenta de otra persona", async () => {
-    const { createCheckout, syncOrder, reconcileUserPayments } = await import("./mercadopago");
+    const { createCheckout, syncOrder, reconcileUserPayments, returnStatusFor } = await import("./mercadopago");
     const { getAccess } = await import("./access");
     const { db } = await import("./db");
     const A = `${U}_a`, B = `${U}_b`;
@@ -222,6 +222,9 @@ suite("cobro y activación con PostgreSQL (Mercado Pago simulado)", () => {
       // Volver con el order_id de otra persona en la URL no activa a quien vuelve: activa al que pagó.
       expect(await syncOrder(ob, env, fakeFetch)).toBe("paid");
       expect((await getAccess({ id: B, email: "", name: B })).kind).toBe("paid");
+      // La vuelta solo informa «pago recibido» sobre órdenes propias (hallazgo del sandbox real).
+      expect(await returnStatusFor(ob, A, env, fakeFetch)).toBe("pendiente");
+      expect(await returnStatusFor(oa, A, env, fakeFetch)).toBe("ok");
       // Sin token no consulta nada.
       expect(await reconcileUserPayments(A, {}, fakeFetch)).toBe(0);
     } finally {

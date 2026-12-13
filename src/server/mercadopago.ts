@@ -239,3 +239,17 @@ export async function userPayments(userId: string): Promise<PaymentListItem[]> {
   );
   return r.rows.map((x) => ({ at: x.created_at.toISOString(), amount: x.amount_clp, days: x.days, status: x.status }));
 }
+
+/** Vuelta desde Mercado Pago: sincroniza la orden, pero solo informa su estado a su dueño (A2: una orden ajena no
+ * debe mostrar «Pago recibido» a quien vuelve con ella). */
+export async function returnStatusFor(
+  orderId: string,
+  userId: string,
+  env: Env = process.env,
+  fetchImpl: Fetch = fetch,
+): Promise<"ok" | "rechazado" | "pendiente"> {
+  const r = await syncOrder(orderId, env, fetchImpl);
+  const own = await db().query("select 1 from app.payment where provider_order_id = $1 and user_id = $2", [orderId, userId]);
+  if (!own.rowCount) return "pendiente";
+  return r === "paid" ? "ok" : r === "failed" ? "rechazado" : "pendiente";
+}
