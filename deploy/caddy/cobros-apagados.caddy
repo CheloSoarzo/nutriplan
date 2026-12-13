@@ -1,8 +1,9 @@
 # eat4fun — cobros en línea APAGADOS (puesta en marcha, punto 3). Se incluye dentro del bloque del sitio con:
 #     import /etc/caddy/eat4fun/cobros-apagados.caddy
-# Corta SOLO la creación de pagos nuevos. El aviso de Mercado Pago (/api/pagos/mercadopago) y la consulta de pagos
+# Corta SOLO la creación de pagos nuevos (única ruta que crea órdenes en 0.6.0 y 1.0.0-rc.1: POST /api/pagos/checkout;
+# el prefijo con * cubre variantes como /checkout/ o /checkout;x, y Caddy normaliza mayúsculas, %xx, // y ..). El aviso de Mercado Pago (/api/pagos/mercadopago) y la consulta de pagos
 # anteriores siguen llegando a la app, que conserva su token para conciliar. Revertir = quitar la línea import y recargar.
-@e4f_checkout path /api/pagos/checkout /api/pagos/checkout/*
+@e4f_checkout path /api/pagos/checkout*
 handle @e4f_checkout {
 	header Content-Type "application/json; charset=utf-8"
 	header Cache-Control "no-store"
