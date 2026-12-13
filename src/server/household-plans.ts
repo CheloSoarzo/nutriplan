@@ -238,7 +238,7 @@ export type MealView = SharedMeal & {
   variantsView: { name: string; text: string }[];
   mine: PlanMeal | null;
   /** Porciones de otras personas que autorizaron mostrarlas. */
-  others: { name: string; items: { name: string; grams: number; measure: string | null }[]; kcal: number }[];
+  others: { name: string; items: { name: string; grams: number; measure: string | null; basis: "g" | "ml" }[]; kcal: number }[];
   hiddenPortions: number;
 };
 
@@ -291,7 +291,7 @@ export async function viewHouseholdPlan(c: PoolClient, userId: string, id: strin
           .filter((o) => o.portions[m.key])
           .map((o) => ({
             name: names.get(o.user_id) ?? "Integrante",
-            items: o.portions[m.key].items.map((i) => ({ name: i.name, grams: i.grams, measure: i.measure })),
+            items: o.portions[m.key].items.map((i) => ({ name: i.name, grams: i.grams, measure: i.measure, basis: i.basis })),
             kcal: Math.round(o.portions[m.key].totals.kcal),
           })),
         hiddenPortions: m.participants.filter((u) => u !== userId && !others.some((o) => o.user_id === u && o.portions[m.key])).length,
@@ -664,6 +664,7 @@ export function asPlanDays(days: SharedDay[], foods: Catalog, extra?: PlanMeal[]
         cost: null,
         portable: m.portable,
         locked: m.locked,
+        servings: m.servings,
         ...(m.fun ? { fun: true } : {}),
       })),
     totals: { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: null },
@@ -1078,7 +1079,7 @@ export async function householdMealPrep(userId: string, planId: string, v: unkno
           servings: m.servings,
           people: m.participantNames,
           mine: m.mine ? m.mine.items.map((i) => `${i.name} ${i.grams} ${i.basis}`) : null,
-          others: m.others.map((o) => ({ name: o.name, items: o.items.map((i) => `${i.name} ${i.grams}`) })),
+          others: m.others.map((o) => ({ name: o.name, items: o.items.map((i) => `${i.name} ${i.grams} ${i.basis}`) })),
           hidden: m.hiddenPortions,
         })),
     );
@@ -1108,7 +1109,7 @@ export async function householdPdfData(userId: string, planId: string) {
         const lines: string[] = [];
         lines.push(`Para ${mv.servings} ${mv.servings === 1 ? "persona" : "personas"}: ${mv.participantNames.join(", ")}.`);
         if (mv.mine) lines.push(`Tu porción: ${mv.mine.items.map((i) => `${i.name} ${i.grams} ${i.basis}`).join(", ")}.`);
-        for (const o of mv.others) lines.push(`${o.name}: ${o.items.map((i) => `${i.name} ${i.grams} g`).join(", ")}.`);
+        for (const o of mv.others) lines.push(`${o.name}: ${o.items.map((i) => `${i.name} ${i.grams} ${i.basis}`).join(", ")}.`);
         if (mv.hiddenPortions) lines.push(`${mv.hiddenPortions} ${mv.hiddenPortions === 1 ? "porción privada" : "porciones privadas"} (cada persona la ve en su cuenta).`);
         for (const x of mv.variantsView) lines.push(`Variante para ${x.name}: ${x.text} (servir aparte).`);
         if (mv.mode === "separada") lines.push(`Preparaciones separadas: ${mv.separate.map((s) => s.title).join(" / ")}.`);

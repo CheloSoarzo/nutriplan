@@ -1,5 +1,5 @@
 {
- "version": "2026-12-13-76fc792f347b8ea3",
+ "version": "2026-12-13-efb2964fd10d1556",
  "builtAt": "2026-12-13",
  "sources": [
   {
@@ -9632,11 +9632,13 @@
   },
   {
    "id": "corvina",
-   "name": "Corvina (sea bass) cruda",
+   "name": "Pescado blanco tipo lubina crudo (sea bass)",
    "sourceName": "Fish, sea bass, mixed species, raw",
    "synonyms": [
-    "robalo",
-    "lubina"
+    "lubina",
+    "sea bass",
+    "pescado blanco",
+    "corvina"
    ],
    "category": "pescados_mariscos",
    "subcategory": "pescados",
@@ -9685,9 +9687,11 @@
   },
   {
    "id": "corvina_cocida",
-   "name": "Corvina (sea bass) al horno",
+   "name": "Pescado blanco tipo lubina al horno (sea bass)",
    "sourceName": "Fish, sea bass, mixed species, cooked, dry heat",
    "synonyms": [
+    "lubina al horno",
+    "pescado blanco al horno",
     "corvina cocida"
    ],
    "category": "pescados_mariscos",
@@ -17079,11 +17083,68 @@
   },
   {
    "id": "lechuga_costina",
-   "name": "Lechuga costina",
+   "name": "Lechuga costina (romana)",
+   "sourceName": "Lettuce, cos or romaine, raw",
+   "synonyms": [
+    "lechuga romana",
+    "lechuga costina",
+    "lechuga"
+   ],
+   "category": "verduras",
+   "subcategory": "verduras frescas",
+   "state": "crudo",
+   "basis": "g",
+   "per100": {
+    "kcal": 17,
+    "protein": 1.23,
+    "carbs": 3.29,
+    "fat": 0.3,
+    "fiber": 2.1,
+    "sugars": 1.19,
+    "sodiumMg": 8,
+    "satFat": 0.04
+   },
+   "kcalSource": "declarada",
+   "kcalAtwater": 21,
+   "portions": [
+    {
+     "name": "1 hoja",
+     "g": 6,
+     "source": "USDA FDC porción 84507"
+    },
+    {
+     "name": "1 taza rallado",
+     "g": 47,
+     "source": "USDA FDC porción 84506"
+    }
+   ],
+   "ingredients": null,
+   "allergens": {
+    "contains": [],
+    "mayContain": [],
+    "info": "completa"
+   },
+   "source": {
+    "name": "USDA FoodData Central",
+    "dataset": "SR Legacy",
+    "fdcId": 169247,
+    "ndb": 11251,
+    "published": "4/1/2019",
+    "category": "Vegetables and Vegetable Products",
+    "license": "CC0 1.0"
+   },
+   "verification": "fuente_oficial",
+   "planningOk": true,
+   "updatedAt": "2026-12-13"
+  },
+  {
+   "id": "lechuga_escarola",
+   "name": "Lechuga tipo iceberg",
    "sourceName": "Lettuce, iceberg (includes crisphead types), raw",
    "synonyms": [
     "lechuga iceberg",
-    "lechuga americana"
+    "lechuga americana",
+    "escarola"
    ],
    "category": "verduras",
    "subcategory": "verduras frescas",
@@ -17129,61 +17190,6 @@
     "dataset": "SR Legacy",
     "fdcId": 169248,
     "ndb": 11252,
-    "published": "4/1/2019",
-    "category": "Vegetables and Vegetable Products",
-    "license": "CC0 1.0"
-   },
-   "verification": "fuente_oficial",
-   "planningOk": true,
-   "updatedAt": "2026-12-13"
-  },
-  {
-   "id": "lechuga_escarola",
-   "name": "Lechuga escarola",
-   "sourceName": "Lettuce, cos or romaine, raw",
-   "synonyms": [
-    "lechuga romana",
-    "lechuga"
-   ],
-   "category": "verduras",
-   "subcategory": "verduras frescas",
-   "state": "crudo",
-   "basis": "g",
-   "per100": {
-    "kcal": 17,
-    "protein": 1.23,
-    "carbs": 3.29,
-    "fat": 0.3,
-    "fiber": 2.1,
-    "sugars": 1.19,
-    "sodiumMg": 8,
-    "satFat": 0.04
-   },
-   "kcalSource": "declarada",
-   "kcalAtwater": 21,
-   "portions": [
-    {
-     "name": "1 hoja",
-     "g": 6,
-     "source": "USDA FDC porción 84507"
-    },
-    {
-     "name": "1 taza rallado",
-     "g": 47,
-     "source": "USDA FDC porción 84506"
-    }
-   ],
-   "ingredients": null,
-   "allergens": {
-    "contains": [],
-    "mayContain": [],
-    "info": "completa"
-   },
-   "source": {
-    "name": "USDA FoodData Central",
-    "dataset": "SR Legacy",
-    "fdcId": 169247,
-    "ndb": 11251,
     "published": "4/1/2019",
     "category": "Vegetables and Vegetable Products",
     "license": "CC0 1.0"

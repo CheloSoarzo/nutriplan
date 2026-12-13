@@ -36,6 +36,14 @@ export type PdfOptions = {
   family?: { group: string; qrPath: string };
 };
 
+/** Base de las cantidades del documento. En el grupo son TOTALES para cocinar (suma de las porciones de cada
+ *  integrante), nunca «por persona»: la porción de cada uno se ve en su cuenta o en el reparto autorizado. */
+export function amountsBasis(o: Pick<PdfOptions, "family">): string {
+  return o.family
+    ? "Cantidades totales para todo el grupo (suma de las porciones de cada integrante), en peso comestible"
+    : "Cantidades para una persona, en peso comestible";
+}
+
 const qrUrl = (o: PdfOptions, planId: string) => `${o.appUrl.replace(/\/$/, "")}${o.family ? o.family.qrPath : `/plan?minuta=${planId}`}`;
 
 const FONT_DIR = path.join(process.cwd(), "assets/fonts");
@@ -222,7 +230,7 @@ function ingredientTable(doc: Doc, meal: PlanMeal, o: PdfOptions, c: Palette, le
     doc.y = y + h;
     doc.moveTo(left, doc.y).lineTo(left + width, doc.y).lineWidth(0.4).strokeColor(c.line).stroke();
   };
-  row(["Ingrediente", "Cantidad", "Medida casera", o.kcal ? "kcal" : o.macros ? "Proteína" : ""], "s", c.muted, 7.5);
+  row(["Ingrediente", o.family ? "Total grupo" : "Cantidad", "Medida casera", o.kcal ? "kcal" : o.macros ? "Proteína" : ""], "s", c.muted, 7.5);
   for (const it of meal.items) {
     const st = /plancha|asad|horno|cocid|guisad|frit|revuelt|duro|preparad/i.test(it.name) ? "" : STATE[it.state];
     row(
@@ -265,6 +273,8 @@ async function formatA(plan: PlanView, days: PlanDayOut[], o: PdfOptions, ctx: P
   const doc = newDoc(false, "Mi minuta eat4fun");
   await header(doc, plan, days, o, c, o.family ? "Minuta del grupo" : "Mi minuta");
   summaryBox(doc, plan, days, o, c);
+  doc.font("r").fontSize(8).fillColor(c.muted).text(`${amountsBasis(o)}${o.family ? ". Las instrucciones son para la preparación completa; cada porción individual se ve en la cuenta de cada integrante" : ""}.`, doc.page.margins.left, doc.y, { width: doc.page.width - doc.page.margins.left - doc.page.margins.right });
+  doc.y += 6;
   const left = doc.page.margins.left;
   const width = doc.page.width - left - doc.page.margins.right;
   const usable = doc.page.height - doc.page.margins.top - doc.page.margins.bottom;
@@ -359,7 +369,7 @@ async function formatD(plan: PlanView, days: PlanDayOut[], o: PdfOptions): Promi
     doc.y += 10;
   }
   ensure(doc, 40);
-  doc.font("r").fontSize(7.5).fillColor(c.muted).text("Cantidades por persona, en peso comestible (cocido si la preparación lo es). La preparación paso a paso está en la minuta detallada y en la app.", left, doc.y, { width });
+  doc.font("r").fontSize(7.5).fillColor(c.muted).text(`${amountsBasis(o)} (cocido si la preparación lo es). La preparación paso a paso está en la minuta detallada y en la app.`, left, doc.y, { width });
   return finish(doc, plan, c, o.family ? `eat4fun · Minuta compacta del grupo ${o.family.group} · ${periodText(days)}` : `eat4fun · Mi minuta compacta · ${periodText(days)}`);
 }
 
@@ -529,7 +539,7 @@ function fridgeTable(doc: Doc, days: PlanDayOut[], o: PdfOptions, c: Palette, s 
     doc.moveTo(x, top + headH).lineTo(x, y).lineWidth(0.4).strokeColor(c.line).stroke();
   }
   doc.y = y + 6;
-  doc.font("r").fontSize(7).fillColor(c.muted).text("Cantidades por persona. Detalle, preparación y alternativas en la minuta detallada o en la app.", left, doc.y);
+  doc.font("r").fontSize(7).fillColor(c.muted).text(`${amountsBasis(o)}. Detalle, preparación y alternativas en la minuta detallada o en la app.`, left, doc.y);
 }
 
 // ---------- C: supermercado ----------
@@ -541,7 +551,9 @@ function shoppingBody(doc: Doc, days: PlanDayOut[], o: PdfOptions, c: Palette, c
   const width = doc.page.width - left - doc.page.margins.right;
   if (o.format === "a") section(doc, "Lista de supermercado", c);
   doc.font("r").fontSize(8.5).fillColor(c.muted).text(`Para ${days.length} día${days.length > 1 ? "s" : ""}: ${periodText(days).toLowerCase()}.`, left, doc.y, { width });
-  doc.y += 6;
+  // La nota de cantidades va al inicio (no al final): así nunca queda sola en una página casi vacía.
+  doc.font("r").fontSize(7.5).fillColor(c.muted).text(`${amountsBasis(o)}. ${SHOP_NOTE}`, left, doc.y + 2, { width });
+  doc.y += 8;
   // Lista guardada (con lo que la persona marcó o agregó) si cubre toda la minuta; si se pidió un rango, se calcula.
   type Line = { name: string; category: string; qty: string; note: string; atHome: boolean; checked: boolean };
   const lines: Line[] = ctx.shopping
@@ -558,43 +570,64 @@ function shoppingBody(doc: Doc, days: PlanDayOut[], o: PdfOptions, c: Palette, c
   const home = lines.filter((l) => l.atHome);
   const cats = [...SHOP_CATEGORIES].filter((k) => buy.some((l) => l.category === k));
   const colW = (width - 16) / 2;
-  for (const k of cats) {
-    const items = buy.filter((l) => l.category === k);
-    const rows = Math.ceil(items.length / 2);
-    ensure(doc, 22 + Math.min(rows, 3) * 16);
-    doc.font("b").fontSize(10).fillColor(c.accent).text(k, left, doc.y);
-    doc.y += 2;
-    for (let r = 0; r < rows; r++) {
-      const pair = items.slice(r * 2, r * 2 + 2);
-      const h = Math.max(...pair.map((l) => Math.max(doc.font("r").fontSize(9).heightOfString(l.name, { width: colW * 0.55 }), 11) + (l.note ? 8 : 0))) + 4;
-      ensure(doc, h);
-      const y = doc.y;
-      pair.forEach((l, col) => {
-        const x = left + col * (colW + 16);
-        doc.rect(x, y + 2, 8, 8).lineWidth(0.7).strokeColor(c.ink).stroke();
-        if (l.checked) doc.moveTo(x + 1.5, y + 6).lineTo(x + 3.5, y + 8.5).lineTo(x + 7, y + 3).lineWidth(1).strokeColor(c.ink).stroke();
-        doc.font("r").fontSize(9).fillColor(c.ink).text(l.name, x + 14, y, { width: colW * 0.55 });
-        doc.font("m").fontSize(8.5).fillColor(c.ink).text(l.qty, x + 14 + colW * 0.55, y, { width: colW * 0.45 - 14, align: "right" });
-        if (l.note) doc.font("r").fontSize(6.5).fillColor(c.muted).text(l.note, x + 14 + colW * 0.55, doc.y, { width: colW * 0.45 - 14, align: "right" });
-      });
-      doc.y = y + h;
+  const bottom = () => doc.page.height - doc.page.margins.bottom;
+  // Dibuja (o simula, con dry) la lista con una escala de letra y espaciado. Devuelve cuánto usa la última página.
+  const draw = (sc: number, dry: boolean) => {
+    let y = doc.y;
+    let pages = 1;
+    const room = (h: number) => {
+      if (y + h > bottom()) {
+        pages++;
+        if (!dry) doc.addPage();
+        y = doc.page.margins.top;
+      }
+    };
+    for (const k of cats) {
+      const items = buy.filter((l) => l.category === k);
+      const rows = Math.ceil(items.length / 2);
+      room((22 + Math.min(rows, 3) * 16) * sc);
+      if (!dry) doc.font("b").fontSize(10 * sc).fillColor(c.accent).text(k, left, y);
+      y += doc.font("b").fontSize(10 * sc).heightOfString(k, { width }) + 2;
+      for (let r = 0; r < rows; r++) {
+        const pair = items.slice(r * 2, r * 2 + 2);
+        const h = Math.max(...pair.map((l) => Math.max(doc.font("r").fontSize(9 * sc).heightOfString(l.name, { width: colW * 0.55 }), 11 * sc) + (l.note ? 8 * sc : 0))) + 4 * sc;
+        room(h);
+        if (!dry)
+          pair.forEach((l, col) => {
+            const x = left + col * (colW + 16);
+            doc.rect(x, y + 2, 8, 8).lineWidth(0.7).strokeColor(c.ink).stroke();
+            if (l.checked) doc.moveTo(x + 1.5, y + 6).lineTo(x + 3.5, y + 8.5).lineTo(x + 7, y + 3).lineWidth(1).strokeColor(c.ink).stroke();
+            doc.font("r").fontSize(9 * sc).fillColor(c.ink).text(l.name, x + 14, y, { width: colW * 0.55 });
+            doc.font("m").fontSize(8.5 * sc).fillColor(c.ink).text(l.qty, x + 14 + colW * 0.55, y, { width: colW * 0.45 - 14, align: "right" });
+            if (l.note) doc.font("r").fontSize(6.5).fillColor(c.muted).text(l.note, x + 14 + colW * 0.55, doc.y, { width: colW * 0.45 - 14, align: "right" });
+          });
+        y += h;
+      }
+      y += 6 * sc;
     }
-    doc.y += 6;
-  }
+    if (!dry) doc.y = y;
+    return { pages, lastFill: (y - doc.page.margins.top) / (bottom() - doc.page.margins.top) };
+  };
+  // Si la lista desborda apenas a una página nueva (queda casi vacía), se compacta un poco para que no ocurra.
+  let scale = 1;
+  const base = draw(1, true);
+  if (base.pages > 1 && base.lastFill < 0.3)
+    for (const sc of [0.94, 0.88, 0.82]) {
+      const t = draw(sc, true);
+      scale = sc;
+      if (t.pages < base.pages || t.lastFill >= 0.3) break;
+    }
+  draw(scale, false);
   if (home.length) {
     ensure(doc, 40);
     doc.font("b").fontSize(10).fillColor(c.muted).text("Ya lo tienes en casa", left, doc.y);
     doc.font("r").fontSize(8.5).fillColor(c.muted).text(home.map((l) => `${l.name} (${l.qty})`).join(" · "), left, doc.y + 2, { width });
     doc.y += 8;
   }
-  ensure(doc, 50);
-  doc.font("r").fontSize(7.5).fillColor(c.muted).text(
-    "Cantidades por persona, en peso comestible. «Crudo estimado ±20 %»: la minuta indica el alimento cocido (arroz, legumbres, carnes) y aquí se estima su peso crudo con la razón de nutrientes USDA cocido/crudo; el rendimiento real depende de la cocción y puede variar alrededor de un 20 %. El peso comercial (con hueso, cáscara o envase) es distinto. Las unidades usan el peso de la fuente (huevo grande ≈ 50 g sin cáscara). No se sugieren formatos, marcas ni precios.",
-    left,
-    doc.y + 4,
-    { width },
-  );
 }
+
+const SHOP_NOTE =
+  "«Crudo estimado ±20 %»: la minuta indica el alimento cocido (arroz, legumbres, carnes) y aquí se estima su peso crudo con la razón de nutrientes USDA cocido/crudo; el rendimiento real depende de la cocción y puede variar alrededor de un 20 %. Las preparaciones caseras (ensalada chilena, puré, humitas, pebre) se separan en sus ingredientes; el pan, las empanadas y las sopaipillas se cuentan como producto listo. El peso comercial (con hueso, cáscara o envase) es distinto. Las unidades usan el peso de la fuente (huevo grande ≈ 50 g sin cáscara). No se sugieren formatos, marcas ni precios.";
 
 async function formatC(plan: PlanView, days: PlanDayOut[], o: PdfOptions, ctx: PdfContext): Promise<Buffer> {
   const c = o.bw ? MONO : COLOR;
@@ -681,7 +714,7 @@ export async function renderPrepPdf(prep: PrepPlan, o: PrepPdfOptions): Promise<
     doc.font("b").fontSize(10).fillColor(c.accent).text("Qué se come cada día", left, doc.y);
     doc.y += 3;
     for (const p of s.preparations) {
-      const uses = p.uses.map((u) => `${dayTitle(u.date)} (${u.label.toLowerCase()}): ${u.storage === "congelador" ? `congelador; descongelar el ${dayTitle(u.thawOn!).toLowerCase()} en el refrigerador` : "refrigerador"}`).join("\n");
+      const uses = p.uses.map((u) => `${dayTitle(u.date)} (${u.label.toLowerCase()}${(u.servings ?? 1) > 1 ? `, ${u.servings} porciones` : ""}): ${u.storage === "congelador" ? `congelador; descongelar el ${dayTitle(u.thawOn!).toLowerCase()} en el refrigerador` : "refrigerador"}`).join("\n");
       const h = doc.font("s").fontSize(9.5).heightOfString(p.title, { width }) + doc.font("r").fontSize(8.5).heightOfString(uses, { width: width - 12 }) + 8;
       ensure(doc, h);
       doc.font("s").fontSize(9.5).fillColor(c.ink).text(`${p.title} · ${p.portions} ${p.portions === 1 ? "porción" : "porciones"}`, left, doc.y, { width });

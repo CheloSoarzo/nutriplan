@@ -13,8 +13,13 @@ export async function importCatalog(client, file = path.resolve("db/catalog/cata
   let inserted = 0, updated = 0, unchanged = 0;
   await client.query("begin");
   try {
+    const hashOf = (f) => crypto.createHash("sha256").update(JSON.stringify(f)).digest("hex").slice(0, 32);
+    // Si una corrección reasigna un id de USDA entre dos alimentos (p. ej. lechuga costina ↔ tipo iceberg), el índice
+    // único por fdcId fallaría a mitad del lote: primero se quita el fdcId de las filas que cambian y luego se escriben.
+    const changing = catalog.foods.filter((f) => current.has(f.id) && current.get(f.id).content_hash !== hashOf(f)).map((f) => f.id);
+    if (changing.length) await client.query("update app.food set source = source - 'fdcId' where id = any($1::text[])", [changing]);
     for (const f of catalog.foods) {
-      const hash = crypto.createHash("sha256").update(JSON.stringify(f)).digest("hex").slice(0, 32);
+      const hash = hashOf(f);
       const prev = current.get(f.id);
       current.delete(f.id);
       if (prev && prev.content_hash === hash && prev.active) {

@@ -61,8 +61,8 @@ fdc_id	id	nombre	sinonimos	categoria	subcategoria	estado
 169230	ajo	Ajo	ajos;diente de ajo	verduras	verduras frescas	crudo
 170393	zanahoria	Zanahoria	zanahorias	verduras	verduras frescas	crudo
 170394	zanahoria_cocida	Zanahoria cocida	zanahoria hervida	verduras	verduras cocidas	cocido
-169247	lechuga_escarola	Lechuga escarola	lechuga romana;lechuga	verduras	verduras frescas	crudo
-169248	lechuga_costina	Lechuga costina	lechuga iceberg;lechuga americana	verduras	verduras frescas	crudo
+169247	lechuga_costina	Lechuga costina (romana)	lechuga romana;lechuga costina;lechuga	verduras	verduras frescas	crudo
+169248	lechuga_escarola	Lechuga tipo iceberg	lechuga iceberg;lechuga americana;escarola	verduras	verduras frescas	crudo
 168429	lechuga_milanesa	Lechuga milanesa	lechuga mantecosa	verduras	verduras frescas	crudo
 169387	rucula	Rúcula	rucola;arugula	verduras	verduras frescas	crudo
 168462	espinaca	Espinaca	espinacas	verduras	verduras frescas	crudo
@@ -446,8 +446,8 @@ fdc_id	id	nombre	sinonimos	categoria	subcategoria	estado
 174197	lenguado_cocido	Lenguado al horno	lenguado cocido	pescados_mariscos	pescados	cocido
 173703	albacora	Pez espada crudo	albacora;pez espada	pescados_mariscos	pescados	crudo
 173704	albacora_cocida	Pez espada a la plancha	albacora a la plancha	pescados_mariscos	pescados	cocido
-175142	corvina	Corvina (sea bass) cruda	robalo;lubina	pescados_mariscos	pescados	crudo
-173694	corvina_cocida	Corvina (sea bass) al horno	corvina cocida	pescados_mariscos	pescados	cocido
+175142	corvina	Pescado blanco tipo lubina crudo (sea bass)	lubina;sea bass;pescado blanco;corvina	pescados_mariscos	pescados	crudo
+173694	corvina_cocida	Pescado blanco tipo lubina al horno (sea bass)	lubina al horno;pescado blanco al horno;corvina cocida	pescados_mariscos	pescados	cocido
 175119	caballa	Caballa cruda	caballa;macarela	pescados_mariscos	pescados	crudo
 174210	camarones	Camarones crudos	camaron;camarones;gambas;langostinos	pescados_mariscos	mariscos	crudo
 171971	camarones_cocidos	Camarones cocidos	camarones al vapor;camarones salteados	pescados_mariscos	mariscos	cocido

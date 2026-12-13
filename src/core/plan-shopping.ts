@@ -56,8 +56,9 @@ export type ShopNeed = {
 
 const fmt = (n: number) => n.toLocaleString("es-CL", { maximumFractionDigits: 1 });
 
-/** Razón crudo/cocido con nutrientes USDA. */
+/** Razón crudo/cocido con nutrientes USDA. El huevo no cambia de peso comestible al cocerse: 1. */
 export function rawFactor(cooked: PlanFood, raw: PlanFood): number {
+  if (cooked.category === "huevos" && raw.category === "huevos") return 1;
   const anchor =
     /carnes|pescados|huevos/.test(cooked.category) ? "protein" : /cereales|legumbres/.test(cooked.category) || /papa|camote|choclo/.test(cooked.id) ? "carbs" : "kcal";
   const a = cooked.per100[anchor] ?? 0;
@@ -92,10 +93,22 @@ export type ShopRange = { from?: string; to?: string };
 /** Necesidades de compra para los días de la minuta dentro del rango. */
 export function consolidate(days: PlanDayOut[], book: RecipeBook, foods: Catalog, range: ShopRange = {}): ShopNeed[] {
   const cooked = new Map<string, number>();
+  const ready = new Set(book.compra?.listo ?? []);
+  const estimatedFrom = new Set<string>();
   const add = (id: string, g: number, depth = 0) => {
     const f = foods.get(id);
-    // Preparación del catálogo con receta: se compran sus ingredientes (proporcionales al rendimiento).
-    if (f?.ingredients?.length && depth < 2) {
+    // Preparación casera sin receta en el catálogo (puré): se compran sus ingredientes con fracciones estimadas.
+    const split = book.compra?.desglose?.[id];
+    if (split && depth < 3) {
+      for (const p of split.partes) {
+        add(p.id, g * p.frac, depth + 1);
+        estimatedFrom.add(p.id);
+      }
+      return;
+    }
+    // Preparación del catálogo con receta: se compran sus ingredientes (proporcionales al rendimiento), salvo lo
+    // que se compra hecho (pan, empanadas, sopaipillas).
+    if (f?.ingredients?.length && depth < 3 && !ready.has(id)) {
       const total = f.yieldG || f.ingredients.reduce((a, i) => a + i.g, 0);
       if (total > 0) {
         for (const i of f.ingredients) if (i.id !== "agua" && i.id !== "sal") add(i.id, (i.g * g) / total, depth + 1);
@@ -129,7 +142,8 @@ export function consolidate(days: PlanDayOut[], book: RecipeBook, foods: Catalog
       basis: buy.basis,
       units,
       unitLabel: cu ? cu.label : null,
-      estimated: (prev?.estimated ?? false) || !!raw,
+      // El huevo no se estima (mismo peso comestible); lo que viene de un desglose estimado (puré) sí.
+      estimated: (prev?.estimated ?? false) || (!!raw && rawFactor(f, raw) !== 1) || estimatedFrom.has(id),
       qtyText: cu && units ? unitsText(units, total, buy.basis) : qtyText(total, buy.basis),
       from: [...new Set([...(prev?.from ?? []), id])],
     });

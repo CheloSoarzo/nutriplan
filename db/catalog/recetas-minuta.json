@@ -1,5 +1,5 @@
 {
- "version": "2026-12-13-c3",
+ "version": "2026-12-13-d1",
  "fuente": "Recetas de referencia eat4fun (fases C2 y C3). Cantidades por porción; nutrientes calculados con el catálogo (USDA FoodData Central). Sin revisión profesional.",
  "costo": "Categoría relativa por tipo de ingrediente (legumbres, huevo, cereales = bajo; pollo, cerdo, lácteos = medio; vacuno en cortes y salmón = alto). No usa precios.",
  "recetas": [
@@ -182,7 +182,7 @@
    "equipo": [],
    "instrucciones": [
     "Arma el pan con queso fresco y rodajas de tomate.",
-    "Acompaña con un vaso de leche."
+    "Acompaña con la leche."
    ],
    "costo": "bajo",
    "proteina": "lacteo",
@@ -419,7 +419,7 @@
    "equipo": [],
    "instrucciones": [
     "Arma el sándwich con el jamón y el queso.",
-    "Acompaña con un vaso de leche."
+    "Acompaña con la leche."
    ],
    "costo": "medio",
    "proteina": "cerdo",
@@ -805,7 +805,7 @@
    "dificultad": "facil",
    "equipo": [],
    "instrucciones": [
-    "Lleva el plátano y una porción de maní."
+    "Lleva el plátano y el maní."
    ],
    "costo": "bajo",
    "proteina": "ninguna",
@@ -879,7 +879,7 @@
    "dificultad": "facil",
    "equipo": [],
    "instrucciones": [
-    "Lleva la leche cultivada fría y una naranja."
+    "Lleva la leche cultivada fría y la naranja."
    ],
    "costo": "bajo",
    "proteina": "lacteo",
@@ -949,7 +949,7 @@
    "dificultad": "facil",
    "equipo": [],
    "instrucciones": [
-    "Lleva dos mandarinas y una porción de almendras."
+    "Lleva las mandarinas y las almendras."
    ],
    "costo": "medio",
    "proteina": "ninguna",
@@ -983,7 +983,7 @@
    "dificultad": "facil",
    "equipo": [],
    "instrucciones": [
-    "Rellena media marraqueta con el queso fresco."
+    "Rellena la marraqueta con el queso fresco."
    ],
    "costo": "bajo",
    "proteina": "lacteo",
@@ -1301,7 +1301,7 @@
    "instrucciones": [
     "Sofríe la cebolla en el aceite, agrega la carne molida y cocínala hasta 71 °C en el centro (el color café no garantiza que esté segura).",
     "Agrega papas y zapallo en cubos con agua justa; cocina 20 minutos y muele grueso.",
-    "Incorpora choclo y arvejas. Sirve con un huevo frito y tomate."
+    "Incorpora choclo y arvejas. Sirve con el huevo frito y tomate."
    ],
    "costo": "bajo",
    "proteina": "vacuno",
@@ -1919,7 +1919,7 @@
    "equipo": [],
    "instrucciones": [
     "Retira la piel del pollo asado si quieres menos grasa.",
-    "Sirve con ensalada chilena y media marraqueta.",
+    "Sirve con ensalada chilena y la marraqueta.",
     "Refrigera lo que sobre dentro de las 2 horas."
    ],
    "costo": "medio",
@@ -2295,7 +2295,7 @@
    "instrucciones": [
     "Sofríe la cebolla, agrega papas y zapallo en cubos con agua justa y cocina 20 minutos.",
     "Muele grueso e incorpora choclo y arvejas.",
-    "Sirve con dos huevos fritos."
+    "Sirve con los huevos fritos."
    ],
    "costo": "bajo",
    "proteina": "huevo",
@@ -2577,7 +2577,7 @@
    "instrucciones": [
     "Cuece la acelga y estrújala.",
     "Mezcla con los huevos batidos y la cebolla; cocina a fuego bajo tapado hasta que el centro esté firme, y da vuelta.",
-    "Sirve con tomate y una rebanada de pan."
+    "Sirve con tomate y el pan."
    ],
    "costo": "bajo",
    "proteina": "huevo",
@@ -2620,7 +2620,7 @@
    ],
    "instrucciones": [
     "Cuece zapallo, zanahoria, papa y apio en caldo 25 minutos.",
-    "Sirve con huevo duro picado y una rebanada de pan."
+    "Sirve con el huevo duro picado y el pan."
    ],
    "costo": "bajo",
    "proteina": "huevo",
@@ -2707,7 +2707,7 @@
    ],
    "instrucciones": [
     "Prepara una masa simple de harina, agua y sal, estírala fino y córtala en cuadrados.",
-    "Cuécelos 5 minutos en caldo hirviendo con verduras; agrega un huevo batido al final y revuelve hasta que cuaje."
+    "Cuécelos 5 minutos en caldo hirviendo con verduras; agrega el huevo batido al final y revuelve hasta que cuaje."
    ],
    "costo": "bajo",
    "proteina": "huevo",
@@ -3291,7 +3291,7 @@
    "equipo": [],
    "instrucciones": [
     "Rellena la marraqueta con el queso fresco y un poco de mermelada.",
-    "Acompaña con un vaso de leche."
+    "Acompaña con la leche."
    ],
    "costo": "bajo",
    "proteina": "lacteo",
@@ -5205,7 +5205,7 @@
    "dificultad": "facil",
    "equipo": [],
    "instrucciones": [
-    "Lleva una porción de frutos secos y dos mandarinas."
+    "Lleva los frutos secos y las mandarinas."
    ],
    "costo": "medio",
    "proteina": "ninguna",
@@ -5328,7 +5328,7 @@
   },
   {
    "id": "corvina_pure_ensalada",
-   "nombre": "Corvina a la plancha con puré y ensalada chilena",
+   "nombre": "Pescado blanco a la plancha con puré y ensalada chilena",
    "momentos": [
     "almuerzo",
     "cena"
@@ -5354,7 +5354,7 @@
     "cocina_gas"
    ],
    "instrucciones": [
-    "Cocina la corvina 3 a 4 minutos por lado, hasta 63 °C en el centro o hasta que esté opaca y se separe fácilmente.",
+    "Cocina el pescado 3 a 4 minutos por lado, hasta 63 °C en el centro o hasta que esté opaco y se separe fácilmente.",
     "Sirve con puré y ensalada chilena."
    ],
    "costo": "alto",
@@ -6030,7 +6030,7 @@
    "dificultad": "facil",
    "equipo": [],
    "instrucciones": [
-    "Una porción para disfrutar con calma."
+    "Disfrútalo con calma, en la cantidad indicada."
    ],
    "costo": "bajo",
    "proteina": "ninguna",
@@ -6314,7 +6314,98 @@
   "huevo_frito": "huevo",
   "pavo_asado": "pechuga_pavo_cruda",
   "betarraga_cocida": "betarraga",
-  "repollo_cocido": "repollo"
+  "repollo_cocido": "repollo",
+  "papa_horno": "papa_cruda",
+  "cuscus_cocido": "cuscus",
+  "choritos_cocidos": "choritos",
+  "porotos_rojos_cocidos": "porotos_rojos_crudos",
+  "porotos_blancos_cocidos": "porotos_blancos_crudos",
+  "porotos_pintos_cocidos": "porotos_pintos_crudos",
+  "tapapecho_cocido": "tapapecho",
+  "asado_tira_cocido": "asado_tira",
+  "hamburguesa_carne": "carne_molida_10",
+  "hamburguesa_carne_20": "carne_molida_20",
+  "huevo_pochado": "huevo",
+  "carne_molida_20_cocida": "carne_molida_20",
+  "carne_molida_5_cocida": "carne_molida_5",
+  "pavo_molido_cocido": "pavo_molido",
+  "almejas_cocidas": "almejas",
+  "camarones_cocidos": "camarones",
+  "jaiba_cocida": "jaiba",
+  "ostiones_cocidos": "ostiones",
+  "cordero_asado": "cordero",
+  "costillar_cerdo_asado": "costillar_cerdo",
+  "filete_plancha": "filete",
+  "lomo_liso_plancha": "lomo_liso",
+  "lomo_vetado_plancha": "lomo_vetado",
+  "palanca_parrilla": "palanca",
+  "paleta_cerdo_asada": "paleta_cerdo",
+  "pierna_pollo_asada": "pierna_pollo_cruda",
+  "higado_pollo_cocido": "higado_pollo",
+  "higado_vacuno_frito": "higado_vacuno",
+  "albacora_cocida": "albacora",
+  "alcachofa_cocida": "alcachofa",
+  "apio_cocido": "apio",
+  "berenjena_cocida": "berenjena",
+  "esparrago_cocido": "esparrago"
+ },
+ "compra": {
+  "listo": [
+   "marraqueta",
+   "hallulla",
+   "pan_amasado",
+   "sopaipilla",
+   "empanada_pino",
+   "empanada_queso_frita",
+   "mote_con_huesillos"
+  ],
+  "cocido_listo": [
+   "pollo_entero_asado",
+   "hummus",
+   "edamame",
+   "torta_chocolate",
+   "arroz_grano_corto",
+   "fideos_integrales",
+   "fideos_huevo",
+   "fideos_sin_gluten",
+   "pollo_asado_sin_piel",
+   "guatitas_cocidas",
+   "lengua_cocida",
+   "pato_asado",
+   "pavo_asado_oscuro",
+   "pechuga_pollo_asada_piel",
+   "pierna_pollo_asada_piel",
+   "ala_pollo_asada",
+   "pechuga_pollo_frita",
+   "calamar_frito",
+   "atun_fresco",
+   "pierna_cerdo_asada",
+   "asado_carnicero",
+   "entrana_parrilla",
+   "arroz_salvaje",
+   "fideos_arroz",
+   "arveja_congelada_cocida",
+   "haba_cocida"
+  ],
+  "desglose": {
+   "pure_papas": {
+    "nota": "Proporción estimada de un puré casero (papa, leche entera y mantequilla) a partir de los nutrientes USDA.",
+    "partes": [
+     {
+      "id": "papa",
+      "frac": 0.8
+     },
+     {
+      "id": "leche_entera",
+      "frac": 0.155
+     },
+     {
+      "id": "mantequilla",
+      "frac": 0.045
+     }
+    ]
+   }
+  }
  },
  "nota_crudo": "Para la lista de compras, una cantidad cocida se pasa a cruda con la razón entre los nutrientes USDA del alimento cocido y del crudo (proteína en carnes, pescados y huevos; carbohidratos en cereales, legumbres y tubérculos; energía en el resto). Es una estimación: el rendimiento real depende de la cocción."
 }

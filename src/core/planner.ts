@@ -49,6 +49,15 @@ export type RecipeBook = {
   recetas: Recipe[];
   intercambios: Record<string, { ancla: "carbs" | "protein" | "fat" | "gramos"; ids: string[] }>;
   crudo_de: Record<string, string>;
+  /** Fase D: cómo se compra cada preparación (ver scripts/recetas-minuta.py). */
+  compra?: {
+    /** Preparaciones que se compran hechas (no se separan en ingredientes). */
+    listo: string[];
+    /** Alimentos cocidos sin forma cruda en el catálogo: se compran así. */
+    cocido_listo: string[];
+    /** Preparaciones USDA sin receta que en casa se hacen con ingredientes (fracciones estimadas). */
+    desglose: Record<string, { nota: string; partes: { id: string; frac: number }[] }>;
+  };
 };
 
 export type Moment = "desayuno" | "colacion" | "almuerzo" | "once" | "cena";
@@ -153,6 +162,8 @@ export type PlanMeal = {
   leftoverId?: string;
   /** Fase C4: comida del grupo aceptada por la persona (su porción). No suma a su lista de compras personal. */
   shared?: { planId: string; version: number; key: string; mode: string; group: string };
+  /** Fase D: porciones que representa la comida (minuta del grupo: suma de las personas). Sin valor = 1. */
+  servings?: number;
 };
 export type PlanDayOut = {
   date: string;
@@ -323,7 +334,8 @@ export function measureOf(f: PlanFood, grams: number): string | null {
     const isUnit = /^(unidad|rebanada|marraqueta|hallulla|pan amasado|humita|filete|trutro|diente|hoja|tortilla)/.test(unit);
     const step = isUnit ? 0.5 : 0.25;
     const rounded = Math.round(n / step) * step;
-    if (rounded < step || rounded > 6 || Math.abs(rounded - n) / n > 0.15) continue;
+    // Unidades enteras (huevos, panes) hasta 30: los totales del grupo también se leen en unidades.
+    if (rounded < step || rounded > (isUnit ? 30 : 6) || Math.abs(rounded - n) / n > 0.15) continue;
     const plural =
       rounded > 1
         ? unit

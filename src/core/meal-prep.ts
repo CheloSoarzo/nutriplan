@@ -32,7 +32,8 @@ export const TASK_LABEL: Record<PrepTaskKind, string> = {
 };
 
 export type PrepTask = { kind: PrepTaskKind; label: string; items: { foodId: string; name: string; grams: number }[]; minutes: number; note: string };
-export type PrepUse = { date: string; label: string; storage: "refrigerador" | "congelador"; thawOn?: string };
+/** Un uso de la preparación: una comida de la minuta. `servings` = porciones de esa comida (en grupo, una por persona). */
+export type PrepUse = { date: string; label: string; storage: "refrigerador" | "congelador"; thawOn?: string; servings: number };
 export type Preparation = { recipeId: string; title: string; portions: number; uses: PrepUse[]; activeMinutes: number; storage: string[] };
 export type PrepSession = { date: string; minutes: number; tasks: PrepTask[]; preparations: Preparation[] };
 export type PrepPlan = {
@@ -69,7 +70,7 @@ export function planMealPrep(days: PlanDayOut[], book: RecipeBook, foods: Catalo
   const hasFreezer = !o.equipment?.length || o.equipment.includes("congelador");
   const freeze = o.freeze && hasFreezer;
   const cookDays = [...new Set(o.cookDays)].sort();
-  const byRecipe = new Map<string, { title: string; uses: { date: string; label: string; items: PlanDayOut["meals"][number]["items"] }[]; active: number; lotes: boolean }>();
+  const byRecipe = new Map<string, { title: string; uses: { date: string; label: string; servings: number; items: PlanDayOut["meals"][number]["items"] }[]; active: number; lotes: boolean }>();
   const sameDay: PrepPlan["sameDay"] = [];
   for (const d of days)
     for (const m of d.meals) {
@@ -81,7 +82,7 @@ export function planMealPrep(days: PlanDayOut[], book: RecipeBook, foods: Catalo
         continue;
       }
       const e = byRecipe.get(r.id) ?? { title: r.nombre, uses: [], active: r.activo, lotes: r.lotes };
-      e.uses.push({ date: d.date, label: m.label, items: m.items });
+      e.uses.push({ date: d.date, label: m.label, servings: Math.max(1, Math.round(m.servings ?? 1)), items: m.items });
       byRecipe.set(r.id, e);
     }
   const sessions = new Map<string, { preps: Preparation[]; minutes: number; items: Map<string, { kind: PrepTaskKind; foodId: string; name: string; grams: number }> }>();
@@ -96,20 +97,22 @@ export function planMealPrep(days: PlanDayOut[], book: RecipeBook, foods: Catalo
         continue;
       }
       const gap = Math.round((Date.parse(`${u.date}T12:00:00Z`) - Date.parse(`${session}T12:00:00Z`)) / 86_400_000);
-      if (gap <= FRIDGE_DAYS.min) groups.set(session, [...(groups.get(session) ?? []), { date: u.date, label: u.label, storage: "refrigerador" }]);
-      else if (freeze) groups.set(session, [...(groups.get(session) ?? []), { date: u.date, label: u.label, storage: "congelador", thawOn: addDays(u.date, -1) }]);
+      if (gap <= FRIDGE_DAYS.min) groups.set(session, [...(groups.get(session) ?? []), { date: u.date, label: u.label, storage: "refrigerador", servings: u.servings }]);
+      else if (freeze) groups.set(session, [...(groups.get(session) ?? []), { date: u.date, label: u.label, storage: "congelador", thawOn: addDays(u.date, -1), servings: u.servings }]);
       else sameDay.push({ date: u.date, label: u.label, title: e.title, reason: `Quedaría ${gap} días refrigerada (la referencia es 3 a 4): cocínala ese día o acepta congelar.` });
     }
     for (const [session, uses] of groups) {
       const s = sessions.get(session) ?? { preps: [] as Preparation[], minutes: 0, items: new Map<string, { kind: PrepTaskKind; foodId: string; name: string; grams: number }>() };
-      const extra = e.active + uses.length * 1.5;
+      const servings = uses.reduce((a, u) => a + u.servings, 0);
+      const extra = e.active + servings * 1.5;
       if (s.preps.length >= o.maxPreps || s.minutes + extra > o.minutes) {
         for (const u of uses) sameDay.push({ date: u.date, label: u.label, title: e.title, reason: "No cabe en el tiempo o en la cantidad de preparaciones de esa sesión." });
         continue;
       }
       s.minutes += extra;
       const storage = [STORAGE_TEXT.refrigerar, uses.some((u) => u.storage === "congelador") ? `${STORAGE_TEXT.congelar} ${STORAGE_TEXT.descongelar}` : STORAGE_TEXT.consumir, STORAGE_TEXT.recalentar];
-      s.preps.push({ recipeId: id, title: e.title, portions: uses.length, uses, activeMinutes: e.active, storage });
+      // Porciones = suma de las porciones de cada comida (en grupo, una por persona), no la cantidad de comidas.
+      s.preps.push({ recipeId: id, title: e.title, portions: servings, uses, activeMinutes: e.active, storage });
       for (const u of e.uses.filter((x) => uses.some((y) => y.date === x.date && y.label === x.label)))
         for (const it of u.items) {
           const f = foods.get(it.foodId);
