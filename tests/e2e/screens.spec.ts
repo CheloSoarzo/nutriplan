@@ -234,7 +234,9 @@ test("flujo: una tirada larga cambia el objetivo, la minuta y la alimentación d
   await page.getByLabel("Duración en minutos").fill("240");
   await page.getByRole("button", { name: "Agregar al día" }).click();
   await page.getByRole("button", { name: "Listo" }).click();
-  await expect(page.getByText("Día de prolongado")).toBeVisible();
+  await expect(page.getByText("Día de prolongado", { exact: true })).toBeVisible();
+  // Fase D: el día en la tira semanal también lo anuncia a lectores de pantalla.
+  await expect(page.getByRole("link", { name: "Sábado 12, día de prolongado" })).toBeVisible();
   await expect(page.getByText("75 g de carbohidratos por hora")).toBeVisible();
   await expect(page.getByText(/Durante ciclismo \(240 min\)/)).toBeVisible();
 });

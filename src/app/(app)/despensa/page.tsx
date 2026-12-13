@@ -118,7 +118,7 @@ export default function Despensa() {
   return (
     <div>
       <PageHeader title="Despensa" back="/vida-real" right={<Link href="/vida-real/en-casa" className="rounded-xl bg-surface-2 px-3 py-2 text-[13px] font-semibold">¿Qué cocino?</Link>} />
-      <div className="grid grid-cols-2 gap-2" role="tablist">
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Vista de la despensa">
         <Choice on={tab === "despensa"} onClick={() => setTab("despensa")} testId="tab-despensa">
           Lo que tengo ({available.length})
         </Choice>

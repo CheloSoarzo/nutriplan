@@ -1,5 +1,26 @@
 # Registro de cambios
 
+## 0.9.1 — 13/12/2026 · Fase D: experiencia multiplataforma, identidad y sitio público
+
+Rama `claude/project-thread-rnp1ff` (PR 9); no desplegado. Detalle en `docs/fase-d.md`.
+
+- **Correcciones de C4 en los generadores:** cantidades «para todo el grupo» en todos los PDF, equivalencias
+  cocido→crudo ampliadas (papa al horno y cruda en una línea), porciones de meal prep por integrante, instrucciones sin
+  cantidades fijas, productos listos y preparaciones caseras desglosadas, pescado USDA sin llamarse corvina, lechuga
+  costina = romana, sin páginas casi vacías. kcal de líquidos con densidad (minuta = diario).
+- **Sistema visual centralizado** (tokens CSS/TS con prueba de contraste AA), Inter local, logo oficial sin cambios.
+- **Escritorio y tablet:** barra lateral y superior, selector Personal/Grupo, resumen con datos reales, centro de
+  progreso por períodos con comparación, calendario semanal con panel lateral, centro de documentos, asistente lateral.
+- **PDF familiar mensual de ~6 s a ~0,4 s** (pdfkit volvía a decodificar la fuente en cada cambio de letra).
+- **PWA:** service worker solo con estáticos (nunca datos), «Sin conexión», instrucciones de instalación; ya no
+  recarga la primera visita.
+- **Sitio público:** landing, planes desde la configuración (sin contratación), «Nuestra ciencia» con bibliografía
+  verificada, preguntas frecuentes, robots y sitemap.
+- Onboarding reanudable sin guardar datos de salud en el dispositivo. Límite de intentos de invitación en PostgreSQL
+  (migración 022). Accesibilidad: 0 hallazgos axe WCAG 2.2 AA en 18 pantallas, claro/oscuro, 1440/390.
+- Estudio de factibilidad App Store / Google Play (`docs/fase-d-apps-nativas.md`); nada publicado ni contratado.
+- Pruebas: 431 unitarias y 113 E2E en PG16 y PG17 (4 procesos). 0 tokens de Gemini.
+
 ## 0.9.0-c4 — 13/12/2026 · Fase C, bloque C4: Comamos juntos (pareja y familia) y consolidación
 
 Rama `claude/project-thread-rnp1ff` (PR 9); no desplegado. Detalle en `docs/fase-c4.md`.

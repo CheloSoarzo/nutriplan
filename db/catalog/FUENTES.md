@@ -157,3 +157,14 @@ npm run db:migrate   # o: npm run catalog:import
 La app lee el catálogo desde `app.food` (PostgreSQL). En uso normal no consulta servicios externos ni usa IA para
 buscar. El diario guarda una copia de los valores al registrar, así que actualizar el catálogo no cambia lo ya
 registrado.
+
+## Cambios de la fase D (13-12-2026)
+
+- **Pescado blanco tipo lubina (sea bass)**: el registro USDA de «sea bass» ya no se presenta como «corvina». USDA no
+  tiene corvina chilena (*Cilus gilberti*); el nombre queda como pescado blanco tipo lubina y «corvina» solo como
+  sinónimo de búsqueda. La receta de la minuta se llama «Pescado blanco a la plancha…».
+- **Lechuga costina** = FDC 169247 (romaine/cos). **Lechuga tipo iceberg** = FDC 169248. Antes estaban cruzadas.
+- `catalog-import.mjs` permite intercambiar identificadores FDC entre dos alimentos en una misma importación.
+- Las recetas declaran productos listos (pan, empanadas, sopaipillas) y preparaciones caseras desglosadas (puré,
+  ensalada chilena…) en `db/catalog/recetas-minuta.json` → `compra`; el desglose del puré se estimó desde los
+  carbohidratos y grasas USDA de los ingredientes (aproximado, indicado así en la lista de compras).

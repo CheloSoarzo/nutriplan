@@ -143,17 +143,20 @@ function Minuta() {
             <Link
               key={d.date}
               href={`/plan?dia=${d.date}`}
-              aria-label={`${d.weekday} ${Number(d.date.slice(8))}, día de ${DAY_TYPE_LABEL[d.type].toLowerCase()}`}
               aria-current={active ? "date" : undefined}
               className={cx(
                 "flex w-[60px] shrink-0 flex-col items-center rounded-2xl border py-2.5",
                 active ? "border-transparent bg-ink text-bg" : "border-line bg-surface",
               )}
             >
-              <span className={cx("text-[11px] font-medium", active ? "opacity-70" : "text-ink-3")}>{d.short}</span>
-              <span className="tabular text-[18px] font-semibold">{Number(d.date.slice(8))}</span>
+              <span className="sr-only">
+                {d.weekday} {Number(d.date.slice(8))}, día de {DAY_TYPE_LABEL[d.type].toLowerCase()}
+                {d.date === TODAY ? ", hoy" : ""}
+              </span>
+              <span aria-hidden className={cx("text-[11px] font-medium", active ? "opacity-70" : "text-ink-3")}>{d.short}</span>
+              <span aria-hidden className="tabular text-[18px] font-semibold">{Number(d.date.slice(8))}</span>
               {d.type === "descanso" ? <Moon className="mt-1 size-3 opacity-50" /> : <Dumbbell className="mt-1 size-3 text-accent-strong" />}
-              {d.date === TODAY && <span className={cx("mt-0.5 text-[9px] font-semibold", active ? "" : "text-accent-strong")}>HOY</span>}
+              {d.date === TODAY && <span aria-hidden className={cx("mt-0.5 text-[9px] font-semibold", active ? "" : "text-accent-strong")}>HOY</span>}
             </Link>
           );
         })}

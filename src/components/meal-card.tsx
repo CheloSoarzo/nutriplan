@@ -23,7 +23,7 @@ export function MealCard({ meal, showStatus, showSwap }: { meal: PlannedMeal; sh
 
   return (
     <Card className={cx("p-0", showStatus && meal.status === "pendiente" && "ring-2 ring-accent", meal.free && "border-dashed")}>
-      <Link href={`/comida/${meal.id}`} className="flex items-center gap-3 rounded-3xl px-4 pb-2 pt-3" aria-label={`${meal.slot}: ${meal.title}. Ver preparación`}>
+      <Link href={`/comida/${meal.id}`} className="flex items-center gap-3 rounded-3xl px-4 pb-2 pt-3">
         {showStatus && (
           <div
             className={cx(
@@ -39,7 +39,10 @@ export function MealCard({ meal, showStatus, showSwap }: { meal: PlannedMeal; sh
             {meal.slot}
             {!showStatus && ` · ${meal.time}`} {showStatus && meal.status === "pendiente" && <span className="font-semibold text-accent-strong">· ahora</span>}
           </p>
-          <p className="text-[15px] font-semibold leading-snug">{meal.title}</p>
+          <p className="text-[15px] font-semibold leading-snug">
+            {meal.title}
+            <span className="sr-only">. Ver preparación</span>
+          </p>
           {!meal.free && <MacroInline m={mm} />}
         </div>
         <div className="shrink-0 text-right">

@@ -168,7 +168,10 @@ describe("D1 · documentos", () => {
       const base: PdfOptions = { format: "a", bw: false, name: null, kcal: false, macros: false, times: true, equivalences: false, shopping: false, qr: false, appUrl: "https://eat4fun.cl", generatedAt: "13-12-2026 10:00", family: { group: "Casa", qrPath: "/juntos/minuta/x" } };
       const ctx = { book, foods, alternatives: () => [], shopping: null };
       for (const format of ["a", "b", "c", "d"] as const) {
-        const pages = text(await renderPlanPdf(plan, { ...base, format }, ctx));
+        const buf = await renderPlanPdf(plan, { ...base, format }, ctx);
+        // Con D1_PDF_DIR se guardan los PDF de ejemplo del informe (grupo de 2 y de 4 integrantes ficticios).
+        if (process.env.D1_PDF_DIR) writeFileSync(path.join(process.env.D1_PDF_DIR, `grupo-${members.length}-${format}.pdf`), buf);
+        const pages = text(buf);
         const all = pages.join("\n");
         expect(all, format).not.toMatch(/por persona/i);
         expect(all, format).toMatch(/totales para todo el grupo/);
@@ -176,7 +179,9 @@ describe("D1 · documentos", () => {
         if (pages.length > 1) for (const [i, p] of pages.entries()) expect(p.split("\n").filter((l) => l.trim()).length, `${format} página ${i + 1}`).toBeGreaterThan(10);
       }
       const prep = planMealPrep(days, book, foods, { cookDays: [WEEK[0], WEEK[3]], minutes: 360, maxPreps: 8, freeze: true, daily: false });
-      const prepPages = text(await renderPrepPdf(prep, { bw: false, name: null, generatedAt: "13-12-2026 10:00", planId: plan.id, version: 1, start: WEEK[0], end: WEEK[6], inputs: { cookDays: [WEEK[0], WEEK[3]], minutes: 360, maxPreps: 8, freeze: true, daily: false }, group: "Casa" }));
+      const prepBuf = await renderPrepPdf(prep, { bw: false, name: null, generatedAt: "13-12-2026 10:00", planId: plan.id, version: 1, start: WEEK[0], end: WEEK[6], inputs: { cookDays: [WEEK[0], WEEK[3]], minutes: 360, maxPreps: 8, freeze: true, daily: false }, group: "Casa" });
+      if (process.env.D1_PDF_DIR) writeFileSync(path.join(process.env.D1_PDF_DIR, `grupo-${members.length}-meal-prep.pdf`), prepBuf);
+      const prepPages = text(prepBuf);
       expect(prepPages.join("\n")).not.toMatch(/· 1 porción\n/);
     });
 

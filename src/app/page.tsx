@@ -190,7 +190,7 @@ export default async function Landing() {
         </section>
 
         {/* Propuesta de valor */}
-        <section className="bg-ink text-bg">
+        <section className="bg-black text-white">
           <div className="mx-auto max-w-[1200px] px-5 py-14 md:px-8">
             <p className="max-w-3xl text-[26px] font-semibold leading-snug md:text-[34px]">
               Tu vida no tiene que adaptarse a una dieta. <span className="text-accent">Tu alimentación se adapta a tu vida.</span>
@@ -301,7 +301,7 @@ export default async function Landing() {
 
         {/* Ciencia */}
         <section id="ciencia" className="mx-auto max-w-[1200px] scroll-mt-24 px-5 py-16 md:px-8">
-          <div className="grid items-start gap-6 rounded-card bg-ink p-8 text-bg md:grid-cols-[auto_1fr_auto] md:items-center">
+          <div className="grid items-start gap-6 rounded-card bg-black p-8 text-white md:grid-cols-[auto_1fr_auto] md:items-center">
             <BookOpen className="size-10 text-accent" aria-hidden />
             <div>
               <h2 className="text-[26px] font-semibold tracking-tight">Nuestra ciencia</h2>

@@ -57,7 +57,7 @@ test.describe("escritorio 1440", () => {
     // Centro de progreso: períodos y comparación, solo con lo registrado.
     await page.goto("/progreso");
     await expect(page.getByRole("heading", { name: "Tu alimentación en el tiempo" })).toBeVisible();
-    await expect(page.getByText("Días con registro")).toBeVisible();
+    await expect(page.getByText("Días con registro", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "7 días" }).click();
     await expect(page.getByRole("button", { name: "7 días" })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByRole("img", { name: /Energía registrada: 3 días con registro/ })).toBeVisible();

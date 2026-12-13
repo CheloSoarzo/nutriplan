@@ -159,7 +159,7 @@ export default function Ajustes() {
           await clearUserData();
           window.location.href = "/entrar";
         }}
-        className="h-11 w-full text-[13px] font-semibold text-red-600 dark:text-red-400"
+        className="h-11 w-full text-[13px] font-semibold text-danger"
       >
         Cerrar sesión
       </button>

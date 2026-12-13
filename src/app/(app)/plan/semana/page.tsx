@@ -89,6 +89,7 @@ function Week() {
           {/* Escritorio / tablet horizontal: grilla de 7 columnas. */}
           <div className="hidden overflow-x-auto md:block" role="grid" aria-label="Minuta de la semana">
             <div className="grid min-w-[880px] grid-cols-[96px_repeat(7,minmax(0,1fr))] gap-px overflow-hidden rounded-card border border-line bg-line">
+              <div role="row" className="contents">
               <div className="bg-surface-2" role="columnheader" aria-label="Momento" />
               {days.map((d) => (
                 <div key={d.date} role="columnheader" className={cx("bg-surface-2 px-2 py-2", d.date === today && "bg-accent/30")}>
@@ -102,6 +103,7 @@ function Week() {
                   ))}
                 </div>
               ))}
+              </div>
               {ROWS.map((r) => (
                 <Row key={r.key} label={r.label} slots={r.slots} days={days} onOpen={setOpen} open={open} />
               ))}
@@ -159,7 +161,7 @@ type DayRef = { date: string; day: PersistedDay | undefined };
 
 function Row({ label, slots, days, onOpen, open }: { label: string; slots: string[]; days: DayRef[]; onOpen: (ref: string) => void; open: string | null }) {
   return (
-    <>
+    <div role="row" className="contents">
       <div role="rowheader" className="bg-surface px-2 py-2 text-caption font-semibold text-accent-strong">
         {label}
       </div>
@@ -170,7 +172,7 @@ function Row({ label, slots, days, onOpen, open }: { label: string; slots: strin
           )}
         </div>
       ))}
-    </>
+    </div>
   );
 }
 

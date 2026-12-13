@@ -46,7 +46,7 @@ export function LivePreview({ profile }: { profile: CommunicationProfile }) {
 }
 
 export function CommunicationEditor({ showAdvanced = true }: { showAdvanced?: boolean }) {
-  const { profile, updateProfile } = usePrototype();
+  const { profile, updateProfile, ready } = usePrototype();
   const terms = VOCABULARY.filter(
     (v) => v.kind === "apelativo" && profile.treatment !== "neutro" && v.treatment === profile.treatment,
   );
@@ -64,14 +64,18 @@ export function CommunicationEditor({ showAdvanced = true }: { showAdvanced?: bo
         : [...profile.authorizedTerms, t],
     });
 
+  // Hasta que llega lo guardado en la cuenta no se puede elegir: un toque antes de cargar se perdería al llegar
+  // el perfil del servidor (fase D, encontrado con pruebas en paralelo).
   return (
-    <div className="space-y-5">
+    <fieldset disabled={!ready} aria-busy={!ready} className="min-w-0 space-y-5 disabled:opacity-60">
       <div>
         <p className="mb-2 px-1 text-[13px] font-semibold uppercase tracking-[0.08em] text-ink-3">Estilo</p>
         <div className="grid grid-cols-2 gap-2">
           {STYLES.map((s) => (
             <button
               key={s.id}
+              type="button"
+              aria-pressed={profile.style === s.id}
               onClick={() => pickStyle(s.id)}
               className={cx(
                 "rounded-3xl border p-3.5 text-left transition last:col-span-2",
@@ -96,6 +100,8 @@ export function CommunicationEditor({ showAdvanced = true }: { showAdvanced?: bo
           {TREATMENTS.map((t) => (
             <button
               key={t.id}
+              type="button"
+              aria-pressed={profile.treatment === t.id}
               onClick={() => updateProfile({ treatment: t.id })}
               className={cx(
                 "rounded-2xl border px-2 py-3 text-center",
@@ -185,6 +191,6 @@ export function CommunicationEditor({ showAdvanced = true }: { showAdvanced?: bo
           <LivePreview profile={profile} />
         </Card>
       </div>
-    </div>
+    </fieldset>
   );
 }
