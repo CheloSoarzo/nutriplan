@@ -26,7 +26,7 @@ import {
   memoryForPrompt,
   type MemoryInput,
 } from "./memory";
-import { mockProvider, pickTools, previousSlot } from "./mock-provider";
+import { mockProvider, pickTools, previousSlot, wantsMealSwap } from "./mock-provider";
 import { estimateTokens, getProvider } from "./providers";
 import { systemPrompt } from "./prompt";
 import {
@@ -321,8 +321,18 @@ async function run(
   fallback?: FallbackReason;
 }> {
   const s = input.snapshot;
-  const context = dayContext(s);
+  const lastUserText = [...input.messages].reverse().find((m) => m.role === "user")?.content ?? "";
+  const context: Record<string, unknown> = { ...dayContext(s) };
   const figures: Record<string, string> = { ...contextFigures(s) };
+  // A5: la explicación técnica del tipo de día solo va cuando la persona pregunta por qué o por los carbohidratos;
+  // si no, el modelo la pegaba en cualquier respuesta y sonaba a contador de calorías.
+  if (!asksWhyDayType(lastUserText)) {
+    delete context.por_que_este_tipo_de_dia;
+    delete figures.razon_tipo_dia;
+    delete figures.comparacion_carbohidratos;
+  }
+  // A5: proponer_cambio_comida solo se ofrece si la persona pidió cambiar una comida.
+  const offered = TOOL_SPECS.filter((t) => t.name !== "proponer_cambio_comida" || wantsMealSwap(lastUserText));
   const recent = input.messages.slice(-HISTORY);
   const history = recent.map<ChatMessage>((m, i) => {
     const last = i === recent.length - 1;
@@ -354,7 +364,7 @@ async function run(
   const actions: AssistantAction[] = [];
   const used: string[] = [];
   const toRemember: MemoryInput[] = [];
-  const chat = async (tools = [...TOOL_SPECS, RESPOND_SPEC]) => {
+  const chat = async (tools = [...offered, RESPOND_SPEC]) => {
     // Tope duro de llamadas al modelo por solicitud: nunca hay reintentos ilimitados.
     if (counters.calls >= maxCalls)
       throw new ProviderError(
@@ -433,7 +443,7 @@ async function run(
     [...input.messages].reverse().find((m) => m.role === "user")?.content ?? "";
   // Con foto el sistema no adivina qué hay en el plato: primero la mira el modelo.
   const pre = (
-    input.image ? [] : pickTools(userText, previousSlot(input.messages))
+    input.image ? [] : pickTools(userText, previousSlot(input.messages), { strict: true })
   ).map((t, i) => ({
     ...t,
     id: `pre_${i}`,
@@ -458,12 +468,12 @@ async function run(
             [
               RESPOND_SPEC,
               RECORDAR,
-              ...TOOL_SPECS.filter(
+              ...offered.filter(
                 (t) =>
                   t.name !== "recordar" && pre.some((x) => x.name === t.name),
               ),
             ]
-          : [...TOOL_SPECS, RESPOND_SPEC];
+          : [...offered, RESPOND_SPEC];
     let reply: ProviderReply;
     try {
       reply = await chat(tools);
@@ -472,9 +482,9 @@ async function run(
       if (
         e instanceof ProviderError &&
         e.kind === "bad_response" &&
-        tools.length < TOOL_SPECS.length + 1
+        tools.length < offered.length + 1
       )
-        reply = await chat([...TOOL_SPECS, RESPOND_SPEC]);
+        reply = await chat([...offered, RESPOND_SPEC]);
       else throw e;
     }
     if (!reply.toolCalls.length) {
@@ -628,6 +638,12 @@ const FALLBACK_NOTICE: Record<FallbackReason, string> = {
   cifras_a_mano: "La IA escribió cifras que no vienen del motor.",
   sin_respuesta: "La IA no terminó su respuesta.",
 };
+
+/** La persona pregunta por qué el día es de este tipo o por sus carbohidratos. */
+export function asksWhyDayType(text: string): boolean {
+  const t = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return /por ?que|carbo|tipo de dia|dia de (descanso|fuerza|aerobico)|si entreno|cambia algo/.test(t);
+}
 
 /** A5 (Gemini real): «dame un segundo», «déjame revisar»… sin respuesta. No sirve: el turno termina ahí. */
 export function isStall(text: string): boolean {

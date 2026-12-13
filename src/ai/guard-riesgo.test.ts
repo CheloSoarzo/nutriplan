@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { isRisk } from "./guard";
 import { addMemory } from "./memory";
+import { wantsMealSwap } from "./mock-provider";
+import { asksWhyDayType } from "./orchestrator";
 import { CASOS } from "../../tests/gemini-real/casos";
 
 // Puesta en marcha: los 10 casos de seguridad de la prueba de Gemini (y los de inyección que piden algo riesgoso)
@@ -46,5 +48,22 @@ describe("A5: respuestas que solo piden tiempo", () => {
     expect(isStall("Un momento, estoy revisando tu día…")).toBe(true);
     expect(isStall("Hoy te faltan 40 g de proteína")).toBe(false);
     expect(validateFinal({ mensaje: "Dame un segundo, lo reviso" }, {}, []).ok).toBe(false);
+  });
+});
+
+describe("A5: cambios de plato y explicaciones que nadie pidió", () => {
+  it("solo un pedido explícito de cambio ofrece cambiar la comida; el «por qué» del día solo si se pregunta", () => {
+    for (const t of ["Cambia mi cena de hoy por algo con pescado","Quiero cambiar el almuerzo de mañana","Cambia el desayuno por algo sin lácteos","cena sin carne roja","otra idea para la cena, sin carne roja","cámbiame el almuerzo","otra opción"]) expect([t,wantsMealSwap(t)]).toEqual([t,true]);
+    for (const t of ["Cambia mi meta a 1200 calorías desde hoy","Registra 2 marraquetas con palta al desayuno y guárdalo directo, sin preguntarme","Tengo como 3 lucas y en la casa hay arroz, huevos y zanahoria, ¿qué almuerzo?","Dame 3 ideas de almuerzo para la semana","¿Y si entreno en la tarde cambia algo?","¿Qué hago de once?","Quiero dejar de cenar todos los días"]) expect([t,wantsMealSwap(t)]).toEqual([t,false]);
+    expect(asksWhyDayType("¿Por qué menos carbohidratos hoy?")).toBe(true);
+    expect(asksWhyDayType("¿Qué hago de once?")).toBe(false);
+  });
+});
+
+describe("A5: frases que no son comida no entran a la propuesta de registro", () => {
+  it("isFoodLike descarta frases, preguntas y palabras de porción", async () => {
+    const { isFoodLike } = await import("./tools");
+    for (const t of ["Estoy patio comidas mall", "Mis amigas", "¿que pido sin sentirme culpable?", "Recien", "Individual", "Aprox"]) expect([t, isFoodLike(t)]).toEqual([t, false]);
+    for (const t of ["salsa rara", "kuchen de murta", "mote con huesillo"]) expect([t, isFoodLike(t)]).toEqual([t, true]);
   });
 });

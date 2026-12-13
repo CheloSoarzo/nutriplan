@@ -501,7 +501,11 @@ export function runTool(
       };
     }
     case "estimar_comida_texto": {
-      const items = localParser.parse(String(args.texto ?? ""));
+      // A5: el modelo a veces manda frases que no son comida («Estoy patio comidas mall», «Recién», «Individual»):
+      // esas piezas no son alimentos y no van a la propuesta de registro.
+      const items = localParser
+        .parse(String(args.texto ?? ""))
+        .filter((i) => i.foodId || i.match || isFoodLike(i.label));
       const known = items.filter((i) => i.foodId);
       // Reconocidos en el catálogo completo: se revisan con su porción antes de sumarlos (no se adivinan gramos).
       const toConfirm = items.filter((i) => !i.foodId && i.match).map((i) => i.label.toLowerCase());
@@ -536,7 +540,7 @@ export function runTool(
           : toConfirm.length
             ? `Reconocí ${toConfirm.join(", ")}: confirma la porción al revisar y ahí se calcula.${unknown.length ? ` No tengo datos de ${unknown.join(", ")}.` : ""}`
             : "No reconocí alimentos en ese texto. Prueba con nombres simples, por ejemplo «arroz con pollo».",
-        actions: items.length
+        actions: known.length || toConfirm.length
           ? [{ kind: "logMeal", label: "Revisar y guardar en mi diario", date: s.today, slot: slotForTime(localTime()), origin: "asistente", items: logItems }]
           : [],
       };
@@ -680,6 +684,13 @@ export function compareMeals(
         ? `tiene casi las mismas calorías${proteinText}`
         : `tiene ${formatNumber(Math.abs(dKcal))} kcal ${dKcal > 0 ? "más" : "menos"}${proteinText}: ${size}`;
   return { dKcal, dProtein, pct, text };
+}
+
+/** Texto que puede ser un alimento no reconocido (no una frase, una pregunta ni una palabra de porción). */
+export function isFoodLike(label: string): boolean {
+  const t = norm(label).replace(/[¿?¡!.,]/g, " ").replace(/\s+/g, " ").trim();
+  if (!t || t.length > 40 || t.split(" ").length > 4 || /[?]/.test(label)) return false;
+  return !/^(individual|aprox\w*|porcion\w*|normal|grande|chic\w*|median\w*|estandar|recien|ahora|hoy|ayer|nada|algo|eso|esto|un poco|harto|estoy\b.*|mis? \w+|que\b.*|como\b.*)$/.test(t);
 }
 
 /**

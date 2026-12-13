@@ -29,7 +29,17 @@ function call(name: string, args: Record<string, unknown> = {}): ToolCall {
 }
 
 /** Qué herramienta pediría un modelo razonable para este mensaje. */
-export function pickTools(text: string, previousSlot?: string): ToolCall[] {
+/**
+ * A5 (Gemini real): pedido EXPLÍCITO de cambiar una comida. Con IA solo así se ofrece proponer_cambio_comida: el modelo
+ * la usaba para todo (meta, presupuesto, registro, ideas para la semana) y respondía con un cambio que nadie pidió.
+ */
+export function wantsMealSwap(text: string): boolean {
+  const m = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (/\b(meta|objetivo|registr\w*|anot\w*|apunt\w*|guard\w*)\b/.test(m)) return false;
+  return /(cambi\w*|reemplaz\w*|sustitu\w*) (me |mi |el |la |de |tu |por )?(desayuno|almuerzo|once|cena|colacion|comida|plato|minuta)|cambiame|reemplazame|en vez de|en lugar de|otra opci|otra alternativa|no me gusta (el|la|mi) (desayuno|almuerzo|once|cena|colacion|comida|plato)|\botr[oa] (desayuno|almuerzo|once|cena|colacion|comida|plato|idea|opcion|cosa)\b|\b(desayuno|almuerzo|once|cena|colacion) (sin|que no (tenga|lleve))\b/.test(m);
+}
+
+export function pickTools(text: string, previousSlot?: string, opts: { strict?: boolean } = {}): ToolCall[] {
   // Sin tildes: "cámbiame" y "cambiame" valen lo mismo.
   const m = text
     .toLowerCase()
@@ -38,7 +48,7 @@ export function pickTools(text: string, previousSlot?: string): ToolCall[] {
   const slot = SLOT_WORDS.find(([re]) => re.test(m))?.[1];
   // Cambio de comida: "cámbiame la cena", "otra opción", o una comida con condición ("cena sin carne roja",
   // "quiero otro almuerzo", "propón un desayuno").
-  const wantsSwap =
+  const wantsSwap = opts.strict ? wantsMealSwap(text) :
     /cambi|reemplaz|no tengo|otra opci|otra alternativa/.test(m) ||
     (!!slot &&
       /no me gusta|\bsin\b|\botr[oa]\b|quiero|dame|prop[oó]n|sugi[eé]r|recomi[eé]nd|alternativ|que no (tenga|lleve)/.test(
