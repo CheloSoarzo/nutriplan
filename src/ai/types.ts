@@ -92,6 +92,17 @@ export type UserSnapshot = {
   diary?: Record<string, DiaryDay>;
   /** Minuta guardada vigente (fase C2), armada por el servidor: solo fechas, momentos, títulos y referencias. */
   plan?: PlanContext | null;
+  /**
+   * Porción estándar y valores por 100 g del catálogo completo (cierre A5: sopaipillas, charquicán y otras
+   * preparaciones chilenas). La pone el servidor; null si el alimento no tiene macros completos (no se inventan).
+   */
+  catalogPortion?: (id: string) => CatalogPortion | null;
+};
+
+export type CatalogPortion = {
+  name: string;
+  per100: { kcal: number; protein: number; carbs: number; fat: number };
+  portion: { name: string; g: number };
 };
 
 export type PlanContext = {

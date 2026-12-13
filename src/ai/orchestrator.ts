@@ -13,7 +13,7 @@ import {
   withoutTokens,
 } from "./figures";
 import {
-  RISK_REPLY,
+  riskReply,
   allowedNumbers,
   unverifiedNutritionNumbers,
   enforceVocabulary,
@@ -118,6 +118,13 @@ export function externalAllowed(
 ): { ok: boolean; reason?: string } {
   if (!provider.external) return { ok: true };
   if (aiDataMode(env) === "ficticios") return { ok: true };
+  // A6 (decisión de Chelo 13/12): la IA en la nube queda APAGADA para el público hasta completar las validaciones
+  // nutricional y legal. Se enciende solo con E4F_AI_PUBLIC=1 (además de AI_VERIFIED_PROVIDERS y el consentimiento).
+  if (env.E4F_AI_PUBLIC !== "1")
+    return {
+      ok: false,
+      reason: "La IA en la nube todavía no está habilitada en eat4fun (faltan revisiones profesionales).",
+    };
   const verified = (env.AI_VERIFIED_PROVIDERS ?? "")
     .split(",")
     .map((s) => s.trim())
@@ -186,7 +193,7 @@ export async function respond(
   }
   // Riesgo: no pasa por la IA ni lleva humor.
   if (isRisk(userText)) {
-    const r = sys(RISK_REPLY);
+    const r = sys(riskReply(userText));
     return { reply: r, stats: statsOf(r), memory };
   }
 
@@ -217,6 +224,16 @@ export async function respond(
       ...(notice ? { notice } : {}),
     };
     return { reply: r, stats: statsOf(r, { model: provider.model }), memory };
+  }
+
+  // Cierre A5: porciones estándar del catálogo completo para estimar preparaciones chilenas (solo en el servidor).
+  if (!input.snapshot.catalogPortion && typeof window === "undefined") {
+    try {
+      const { catalogPortionLookup } = await import("@/server/catalog");
+      input = { ...input, snapshot: { ...input.snapshot, catalogPortion: await catalogPortionLookup() } };
+    } catch {
+      // Sin catálogo completo: lo reconocido queda «por confirmar porción», como antes.
+    }
   }
 
   const counters: Counters = { calls: 0, promptTokens: 0, completionTokens: 0 };

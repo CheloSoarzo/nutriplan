@@ -4,7 +4,7 @@
 // Al llegar a un tope, el asistente responde con el motor (sin IA) y lo dice. Nunca se llama al modelo
 // pasado el tope: el corte no depende del tope de Google, que es experimental y llega con atraso.
 // El gasto se reconstruye desde metrics.jsonl al iniciar, así sobrevive reinicios.
-import { costUsd, usdToClp } from "@/ai/pricing";
+import { costUsd, limitUsdToClp, usdToClp } from "@/ai/pricing";
 import { readMetrics, userHash } from "./metrics";
 
 type Env = Record<string, string | undefined>;
@@ -28,7 +28,7 @@ export function budgetConfig(env: Env = process.env) {
     /** Bloqueo interno: sobre este gasto estimado no se hacen más llamadas (USD 50 por defecto; puede ser menor que el presupuesto). */
     blockUsd: Number(env.AI_BUDGET_BLOCK_USD) || 50,
     /** Tope por persona en USD por mes (por defecto, $300 CLP al dólar referencial). */
-    userUsd: Number(env.AI_USER_BUDGET_USD_MONTH) || clp / usdToClp(env),
+    userUsd: Number(env.AI_USER_BUDGET_USD_MONTH) || clp / limitUsdToClp(env),
     /** Margen para no pasarse con la última llamada (una respuesta cuesta menos de USD 0,001). */
     marginUsd: Number(env.AI_BUDGET_MARGIN_USD) || 0.01,
   };
@@ -80,6 +80,15 @@ export async function addSpend(
   s.byUser.set(h, (s.byUser.get(h) ?? 0) + usd);
 }
 
+export const BUDGET_ALERT_LEVELS = [50, 75, 90] as const;
+/** Mayor umbral alcanzado (0 si ninguno). 100 = tope alcanzado: la IA ya responde con el motor. */
+export function alertLevel(spentUsd: number, projectUsd: number): 0 | 50 | 75 | 90 | 100 {
+  if (!(projectUsd > 0)) return 0;
+  const pct = (spentUsd / projectUsd) * 100;
+  if (pct >= 100) return 100;
+  return ([...BUDGET_ALERT_LEVELS].reverse().find((l) => pct >= l) ?? 0) as 0 | 50 | 75 | 90;
+}
+
 export async function budgetStatus(now = Date.now(), env: Env = process.env) {
   const s = await load(now, env);
   const c = budgetConfig(env);
@@ -91,7 +100,10 @@ export async function budgetStatus(now = Date.now(), env: Env = process.env) {
     bloqueado: s.total >= Math.min(c.blockUsd, c.projectUsd - c.marginUsd),
     usado_pct: c.projectUsd ? Math.round((s.total / c.projectUsd) * 100) : 0,
     tope_usuario_usd: round(c.userUsd),
-    tope_usuario_clp: Math.round(c.userUsd * usdToClp(env)),
+    tope_usuario_clp: Math.round(c.userUsd * limitUsdToClp(env)),
+    /** Umbrales de aviso administrativo del presupuesto global (decisión 13/12: 50, 75 y 90 %). Nunca suben el tope. */
+    alerta_nivel: alertLevel(s.total, c.projectUsd),
+    usd_clp_referencia: usdToClp(env),
   };
 }
 
@@ -144,7 +156,7 @@ export async function reserveBudget(userId: string, now = Date.now(), env: Env =
       const { commercialConfig } = await import("./commercial");
       const cfgC = await commercialConfig();
       const tier = cfgC.config.tiers[group.rows[0].tier as "duo"] ?? cfgC.config.tiers.familia;
-      const capUsd = tier.aiClpPerGroupMonth / usdToClp(env);
+      const capUsd = tier.aiClpPerGroupMonth / limitUsdToClp(env);
       const hashes = group.rows.map((r) => userHash(r.user_id));
       const spent = hashes.reduce((a, x) => a + (s.byUser.get(x) ?? 0), 0);
       const heldG = Number((await c.query<{ t: string | null }>("select sum(usd) as t from app.ai_reservation where user_hash = any($1)", [hashes])).rows[0]?.t ?? 0);

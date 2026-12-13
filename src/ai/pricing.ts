@@ -81,6 +81,16 @@ export function costUsd(
   return (promptTokens * p.input + completionTokens * p.output) / 1_000_000;
 }
 
-/** Dólar referencial para mostrar pesos chilenos. No es un tipo de cambio oficial: ajústalo en .env.local. */
+/**
+ * Dólar de referencia para ESTIMAR y mostrar costos en pesos. Conservador a propósito (decisión de Chelo, 13/12/2026:
+ * $1.100, sobre el observado de ~$1.029) para no subestimar el costo. No es un tipo de cambio oficial. Configurable.
+ */
 export const usdToClp = (env: Env = process.env) =>
-  Number(env.AI_USD_CLP) || 950;
+  Number(env.AI_USD_CLP) || 1100;
+
+/**
+ * Dólar con que se definieron los topes en pesos (por persona $300 y por grupo). Se mantiene aparte para que cambiar
+ * la referencia de estimaciones NO cambie los límites que ya rigen (decisión 13/12: mantener los límites existentes).
+ */
+export const limitUsdToClp = (env: Env = process.env) =>
+  Number(env.AI_LIMIT_USD_CLP) || 950;

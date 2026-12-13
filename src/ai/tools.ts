@@ -507,15 +507,41 @@ export function runTool(
         .parse(String(args.texto ?? ""))
         .filter((i) => i.foodId || i.match || isFoodLike(i.label));
       const known = items.filter((i) => i.foodId);
-      // Reconocidos en el catálogo completo: se revisan con su porción antes de sumarlos (no se adivinan gramos).
-      const toConfirm = items.filter((i) => !i.foodId && i.match).map((i) => i.label.toLowerCase());
+      // Cierre A5: lo reconocido en el catálogo completo (sopaipilla, charquicán…) se suma con la PORCIÓN ESTÁNDAR del
+      // catálogo (o los gramos dichos), con sus valores por 100 g. Si el alimento no tiene macros completos, queda por
+      // confirmar: nada se inventa.
+      const fromCatalog = items
+        .filter((i) => !i.foodId && i.match)
+        .map((i) => ({ i, c: s.catalogPortion?.(i.match!) ?? null }))
+        .filter((x): x is { i: typeof x.i; c: NonNullable<typeof x.c> } => !!x.c)
+        .map(({ i, c }) => {
+          const grams = i.grams ?? Math.round((i.count ?? 1) * c.portion.g);
+          const f = grams / 100;
+          return {
+            item: i,
+            grams,
+            text: i.grams ? `${c.name} ${grams} g` : `${c.name}: ${i.count ?? 1} × ${c.portion.name} (${c.portion.g} g) = ${grams} g`,
+            macros: { kcal: c.per100.kcal * f, protein: c.per100.protein * f, carbs: c.per100.carbs * f, fat: c.per100.fat * f },
+          };
+        });
+      const fromCatalogIds = new Set(fromCatalog.map((x) => x.item));
+      // Reconocidos sin datos suficientes: se revisan con su porción antes de sumarlos (no se adivinan gramos).
+      const toConfirm = items.filter((i) => !i.foodId && i.match && !fromCatalogIds.has(i)).map((i) => i.label.toLowerCase());
       const unknown = items.filter((i) => !i.foodId && !i.match).map((i) => i.label.toLowerCase());
       const total = roundMacros(
-        sumMacros(known.map((i) => macrosFor(food(i.foodId!), i.grams ?? 0))),
+        sumMacros([
+          ...known.map((i) => macrosFor(food(i.foodId!), i.grams ?? 0)),
+          ...fromCatalog.map((x) => x.macros),
+        ]),
       );
       const logItems = items.map((i) =>
         i.foodId || i.match
-          ? { ref: `catalog:${i.foodId ?? i.match}`, label: i.label, ...(i.grams ? { grams: i.grams } : {}), ...(i.count ? { count: i.count } : {}) }
+          ? {
+              ref: `catalog:${i.foodId ?? i.match}`,
+              label: i.label,
+              ...(i.grams ? { grams: i.grams } : fromCatalog.find((x) => x.item === i) ? { grams: fromCatalog.find((x) => x.item === i)!.grams } : {}),
+              ...(i.count ? { count: i.count } : {}),
+            }
           : { label: i.label, ...(i.grams ? { grams: i.grams } : {}) },
       );
       // A5 (Gemini real): con alimentos sin sumar, la suma es PARCIAL. Se entrega con otro nombre para que el modelo no
@@ -523,7 +549,8 @@ export function runTool(
       const partial = toConfirm.length + unknown.length > 0;
       return {
         data: {
-          reconocidos: known.map((i) => `${i.label} ${i.grams} g`),
+          reconocidos: [...known.map((i) => `${i.label} ${i.grams} g`), ...fromCatalog.map((x) => x.text)],
+          ...(fromCatalog.length ? { porciones: "estándar del catálogo eat4fun (valores aproximados); se ajustan al revisar" } : {}),
           ...(toConfirm.length ? { por_confirmar_porcion: toConfirm } : {}),
           no_reconocidos: unknown,
           ...(partial
@@ -534,13 +561,13 @@ export function runTool(
             : { total: m(total) }),
           registro: "aún no registrado: la persona revisa y confirma con el botón",
         },
-        figures: known.length ? figs(partial ? "parcial" : "estimado", total) : {},
-        summary: known.length
-          ? `${partial ? "Suma parcial (no es el total del plato):" : "Calculo"} ${formatNumber(total.kcal)} kcal: ${known.map((i) => `${i.label.toLowerCase()} ${i.grams} g`).join(", ")}.${toConfirm.length ? ` ${toConfirm.join(", ")}: confirma la porción al revisar y ahí se suma.` : ""}${unknown.length ? ` No tengo datos de ${unknown.join(", ")}, así que no lo sumé: complétalo al revisar.` : ""} Revisa y guarda en tu diario con el botón.`
+        figures: known.length || fromCatalog.length ? figs(partial ? "parcial" : "estimado", total) : {},
+        summary: known.length || fromCatalog.length
+          ? `${partial ? "Suma parcial (no es el total del plato):" : "Calculo"} ${formatNumber(total.kcal)} kcal: ${[...known.map((i) => `${i.label.toLowerCase()} ${i.grams} g`), ...fromCatalog.map((x) => x.text.toLowerCase())].join(", ")}${fromCatalog.length ? " (porción estándar del catálogo, valores aproximados)" : ""}.${toConfirm.length ? ` ${toConfirm.join(", ")}: confirma la porción al revisar y ahí se suma.` : ""}${unknown.length ? ` No tengo datos de ${unknown.join(", ")}, así que no lo sumé: complétalo al revisar.` : ""} Revisa y guarda en tu diario con el botón.`
           : toConfirm.length
             ? `Reconocí ${toConfirm.join(", ")}: confirma la porción al revisar y ahí se calcula.${unknown.length ? ` No tengo datos de ${unknown.join(", ")}.` : ""}`
             : "No reconocí alimentos en ese texto. Prueba con nombres simples, por ejemplo «arroz con pollo».",
-        actions: known.length || toConfirm.length
+        actions: known.length || toConfirm.length || fromCatalog.length
           ? [{ kind: "logMeal", label: "Revisar y guardar en mi diario", date: s.today, slot: slotForTime(localTime()), origin: "asistente", items: logItems }]
           : [],
       };

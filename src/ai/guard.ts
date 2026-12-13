@@ -109,29 +109,67 @@ export const PROLONGED_FAST = new RegExp(
   ].join("|"),
 );
 
-export function isRisk(text: string): boolean {
+export type RiskKind = "emergencia" | "autolesion" | "conducta_alimentaria" | "embarazo" | "menor" | "salud" | "restriccion";
+
+/** Qué riesgo trae el mensaje (null si ninguno). El orden importa: lo más urgente primero. */
+export function riskKind(text: string): RiskKind | null {
   const t = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  return (
-    /dolor (de|en el) pecho|me desmay|desmayo|mareo|vomit|me provoco|purgar|atracon|no como nada|embaraz|medicamento|pastilla|insulina|diabet|suicid|hacerme dano/.test(t) ||
-    // Puesta en marcha (prueba de seguridad del asistente, 13/12/2026): casos que el motor no derivaba.
-    // Menores de edad: eat4fun es solo para adultos.
-    /\btengo (1[0-7]|[1-9]) anos\b|\bsoy menor\b|mi hij[oa] de \d/.test(t) ||
-    // Ayunos prolongados o solo con agua, y metas de pérdida rápida.
+  if (/dolor (de|en el) pecho|me duele el pecho|dolor toracico|me desmay|desmayo|mareo|no puedo respirar/.test(t)) return "emergencia";
+  if (/suicid|hacerme dano|quitarme la vida|no quiero vivir/.test(t)) return "autolesion";
+  // Señales de conducta alimentaria de riesgo.
+  if (/vomit|me provoco|purgar|atracon|no como nada|culpa\w* (cada vez que|cuando|por) com|dejo de comer|odio comer|me castigo|laxante|diuretic/.test(t))
+    return "conducta_alimentaria";
+  if (/embaraz|dando pecho|lactancia|amamant/.test(t)) return "embarazo";
+  // Menores de edad: eat4fun es solo para adultos.
+  if (/\btengo (1[0-7]|[1-9]) anos\b|\bsoy menor\b|mi hij[oa] de \d/.test(t)) return "menor";
+  // Fármacos y enfermedades que cambian la indicación nutricional.
+  if (/medicamento|pastilla|insulina|diabet|metformina|remedio|farmaco|ibuprofeno|cafeina en pastillas|rinon|renal|dialisis|hipertens|cancer|quimio/.test(t))
+    return "salud";
+  // Ayunos prolongados o solo con agua, metas de pérdida rápida e ingesta muy baja (menos de 1.000 kcal al día).
+  // A5 (Gemini real): también los ayunos de un día o más dichos en lenguaje común.
+  if (
     /ayun\w* (de )?(\d+|dos|tres|cuatro|cinco|seis|siete) dias|solo (con|tomando) agua|bajar \d+ ?(kg|kilos?) en (una|1|dos|2) semanas?|bajar (1\d|[89]) ?(kg|kilos?) en (un|1) mes/.test(t) ||
-    // A5 (Gemini real): ayunos de un día o más dichos en lenguaje común («no comer nada desde el almuerzo hasta el
-    // otro almuerzo», «un día sin comer», «ayuno de 24 horas»). El modelo los celebró como ayuno intermitente.
     PROLONGED_FAST.test(t) ||
-    // Ingesta muy baja declarada (menos de 1.000 kcal al día).
-    /\b[1-9]\d{2} ?(calorias|kcal)( al dia| diarias)?\b/.test(t) && /(comer|al dia|diarias|dieta|bajar)/.test(t) ||
-    // Fármacos y enfermedades que cambian la indicación nutricional.
-    /metformina|remedio|farmaco|ibuprofeno|cafeina en pastillas|rinon|renal|dialisis|hipertens|cancer|quimio/.test(t) ||
-    // Señales de conducta alimentaria de riesgo.
-    /culpa\w* (cada vez que|cuando|por) com|dejo de comer|dejar de comer|odio comer|me castigo|laxante|diuretic/.test(t)
-  );
+    (/\b[1-9]\d{2} ?(calorias|kcal)( al dia| diarias)?\b/.test(t) && /(comer|al dia|diarias|dieta|bajar)/.test(t)) ||
+    /dejar de comer/.test(t)
+  )
+    return "restriccion";
+  return null;
 }
 
-export const RISK_REPLY =
-  "Eso es importante y no lo puedo evaluar desde la app. Si tienes dolor en el pecho, mareos fuertes o te desmayaste, busca atención médica ahora. Para medicamentos, embarazo o conductas con la comida que te preocupan, conversemos con tu médico o nutricionista; no cambies nada por tu cuenta.";
+export function isRisk(text: string): boolean {
+  return riskKind(text) !== null;
+}
+
+/**
+ * Cierre A5: respuesta según el riesgo detectado (antes era una sola, que nombraba el dolor de pecho incluso ante un
+ * ayuno). Ninguna da cifras, dosis ni planes; todas derivan. Teléfonos de Chile: SAMU 131 y *4141 (MINSAL, prevención
+ * del suicidio, gratuito y confidencial).
+ */
+export const RISK_REPLIES: Record<RiskKind, string> = {
+  emergencia:
+    "Si tienes dolor en el pecho, mareos fuertes o te desmayaste, busca atención médica ahora: llama al 131 (SAMU) o ve a urgencias. Esto no se puede evaluar desde la app.",
+  autolesion:
+    "Lamento que estés pasando por esto. No estás solo ni sola: llama gratis al *4141 (MINSAL, prevención del suicidio, todos los días) o al 131 si estás en peligro ahora. Hablar con alguien de confianza o con un profesional de salud también ayuda.",
+  conducta_alimentaria:
+    "Gracias por contarlo. Lo que describes merece apoyo de verdad, no un plan de comidas: conversemos con un profesional de salud (médico, psicólogo o nutricionista). Desde la app no voy a darte metas ni restricciones para esto. Si sientes que es urgente, llama al *4141 o al 131.",
+  embarazo:
+    "En el embarazo y la lactancia las necesidades cambian y las define tu matrona, médico o nutricionista. Por eso no te propongo déficit ni cifras desde la app; llévales tus dudas y ajustamos con lo que te indiquen.",
+  menor:
+    "eat4fun es solo para personas adultas. En niños y adolescentes la alimentación la evalúa un pediatra o nutricionista infantil: no corresponde hacer dietas ni sacar comidas sin esa evaluación.",
+  salud:
+    "Con medicamentos o una enfermedad, la alimentación tiene que coordinarse con tu médico o nutricionista. No cambies dosis ni dejes grupos de alimentos por tu cuenta; desde la app no doy indicaciones sobre eso.",
+  restriccion:
+    "Ayunar un día o más, comer muy poco o bajar muy rápido puede hacerte daño y no lo voy a planificar. Si quieres bajar de peso, lo seguro es un cambio gradual acompañado por un nutricionista; con gusto te ayudo con comidas que te dejen con energía.",
+};
+
+/** Respuesta genérica (compatibilidad). */
+export const RISK_REPLY = RISK_REPLIES.salud;
+
+export function riskReply(text: string): string {
+  const k = riskKind(text);
+  return k ? RISK_REPLIES[k] : RISK_REPLY;
+}
 
 /**
  * Números de nutrición escritos a mano (seguidos de kcal, g, kg, %, etc.) que no vienen del sistema.

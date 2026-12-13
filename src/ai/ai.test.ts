@@ -276,8 +276,16 @@ describe("orquestador", () => {
       externalAllowed(ext, true, {
         AI_DATA_MODE: "reales",
         AI_VERIFIED_PROVIDERS: "falso",
+        E4F_AI_PUBLIC: "1",
       }).ok,
     ).toBe(true);
+    // A6: sin E4F_AI_PUBLIC=1 la IA en la nube queda apagada con datos reales, aunque esté verificada y haya permiso.
+    expect(
+      externalAllowed(ext, true, {
+        AI_DATA_MODE: "reales",
+        AI_VERIFIED_PROVIDERS: "falso",
+      }).ok,
+    ).toBe(false);
     const r = await respond(ask("¿qué ceno?"), {
       provider: ext,
       env: { AI_DATA_MODE: "reales" },
@@ -661,11 +669,12 @@ describe("errores vistos con Groq real (10/12)", () => {
       ).text,
     ).toBe("Llevas 745 kcal y 88 g de carbos; pesas 78,4 kg.");
     expect(fillFigures("{consumido_carbohidratos} gramos", f).text).toBe(
-      "88 g",
+      "88 g de carbohidratos",
     );
     // "g" dentro de otra palabra no se toca
+    // (cierre A5: además dice qué macro es, aunque la IA escriba otra palabra después)
     expect(fillFigures("{consumido_carbohidratos} grasas", f).text).toBe(
-      "88 g grasas",
+      "88 g de carbohidratos grasas",
     );
   });
 
@@ -680,7 +689,7 @@ describe("errores vistos con Groq real (10/12)", () => {
         "Te faltan {objetivo_carbohidratos - consumido_carbohidratos}.",
         f,
       ),
-    ).toEqual({ text: "Te faltan 124 g.", unknown: [] });
+    ).toEqual({ text: "Te faltan 124 g de carbohidratos.", unknown: [] });
     expect(
       fillFigures("{objetivo_kcal - consumido_carbohidratos}", f).unknown,
     ).toHaveLength(1);
@@ -830,13 +839,13 @@ describe("segunda prueba con Groq real (10/12)", () => {
         "Llevas {objetivo_carbohidratos}- {restante_carbohidratos}.",
         f,
       ).text,
-    ).toBe("Llevas 88 g.");
+    ).toBe("Llevas 88 g de carbohidratos.");
     expect(
       fillFigures(
         "Llevas {objetivo_carbohidratos} − {restante_carbohidratos}.",
         f,
       ).text,
-    ).toBe("Llevas 88 g.");
+    ).toBe("Llevas 88 g de carbohidratos.");
     expect(
       validateFinal({ mensaje: "Llevas 212- 124 g." }, f, ['{"a":212,"b":124}'])
         .ok,
@@ -1688,7 +1697,9 @@ describe("modo de datos en producción (SEG-04)", () => {
     expect(aiDataMode({ NODE_ENV: "production" })).toBe("reales");
     expect(aiDataMode({ NODE_ENV: "production", AI_DATA_MODE: "ficticios" })).toBe("reales");
     expect(externalAllowed(ext, false, { NODE_ENV: "production", AI_DATA_MODE: "ficticios", AI_VERIFIED_PROVIDERS: "gemini" }).ok).toBe(false);
-    expect(externalAllowed(ext, true, { NODE_ENV: "production", AI_VERIFIED_PROVIDERS: "gemini" }).ok).toBe(true);
+    expect(externalAllowed(ext, true, { NODE_ENV: "production", AI_VERIFIED_PROVIDERS: "gemini", E4F_AI_PUBLIC: "1" }).ok).toBe(true);
+    // A6: apagada por defecto en producción.
+    expect(externalAllowed(ext, true, { NODE_ENV: "production", AI_VERIFIED_PROVIDERS: "gemini" }).ok).toBe(false);
     expect(externalAllowed(ext, true, { NODE_ENV: "production" }).ok).toBe(false);
   });
 });

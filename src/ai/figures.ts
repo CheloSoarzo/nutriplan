@@ -45,6 +45,19 @@ function evaluate(
   return `${formatNumber(Math.round(r * 10) / 10)}${a.unit ? ` ${a.unit}` : ""}`;
 }
 
+const MACRO_KEY = /_(proteina|carbohidratos|grasas)$/;
+const MACRO_LABEL = { proteina: "de proteína", carbohidratos: "de carbohidratos", grasas: "de grasas" } as const;
+const MACRO_AFTER = {
+  proteina: /^\s*(de\s+)?prote[ií]nas?\b/i,
+  carbohidratos: /^\s*(de\s+)?(carbohidratos?|carbos?|hidratos( de carbono)?)\b/i,
+  grasas: /^\s*(de\s+)?grasas?\b/i,
+} as const;
+const MACRO_BEFORE = {
+  proteina: /prote[ií]nas?\s*(:|de|con|en)?\s*$/i,
+  carbohidratos: /(carbohidratos?|carbos?)\s*(:|de|con|en)?\s*$/i,
+  grasas: /grasas?\s*(:|de|con|en)?\s*$/i,
+} as const;
+
 /** Reemplaza cada {…} por la cifra del motor. Devuelve las expresiones que no se pudieron resolver. */
 export function fillFigures(
   raw: string,
@@ -75,6 +88,14 @@ export function fillFigures(
     const re = unit ? UNIT_WORDS[unit] : undefined;
     const dup = re ? template.slice(last).match(re) : null;
     if (dup) last += dup[0].length;
+    // Cierre A5: un macronutriente siempre dice cuál es («9 g de proteína», no «9 g»). Si el texto ya lo nombra justo
+    // antes («proteína: 9 g») o después («9 g de proteína»), no se repite.
+    const macro = MACRO_KEY.exec(m[1].trim())?.[1] as keyof typeof MACRO_LABEL | undefined;
+    if (macro && unit === "g") {
+      const after = template.slice(last).match(MACRO_AFTER[macro]);
+      const before = MACRO_BEFORE[macro].test(out.slice(0, out.length - value.length).slice(-40));
+      if (!after && !before) out += ` ${MACRO_LABEL[macro]}`;
+    }
   }
   return { text: out + template.slice(last), unknown };
 }

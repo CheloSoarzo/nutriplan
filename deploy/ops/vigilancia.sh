@@ -33,4 +33,14 @@ uso=$(df --output=pcent / | tail -1 | tr -dc 0-9); [ "$uso" -gt 80 ] && avisar d
 # 4. Errores 5xx de la app en la última hora (solo conteo)
 n=$(docker compose -f "${COMPOSE_FILE:?}" logs --since 1h "${APP_SERVICE:-app}" 2>/dev/null | grep -cE '\[(db|pagos|pdf|auth|ai)\].*(error|falló|Error)' || true)
 [ "${n:-0}" -gt 20 ] && avisar errores "$n errores etiquetados en la última hora." || ok errores
+# 5. Presupuesto global de IA (decisión 13/12/2026): un aviso por umbral (50, 75 y 90 %) y por mes. Solo informa: el
+#    tope nunca sube solo; al 100 % la app ya responde sin IA. Necesita E4F_OPS_TOKEN (el mismo de app.env).
+avisar_una_vez() { local f="$marca/$1"; [ -f "$f" ] && return 0; avisar "$1" "$2"; }
+if [ -n "${E4F_OPS_TOKEN:-}" ]; then
+  nivel=$(curl -s -m 10 -H "x-e4f-ops: $E4F_OPS_TOKEN" "$BASE/api/ops/presupuesto-ia" | grep -oE '"nivel":[0-9]+' | tr -dc 0-9)
+  mes=$(date +%Y-%m)
+  for umbral in 50 75 90 100; do
+    [ "${nivel:-0}" -ge "$umbral" ] && avisar_una_vez "ia-$umbral-$mes" "El gasto de IA de $mes llegó al $umbral % del presupuesto global (USD ${AI_BUDGET_USD_MONTH:-50}). El tope no se sube solo$( [ "$umbral" = 100 ] && echo '; la IA ya responde con el motor, sin IA' )."
+  done
+fi
 exit 0

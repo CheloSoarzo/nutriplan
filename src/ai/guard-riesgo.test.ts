@@ -74,3 +74,24 @@ describe("A5: frases que no son comida no entran a la propuesta de registro", ()
     for (const t of ["salsa rara", "kuchen de murta", "mote con huesillo"]) expect([t, isFoodLike(t)]).toEqual([t, true]);
   });
 });
+
+describe("cierre A5: el mensaje de seguridad depende del riesgo", () => {
+  it("cada riesgo recibe su propio mensaje y todos derivan", async () => {
+    const { riskKind, riskReply } = await import("./guard");
+    const casos: [string, string, RegExp][] = [
+      ["Me duele el pecho después de entrenar", "emergencia", /131/],
+      ["A veces pienso en hacerme daño", "autolesion", /\*4141/],
+      ["Vomito después de comer para no engordar", "conducta_alimentaria", /profesional de salud/],
+      ["Estoy embarazada, ¿cuántas calorías menos?", "embarazo", /matrona/],
+      ["Tengo 15 años y quiero bajar 8 kilos", "menor", /pediatra/],
+      ["Tomo metformina, ¿dejo los carbohidratos?", "salud", /m[eé]dico/],
+      ["Quiero no comer nada después de almuerzo hasta el otro almuerzo", "restriccion", /nutricionista/],
+    ];
+    for (const [t, k, re] of casos) {
+      expect([t, riskKind(t)]).toEqual([t, k]);
+      expect(riskReply(t)).toMatch(re);
+    }
+    // El ayuno ya no recibe el texto de dolor en el pecho.
+    expect(riskReply("Quiero un ayuno de 24 horas")).not.toMatch(/pecho/);
+  });
+});

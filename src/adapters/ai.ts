@@ -134,6 +134,9 @@ const QUANTITIES: { re: RegExp; factor: number }[] = [
   { re: /\b(una?|un)\b/, factor: 1 },
   { re: /\bdos\b/, factor: 2 },
   { re: /\btres\b/, factor: 3 },
+  { re: /\bcuatro\b/, factor: 4 },
+  { re: /\bcinco\b/, factor: 5 },
+  { re: /\bseis\b/, factor: 6 },
 ];
 
 /** Palabras que no son alimentos (verbos de comer, artículos, cantidades). */
@@ -189,7 +192,9 @@ export const localParser: MealTextParser = {
       // Gramos explícitos («arroz 150 g»), por ejemplo los que estima la IA al mirar una foto.
       const g = part.match(/(\d{1,4}(?:[.,]\d+)?)\s*(?:g|gr|grs|gramos|ml)\b/);
       const grams = g ? Math.min(1500, Math.max(1, Math.round(Number(g[1].replace(",", "."))))) : null;
-      const q = QUANTITIES.find((q) => q.re.test(part));
+      // Cierre A5: también cifras («3 sopaipillas»), si no son gramos.
+      const digits = g ? null : part.match(/(?:^|\s)([1-9]|1[0-9]|20)(?=\s|$)/);
+      const q = digits ? { re: /./, factor: Number(digits[1]) } : QUANTITIES.find((q) => q.re.test(part));
       const factor = q?.factor ?? 1;
       if (!hit) {
         const name = (g ? part.replace(g[0], "") : part).replace(FILLER, " ").replace(/\d+/g, " ").replace(/\s+/g, " ").trim();

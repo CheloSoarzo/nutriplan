@@ -1,5 +1,28 @@
 # Registro de cambios
 
+## 1.0.0-rc.1 (cierre de A2 y A5, preparación de A6) — 13/12/2026
+
+Sin funcionalidades nuevas; **no desplegado**. Cobros reales bloqueados y `salesEnabled=false`.
+
+- **Pagos (A2, sandbox de Mercado Pago):** una activación fallida ya no deja un pago «pagado» sin días; al abrir
+  /cuenta se recupera un pago aprobado propio si falló la vuelta; la vuelta solo informa el estado de órdenes propias;
+  /cuenta muestra plan, precio y que el pago no se renueva solo. Pendientes comerciales: webhook real, reembolsos y
+  conciliación (ver informe A2).
+- **IA (A5, Gemini real con tope):** ayunos de un día o más en lenguaje común se derivan sin IA y nunca quedan en la
+  memoria; una suma parcial no se presenta como total; «dame un segundo» no cuenta como respuesta; el cambio de
+  comida solo se ofrece si se pide; la explicación técnica del tipo de día solo si se pregunta; frases que no son
+  comida no entran al registro; sopaipillas, charquicán y otras preparaciones del catálogo se suman con su porción
+  estándar (sin inventar valores); mensajes de seguridad según el riesgo (emergencia 131, *4141, embarazo, menores,
+  salud, restricción); los macronutrientes dicen cuál son y su unidad.
+- **IA pública apagada:** en producción la IA en la nube requiere además `E4F_AI_PUBLIC=1` (por defecto apagada,
+  hasta completar las revisiones nutricional y legal).
+- **Economía de la IA:** presupuesto global USD 50/mes sin cambios; `AI_USD_CLP=1100` (referencia conservadora para
+  estimar) separado de `AI_LIMIT_USD_CLP=950` (los topes por persona y grupo no cambian); avisos al 50, 75, 90 y 100 %
+  del presupuesto global por la vigilancia del servidor (`/api/ops/presupuesto-ia` con `E4F_OPS_TOKEN`); el tope
+  nunca sube solo.
+- **Pruebas:** arnés A5 (`tests/gemini-real/a5.test.ts`, doble tope persistente, libro aparte y filtro por caso);
+  CI sin depender del repositorio apt de Microsoft; esperas de carga en 4 pruebas intermitentes de WebKit/Chromium.
+
 ## 1.0.0-rc.1 (preparación de puesta en marcha) — 13/12/2026
 
 Sin funcionalidades nuevas; **no desplegado**. Detalle en `docs/puesta-en-marcha/`.

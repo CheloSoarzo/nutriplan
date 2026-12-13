@@ -192,3 +192,18 @@ export async function searchCatalogFoods(q: string, opts: { category?: string | 
     opts,
   );
 }
+
+/**
+ * Cierre A5: porción estándar y valores por 100 g para que el asistente sume preparaciones del catálogo (sopaipilla,
+ * charquicán…). null si faltan kcal o macros o no hay porción: un dato incompleto no se completa inventando.
+ */
+export async function catalogPortionLookup(): Promise<(id: string) => import("@/ai/types").CatalogPortion | null> {
+  const { byId } = await loadCatalog();
+  return (id) => {
+    const f = byId.get(id);
+    const p = f?.per100;
+    const portion = f?.portions[0];
+    if (!f || f.hidden || !p || p.kcal == null || p.protein == null || p.carbs == null || p.fat == null || !portion?.g) return null;
+    return { name: f.name, per100: { kcal: p.kcal, protein: p.protein, carbs: p.carbs, fat: p.fat }, portion: { name: portion.name, g: portion.g } };
+  };
+}
