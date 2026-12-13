@@ -39,7 +39,7 @@ async function load(now: number, env: Env) {
   if (state?.month === m && (!process.env.DATABASE_URL || now - state.loadedAt < REFRESH_MS)) return state;
   const byUser = new Map<string, number>();
   let total = 0;
-  for (const l of await readMetrics()) {
+  for (const l of await readMetrics(`${m}-01T00:00:00.000Z`)) {
     if (!l.at.startsWith(m)) continue;
     const c =
       l.costUsd ?? costUsd(l.model, l.promptTokens, l.completionTokens, env);

@@ -4,6 +4,7 @@
 // Solo datos de administración: nada de diarios, conversaciones, peso ni salud.
 import { accessMode, trialDays, type AccessState } from "@/core/access";
 import { usdToClp } from "@/ai/pricing";
+import { adminList } from "./admin-list";
 import { db } from "./db";
 
 export const ACCOUNT_STATES = ["todas", "con_acceso", "sin_acceso", "prueba", "pagada", "sin_vencimiento", "pausada", "vencida"] as const;
@@ -62,10 +63,8 @@ export function normalizeQuery(x: Record<string, unknown>): AccountPage["query"]
 }
 
 function adminLists(env = process.env) {
-  const all = (env.ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
+  // Misma lista que isAdmin (fase E1): un dominio de correo público nunca marca a nadie como administración.
+  const all = adminList(env);
   return { exact: all.filter((x) => !x.startsWith("@")), domains: all.filter((x) => x.startsWith("@")) };
 }
 

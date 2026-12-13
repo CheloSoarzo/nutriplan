@@ -107,7 +107,7 @@ export async function hydrateGlobal(now = Date.now(), env: Env = process.env) {
   const { readMetrics } = await import("./metrics");
   let requests = 0;
   let tokens = 0;
-  for (const l of await readMetrics()) {
+  for (const l of await readMetrics(`${day}T00:00:00.000Z`)) {
     if (!l.at.startsWith(day)) continue;
     requests += l.calls ?? 0;
     tokens += (l.promptTokens ?? 0) + (l.completionTokens ?? 0);

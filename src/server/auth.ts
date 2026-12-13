@@ -1,5 +1,6 @@
 // Autenticación (Etapa B, ADR-013): Better Auth 1.7 con Google y enlace mágico por correo.
 // Apple queda preparado y apagado (APPLE_ENABLED=1 + credenciales; requiere cuenta Apple Developer, USD 99/año).
+import { PUBLIC_MAIL_DOMAINS, adminList } from "./admin-list";
 import { betterAuth } from "better-auth";
 import { magicLink } from "better-auth/plugins";
 import { nextCookies } from "better-auth/next-js";
@@ -155,16 +156,8 @@ export async function currentUser(
     : null;
 }
 
-/** Administración del consumo de IA: correos o dominios de ADMIN_EMAILS. */
-/**
- * Dominios de correo público: nunca sirven para dar administración por dominio (fase E1). Con «@gmail.com» en
- * ADMIN_EMAILS cualquiera con una cuenta de Gmail sería administrador; esos valores se ignoran.
- */
-export const PUBLIC_MAIL_DOMAINS = ["@gmail.com", "@googlemail.com", "@hotmail.com", "@outlook.com", "@live.com", "@yahoo.com", "@yahoo.es", "@icloud.com", "@me.com", "@proton.me", "@protonmail.com", "@aol.com", "@gmx.com"];
-
-export function adminList(env: Env = process.env) {
-  return emailList(env.ADMIN_EMAILS).filter((x) => !(x.startsWith("@") && PUBLIC_MAIL_DOMAINS.includes(x)));
-}
+/** Administración del consumo de IA: correos o dominios propios de ADMIN_EMAILS (ver admin-list.ts). */
+export { PUBLIC_MAIL_DOMAINS, adminList };
 
 export function isAdmin(user: CurrentUser | null, env: Env = process.env) {
   if (!user) return false;
