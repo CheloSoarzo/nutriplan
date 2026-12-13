@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Activity, ChevronRight, Clock, Cloud, Heart, Salad, Ruler, Image as ImageIcon, MessageSquare, Monitor, Moon, Sun } from "lucide-react";
+import { Activity, ChevronRight, Clock, Cloud, Heart, Salad, Ruler, Image as ImageIcon, MessageSquare, Monitor, Moon, Sun, Users } from "lucide-react";
 import { CommunicationEditor } from "@/components/communication-editor";
 import { AssistantMemory } from "@/components/assistant-memory";
 import { AccountData } from "@/components/account-data";
@@ -75,6 +75,11 @@ export default function Ajustes() {
         </Link>
         <Link href="/registro/favoritos" className="block">
           <Row icon={Heart} title="Favoritos y comidas habituales" sub="Registra lo de siempre con pocos toques">
+            <ChevronRight className="size-4 text-ink-3" />
+          </Row>
+        </Link>
+        <Link href="/juntos" className="block" data-testid="ajustes-juntos">
+          <Row icon={Users} title="Comamos juntos" sub="Grupo de pareja o familia, invitaciones y privacidad">
             <ChevronRight className="size-4 text-ink-3" />
           </Row>
         </Link>

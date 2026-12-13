@@ -9,6 +9,7 @@ import { cleanBase, cleanState, getStateWithVersions, patchState, type StateKey 
 import { sanitizeBody } from "@/core/targets";
 import { localDate } from "@/core/dates";
 import { sanitizeLifestyle } from "@/core/lifestyle";
+import { recordEvent } from "@/server/events";
 
 /** Claves que no son datos de salud: el trato del asistente y el estilo de vida (horarios, cocina, presupuesto). */
 const NON_HEALTH: StateKey[] = ["profile", "lifestyle"];
@@ -65,5 +66,7 @@ export async function PATCH(request: Request) {
       },
       { status: 409 },
     );
+  // Métrica sin datos de salud: la primera vez que se guarda el trato del asistente termina el onboarding.
+  if (patch.profile !== undefined && (r.versions as Record<string, number> | undefined)?.profile === 1) void recordEvent("onboarding_completo", g.user.id);
   return privateJson({ ok: true, versions: r.versions });
 }

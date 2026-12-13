@@ -4,6 +4,7 @@ import { guard, readJson } from "@/server/api-guard";
 import { privateJson } from "@/server/session";
 import { allowPlanOp, generate, listPlans, planDays, PlanError } from "@/server/plans";
 import { isIsoDate, daysBetween } from "@/core/dates";
+import { recordEvent } from "@/server/events";
 
 export async function GET(request: Request) {
   const g = await guard(request);
@@ -25,6 +26,7 @@ export async function POST(request: Request) {
   try {
     const t0 = Date.now();
     const r = await generate(g.user.id, await readJson(request));
+    if (!r.duplicate) void recordEvent("minuta_generada", g.user.id);
     return privateJson({ plan: r.plan, duplicate: r.duplicate, ms: Date.now() - t0 }, { status: r.duplicate ? 200 : 201 });
   } catch (e) {
     if (e instanceof PlanError) return privateJson({ error: e.message, ...e.extra }, { status: e.status });

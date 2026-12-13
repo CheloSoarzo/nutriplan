@@ -198,7 +198,7 @@ test("PDF compacto y exportación v5 con lo nuevo", async ({ page }) => {
   const add = await page.request.post("/api/pantry", { data: { foodId: "papa", quantity: 500, idempotencyKey: "e2e-pan-000001" } });
   expect(add.status()).toBe(201);
   const x = await (await page.request.get("/api/account/export")).json();
-  expect(x.formato).toBe("eat4fun-exportacion-v5");
+  expect(x.formato).toBe("eat4fun-exportacion-v6");
   expect(x.despensa).toHaveLength(1);
 });
 

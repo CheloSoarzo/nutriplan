@@ -5,6 +5,7 @@ import { privateJson } from "@/server/session";
 import { allowPlanOp, pdfData } from "@/server/plans";
 import { PDF_FILENAME, renderPlanPdf, type PdfFormat } from "@/server/plan-pdf";
 import { isIsoDate, localDate, localTime } from "@/core/dates";
+import { recordEvent } from "@/server/events";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const g = await guard(request);
@@ -41,6 +42,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       },
       data.pdf,
     );
+    void recordEvent("pdf_descargado", g.user.id);
     const name = `${PDF_FILENAME[format]}-${data.plan.start}${flag("bn", false) ? "-bn" : ""}.pdf`;
     return new Response(new Uint8Array(pdf), {
       headers: {

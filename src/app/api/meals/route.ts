@@ -6,6 +6,7 @@ import { parseMealInput, type MealInput } from "@/core/meal-log";
 import { badRequest, guard, readJson } from "@/server/api-guard";
 import { createMeal, daySummary, listMeals, mealError } from "@/server/meals";
 import { privateJson } from "@/server/session";
+import { recordEvent } from "@/server/events";
 
 export async function GET(request: Request) {
   const g = await guard(request, { consent: true });
@@ -28,6 +29,7 @@ export async function POST(request: Request) {
   try {
     const { meal, duplicate } = await createMeal(g.user.id, parsed.meal as MealInput, today);
     const day = await daySummary(g.user.id, meal.date, today);
+    if (!duplicate) void recordEvent("comida_registrada", g.user.id);
     return privateJson({ meal, duplicate, day }, { status: duplicate ? 200 : 201 });
   } catch (e) {
     return mealError(e);

@@ -6,7 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { usePrototype } from "@/components/prototype-provider";
 import { AddTraining } from "@/components/add-training";
-import { ChefHat, ChevronLeft, ChevronRight, Download, Dumbbell, History, Lock, Moon, Plus, ShoppingCart, Sparkles } from "lucide-react";
+import { ChefHat, ChevronLeft, ChevronRight, Download, Dumbbell, History, Lock, Moon, Plus, ShoppingCart, Sparkles, Users } from "lucide-react";
 import { Card, PageHeader, Segmented, cx } from "@/components/ui";
 import { ProfileNotice } from "@/components/profile-notice";
 import { MealCard } from "@/components/meal-card";
@@ -120,6 +120,10 @@ function Minuta() {
         </Link>
         <Link href="/meal-prep" className="flex items-center gap-2 rounded-2xl border border-line bg-surface px-3 py-3 text-[14px] font-semibold">
           <ChefHat className="size-4" /> Meal prep
+        </Link>
+        <Link href="/juntos" data-testid="enlace-juntos" className="col-span-2 flex items-center gap-2 rounded-2xl border border-line bg-surface px-3 py-3 text-[14px] font-semibold">
+          <Users className="size-4" /> Comamos juntos
+          <span className="ml-auto text-[12px] font-normal text-ink-3">Pareja o familia</span>
         </Link>
       </div>
 

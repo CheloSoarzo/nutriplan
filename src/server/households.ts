@@ -314,14 +314,15 @@ function mustBeOk(code: string, messages: Record<string, [number, string]>) {
 // ---------- Escritura ----------
 
 export async function createHousehold(userId: string, v: unknown, today: string) {
-  const x = (v && typeof v === "object" ? v : {}) as { name?: unknown; displayName?: unknown; consent?: unknown };
+  const x = (v && typeof v === "object" ? v : {}) as { name?: unknown; displayName?: unknown; consent?: unknown; tier?: unknown };
   const name = cleanName(x.name, 60);
   const display = cleanName(x.displayName, 40);
   if (!name) throw new PlanError(422, "Escribe un nombre para el grupo (hasta 60 caracteres).");
   if (!display) throw new PlanError(422, "Escribe cómo quieres que te vean en el grupo (hasta 40 caracteres).");
   if (x.consent !== true && x.consent !== false) throw new PlanError(422, "Indica si autorizas usar tu perfil para planificar en el grupo.");
   const { version, config } = await commercialConfig();
-  const tier = config.defaultGroupTier;
+  // Modalidad preliminar (sin cobros): Dúo por defecto o Familia si se elige.
+  const tier = x.tier === "duo" || x.tier === "familia" ? x.tier : config.defaultGroupTier;
   const id = await asUser(userId, async (c) => {
     const age = await myAge(c, today);
     if (!age.ok) throw new PlanError(422, age.reason, { reason: "perfil" });
@@ -340,6 +341,25 @@ export async function createHousehold(userId: string, v: unknown, today: string)
   });
   void recordEvent("grupo_creado", userId, id);
   return getHousehold(userId, today);
+}
+
+/** Cambiar la modalidad del grupo (Dúo ↔ Familia). Sin cobros: solo cambia la capacidad. */
+export async function setHouseholdTier(userId: string, v: unknown, today: string) {
+  const x = (v && typeof v === "object" ? v : {}) as { tier?: unknown };
+  if (x.tier !== "duo" && x.tier !== "familia") throw new PlanError(422, "Elige Dúo o Familia.");
+  const { version, config } = await commercialConfig();
+  return asUser(userId, async (c) => {
+    const hid = await myHouseholdId(c);
+    if (!hid) throw new PlanError(404, "No perteneces a un grupo.");
+    const r = await c.query<{ r: string }>("select app.set_household_tier($1, $2, $3, $4) as r", [hid, x.tier, config.tiers[x.tier as "duo"].maxMembers, version]);
+    mustBeOk(r.rows[0].r, {
+      no_propietario: [403, "Solo quien administra el grupo cambia la modalidad."],
+      sobre_capacidad: [409, "El grupo tiene más personas que esa modalidad. Nadie se quita automáticamente."],
+      invalida: [422, "Modalidad inválida."],
+    });
+    void today;
+    return { household: await viewHousehold(c, userId, config) };
+  });
 }
 
 export async function createInvite(userId: string, v: unknown, origin: string) {

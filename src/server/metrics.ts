@@ -17,7 +17,7 @@ export type MetricLine = Omit<CallStats, "tools"> & {
   /** Solicitud repetida: se devolvió la respuesta anterior sin llamar al modelo. */
   duplicate?: boolean;
   /** Se respondió sin IA porque se llegó a un tope de presupuesto. */
-  overBudget?: "proyecto" | "usuario";
+  overBudget?: "proyecto" | "usuario" | "grupo";
 };
 const FILE = "metrics.jsonl";
 

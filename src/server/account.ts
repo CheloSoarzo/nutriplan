@@ -63,14 +63,26 @@ export async function exportAccount(userId: string) {
     shopping: (await c.query("select plan_id, food_id, name as nombre, category as categoria, needed as cantidad_minuta, units as unidades, unit_label, qty_text as cantidad_tuya, checked as comprado, at_home as en_casa, manual, orphan as fuera_de_minuta, updated_at, buy_text as compra_tuya, price_clp as precio, transferred_at as pasado_a_despensa from app.shopping_item order by plan_id, category, name")).rows,
     units: (await c.query("select food_id as alimento, name as unidad, grams as gramos, updated_at from app.food_unit order by food_id")).rows,
     // Fase C3: despensa, sobras, precios propios, presupuesto y meal prep.
-    pantry: (await c.query("select food_id as alimento, name as nombre, quantity as cantidad, unit as unidad, to_char(added_on, 'YYYY-MM-DD') as agregado, to_char(expires_on, 'YYYY-MM-DD') as vence, status as estado, location as ubicacion, source as origen, updated_at from app.pantry_item order by added_on")).rows,
+    pantry: (await c.query("select food_id as alimento, name as nombre, quantity as cantidad, unit as unidad, to_char(added_on, 'YYYY-MM-DD') as agregado, to_char(expires_on, 'YYYY-MM-DD') as vence, status as estado, location as ubicacion, source as origen, updated_at from app.pantry_item where household_id is null order by added_on")).rows,
     leftovers: (await c.query("select name as nombre, recipe_id as receta, portions as porciones, grams as gramos, to_char(prepared_on, 'YYYY-MM-DD') as preparada, storage as guardada_en, to_char(stored_on, 'YYYY-MM-DD') as guardada, to_char(thawed_on, 'YYYY-MM-DD') as descongelada, status as estado, exclude_from_plan as excluida_de_minutas, updated_at from app.leftover order by created_at")).rows,
-    prices: (await c.query("select food_id as alimento, name as nombre, price_clp as precio, unit_label as envase, grams as gramos, to_char(observed_on, 'YYYY-MM-DD') as fecha, store as tienda, region, source as origen, source_ref as fuente from app.food_price order by observed_on")).rows,
+    prices: (await c.query("select food_id as alimento, name as nombre, price_clp as precio, unit_label as envase, grams as gramos, to_char(observed_on, 'YYYY-MM-DD') as fecha, store as tienda, region, source as origen, source_ref as fuente from app.food_price where household_id is null order by observed_on")).rows,
     budget: (await c.query("select period as periodo, amount_clp as monto, updated_at from app.food_budget")).rows[0] ?? null,
     mealPreps: (await c.query("select plan_id, plan_version, inputs as entradas, result as resultado, created_at from app.meal_prep order by created_at")).rows,
+    // Fase C4: tu participación en grupos (solo tus datos: no incluye los perfiles ni porciones de otras personas).
+    memberships: (
+      await c.query(
+        `select h.name as grupo, m.role as rol, m.status as estado, m.display_name as nombre_visible, m.consent_version as consentimiento,
+                m.consent_at as consentimiento_desde, m.share_portions as compartir_porciones, m.share_trainings as compartir_entrenamientos,
+                m.include_individual as incluir_comidas_individuales, m.joined_at as desde, m.left_at as hasta
+           from app.household_member m left join app.household h on h.id = m.household_id
+          where m.user_id = app.current_user_id() order by m.joined_at`,
+      )
+    ).rows,
+    householdPortions: (await c.query("select plan_id, version, portions as porciones, created_at from app.household_plan_portion where user_id = app.current_user_id() order by plan_id, version")).rows,
+    householdResponses: (await c.query("select plan_id, version, decision, personal_plan_id as minuta_personal, personal_version as version_personal, at from app.household_plan_response where user_id = app.current_user_id() order by at")).rows,
   }));
   return {
-    formato: "eat4fun-exportacion-v5",
+    formato: "eat4fun-exportacion-v6",
     generado: new Date().toISOString(),
     cuenta: user ? { id: user.id, nombre: user.name, correo: user.email, creada: user.createdAt, imagen: user.image } : null,
     accesos: logins.map((l) => ({ proveedor: l.providerId, desde: l.createdAt })),
@@ -96,6 +108,9 @@ export async function exportAccount(userId: string) {
     precios_propios: own.prices,
     presupuesto: own.budget,
     meal_prep: own.mealPreps,
+    grupos: own.memberships,
+    porciones_en_grupos: own.householdPortions,
+    respuestas_a_minutas_del_grupo: own.householdResponses,
   };
 }
 

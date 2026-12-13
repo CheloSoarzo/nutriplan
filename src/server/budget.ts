@@ -98,7 +98,7 @@ export async function budgetStatus(now = Date.now(), env: Env = process.env) {
 /** Costo máximo que se reserva por respuesta (varias llamadas con herramientas). Configurable. */
 export const reservationUsd = (env: Env = process.env) => Number(env.AI_RESERVATION_USD) || 0.003;
 
-export type Reservation = { ok: true; id: string | null } | { ok: false; scope: "proyecto" | "usuario" };
+export type Reservation = { ok: true; id: string | null } | { ok: false; scope: "proyecto" | "usuario" | "grupo" };
 
 /**
  * Revisa el presupuesto y reserva el costo máximo de la respuesta, bajo un candado de PostgreSQL: dos solicitudes
@@ -133,6 +133,25 @@ export async function reserveBudget(userId: string, now = Date.now(), env: Env =
     if ((s.byUser.get(h) ?? 0) + mine + r > cfg.userUsd - cfg.marginUsd / 10) {
       await c.query("rollback");
       return { ok: false, scope: "usuario" };
+    }
+    // Fase C4: tope por grupo (configuración comercial versionada). Nunca sube el tope del proyecto ni el personal.
+    const group = await c.query<{ user_id: string; tier: string }>(
+      `select m.user_id, h.tier from app.household_member m join app.household h on h.id = m.household_id
+        where m.status = 'activo' and m.household_id = (select household_id from app.household_member where user_id = $1 and status = 'activo')`,
+      [userId],
+    );
+    if (group.rows.length > 1) {
+      const { commercialConfig } = await import("./commercial");
+      const cfgC = await commercialConfig();
+      const tier = cfgC.config.tiers[group.rows[0].tier as "duo"] ?? cfgC.config.tiers.familia;
+      const capUsd = tier.aiClpPerGroupMonth / usdToClp(env);
+      const hashes = group.rows.map((r) => userHash(r.user_id));
+      const spent = hashes.reduce((a, x) => a + (s.byUser.get(x) ?? 0), 0);
+      const heldG = Number((await c.query<{ t: string | null }>("select sum(usd) as t from app.ai_reservation where user_hash = any($1)", [hashes])).rows[0]?.t ?? 0);
+      if (spent + heldG + r > capUsd) {
+        await c.query("rollback");
+        return { ok: false, scope: "grupo" };
+      }
     }
     const ins = await c.query<{ id: string }>(
       "insert into app.ai_reservation (user_hash, usd, expires_at) values ($1, $2, now() + interval '2 minutes') returning id",

@@ -1,5 +1,27 @@
 # Registro de cambios
 
+## 0.9.0-c4 — 13/12/2026 · Fase C, bloque C4: Comamos juntos (pareja y familia) y consolidación
+
+Rama `claude/project-thread-rnp1ff` (PR 9); no desplegado. Detalle en `docs/fase-c4.md`.
+
+- **Grupos de adultos con cuenta propia** (migraciones 019–021): crear, invitar por correo (atado a esa identidad),
+  enlace o código (un uso, vencen, revocables, solo hash en la base, intentos limitados), aceptar con nombre visible y
+  consentimiento revocable, roles propietario/integrante, permisos, transferir, quitar, salir y eliminar.
+- **Privacidad por defecto:** nadie, ni quien administra, ve peso, objetivos, diario, salud o conversaciones de otra
+  persona; las porciones ajenas solo si su dueña lo autoriza; revocar invalida al instante su perfil compartido y las
+  propuestas pendientes (el diario no cambia).
+- **Minuta del grupo** con porciones individuales del motor existente (sin multiplicador fijo), mismo plato, base común
+  con variantes o preparaciones separadas; alergias nunca ignoradas; cambios como propuestas con vista previa; la
+  minuta personal cambia solo al aceptar.
+- **Compras consolidadas, despensa compartida** (movimientos confirmados, sin negativos ni dobles descuentos),
+  **presupuesto y precios del grupo, meal prep familiar, PDF familiares** (detallado, refrigerador, compras, meal prep).
+- Asistente: 8 pedidos del grupo sin IA. «¿Qué podemos cocinar?» con la despensa del grupo.
+- **Modalidades preliminares** Individual $5.000 / Dúo $7.990 / Familia $12.990 en configuración central versionada,
+  sin cobros. Tope de IA por grupo dentro del tope del proyecto (sin subirlo).
+- **Panel de administración** con paginación real, búsqueda, filtros, orden y totales (probado con 10.000 cuentas
+  sintéticas), métricas de uso desde eventos reales sin datos de salud. Exportación v6.
+- Pruebas: 413 unitarias (PG16 y PG17) y 98 E2E (PG16 y PG17). 0 tokens de Gemini.
+
 ## 0.9.0-c3 — 13/12/2026 · Fase C, bloque C3: vida real, FUN, despensa, compras y meal prep
 
 Rama `claude/project-thread-rnp1ff` (PR 9); no desplegado. Detalle en `docs/fase-c3.md`.

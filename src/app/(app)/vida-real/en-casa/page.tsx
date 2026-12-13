@@ -32,11 +32,16 @@ export default function EnCasa() {
   const [error, setError] = useState<string | null>(null);
   const [swap, setSwap] = useState<KitchenOption | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  // «¿Qué podemos cocinar con lo que tenemos?» (C4): con ?grupo=1 se usa la despensa compartida.
+  const [group, setGroup] = useState<boolean | null>(null);
+  useEffect(() => setGroup(new URLSearchParams(window.location.search).get("grupo") === "1"), []);
 
   useEffect(() => {
+    if (group === null) return;
     let alive = true;
     setRes(null);
-    void kitchen({ moment: moment || undefined, maxActive: time, ref: meal?.ref }).then((r) => {
+    setError(null);
+    void kitchen({ moment: moment || undefined, maxActive: time, ...(group ? { grupo: true } : { ref: meal?.ref }) }).then((r) => {
       if (!alive) return;
       if (r.ok) setRes(r);
       else setError(r.error);
@@ -44,7 +49,7 @@ export default function EnCasa() {
     return () => {
       alive = false;
     };
-  }, [moment, time, meal?.ref]);
+  }, [moment, time, meal?.ref, group]);
 
   const addMissing = async (o: KitchenOption) => {
     const plan = meal?.planId ?? days?.[0]?.planId;
@@ -58,7 +63,8 @@ export default function EnCasa() {
 
   return (
     <main>
-      <PageHeader title="Cocina con lo que tienes" back="/vida-real" />
+      <PageHeader title={group ? "¿Qué podemos cocinar?" : "Cocina con lo que tienes"} back={group ? "/juntos/despensa" : "/vida-real"} />
+      {group && <p className="mb-2 rounded-2xl bg-surface-2 p-3 text-[13px]" data-testid="cocina-grupo">Con la despensa compartida del grupo. Solo aparecen recetas compatibles con todas las personas que autorizaron su perfil.</p>}
       <div className="flex flex-wrap gap-2">
         {MOMENTS.map(([id, l]) => (
           <Choice key={id} on={moment === id} onClick={() => setMoment(id)}>
@@ -73,12 +79,12 @@ export default function EnCasa() {
           </Choice>
         ))}
       </div>
-      <details className="mt-3 rounded-2xl bg-surface-2 p-3 text-[14px]">
+      {!group && <details className="mt-3 rounded-2xl bg-surface-2 p-3 text-[14px]">
         <summary className="min-h-11 cursor-pointer font-semibold leading-[44px]">Reemplazar una comida de mi minuta (opcional)</summary>
         <div className="mt-2">
           <MealPicker days={days} selected={meal ? [meal.ref] : []} onToggle={(p) => setMeal(meal?.ref === p.ref ? null : p)} />
         </div>
-      </details>
+      </details>}
 
       {error && <ErrorNote>{error}</ErrorNote>}
       {!res && !error && <p className="mt-4 flex items-center gap-2 text-[14px] text-ink-3"><Loader2 className="size-4 animate-spin" /> Revisando tu despensa…</p>}
@@ -109,7 +115,7 @@ export default function EnCasa() {
                       Usar en {meal.label.toLowerCase()}
                     </button>
                   )}
-                  {o.missing.length > 0 && (
+                  {!group && o.missing.length > 0 && (
                     <button onClick={() => void addMissing(o)} className="h-11 flex-1 rounded-xl bg-surface-2 text-[13px] font-semibold">
                       Agregar lo que falta
                     </button>

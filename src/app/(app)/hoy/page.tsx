@@ -8,6 +8,7 @@ import { usePrototype, useDay } from "@/components/prototype-provider";
 import { AddTraining } from "@/components/add-training";
 import { Card, Chip, MacroBars, Ring, SectionTitle, cx } from "@/components/ui";
 import { ProfileNotice } from "@/components/profile-notice";
+import { PendingInviteBanner } from "@/components/pending-invite";
 import { MealCard } from "@/components/meal-card";
 import { FuelSteps } from "@/components/fuel-steps";
 import { AssistantCard } from "@/components/assistant-card";
@@ -51,6 +52,7 @@ export default function Hoy() {
       </div>
       <h1 className="mt-0.5 text-[22px] font-semibold leading-tight tracking-tight">{render("saludo", profile, {}, { variant: Number(TODAY.slice(8)) })}</h1>
 
+      <PendingInviteBanner />
       <ProfileNotice extra={day.notices} />
 
       <AssistantCard

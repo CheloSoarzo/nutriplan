@@ -103,6 +103,11 @@ function create() {
             if (!signupAllowed(user.email, env))
               throw new APIError("FORBIDDEN", { message: CLOSED_MESSAGE });
           },
+          // Métrica comercial (fase C4): solo el evento y un identificador cifrado; nunca el correo.
+          after: async (user) => {
+            const { recordEvent } = await import("./events");
+            void recordEvent("cuenta_creada", user.id);
+          },
         },
       },
     },

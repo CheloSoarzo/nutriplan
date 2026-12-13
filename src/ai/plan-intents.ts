@@ -191,7 +191,82 @@ function changeMeal(t: string, s: UserSnapshot, plan: PlanContext): PlanIntent |
 }
 
 /** Reconoce un pedido sobre la minuta. null = no es de minuta (sigue el flujo normal del asistente). */
+// ---------- Comamos juntos (fase C4) ----------
+// Pedidos en plural o para el grupo. Se resuelven sin IA y sin datos de otras personas: el asistente solo abre la
+// pantalla del grupo, donde el servidor valida membresía y permisos, muestra el efecto y pide confirmación.
+const WE = /\b(nuestra|nuestro|nuestras|nuestros|los dos|las dos|ambos|ambas|juntos|juntas|familiar|en familia|para la familia|mi pareja|para los \d|para las \d|queremos|podemos|tenemos|comamos|vamos a comer|nos)\b/;
+const ONLY_ME = /\b(solamente|solo|sólo) (mi|el mio|lo mio)\b/;
+
+export function groupIntent(text: string): PlanIntent | null {
+  const t = plain(text);
+  const slot = SLOTS.find(([re]) => re.test(t));
+  if (ONLY_ME.test(t) && CHANGE.test(t) && slot)
+    return {
+      intent: "grupo_cambiar_solo_mio",
+      text: `Si ${slot[2]} es una comida compartida, en la minuta del grupo toca «Quiénes» para quedar fuera solo tú, o «Mi porción» para ajustar solo tu cantidad. Si es una comida individual, cámbiala en tu minuta personal: no afecta a nadie más.`,
+      actions: [
+        { kind: "open", label: "Minuta del grupo", href: "/juntos/minuta" },
+        { kind: "open", label: "Mi minuta", href: "/plan" },
+      ],
+      suggestions: [],
+    };
+  if (!WE.test(t)) return null;
+  if (/\b(organiza|organizame|planifica|arma|armanos|haz|haznos|genera)\b.*\b(alimentacion|minuta|comidas|menu|semana)\b/.test(t) && !MEAL_PREP.test(t))
+    return {
+      intent: "grupo_minuta",
+      text: "Te dejo el generador de la minuta del grupo: eligen qué comidas comparten y quiénes participan. Cada persona recibe su porción según su propio perfil, y su minuta personal cambia solo si acepta.",
+      actions: [{ kind: "open", label: "Armar minuta del grupo", href: "/juntos/minuta" }],
+      suggestions: ["Haz una lista de compras para los dos"],
+    };
+  if (/\b(lo mismo|mismo plato|misma comida)\b/.test(t) && /\b(cantidad|cantidades|porcion|porciones|distint|diferent)/.test(t))
+    return {
+      intent: "grupo_porciones",
+      text: "Eso es justo «Comamos juntos»: el mismo plato para el grupo y una porción distinta para cada persona, calculada con su propio perfil (sin multiplicar por un número fijo). Nadie ve cuánto come la otra persona, salvo que lo autorice.",
+      actions: [{ kind: "open", label: "Comamos juntos", href: "/juntos" }],
+      suggestions: ["Organiza nuestra alimentación de la próxima semana"],
+    };
+  if (SHOPPING.test(t) || /\b(lista|compras|supermercado)\b/.test(t))
+    return {
+      intent: "grupo_compras",
+      text: "La lista del grupo suma las porciones de todas las personas sin contar doble y descuenta lo que ya hay en la despensa compartida. Pueden marcar lo comprado, anotar precios y pasarlo a la despensa.",
+      actions: [{ kind: "open", label: "Compras del grupo", href: "/juntos/compras" }],
+      suggestions: [],
+    };
+  if (PANTRY_COOK.test(t) || /\b(con lo que (tenemos|hay))\b/.test(t))
+    return {
+      intent: "grupo_cocina",
+      text: "Reviso la despensa compartida y propongo recetas compatibles con todas las personas que autorizaron su perfil.",
+      actions: [{ kind: "open", label: "¿Qué podemos cocinar?", href: "/vida-real/en-casa?grupo=1" }],
+      suggestions: [],
+    };
+  if (MEAL_PREP.test(t) || /\b(cocinar el domingo|cocinar para la semana)\b/.test(t))
+    return {
+      intent: "grupo_meal_prep",
+      text: "En la minuta del grupo toca «Meal prep»: suma las preparaciones de todos, ordena las tareas y muestra el reparto por persona, con los mismos límites de conservación de siempre.",
+      actions: [{ kind: "open", label: "Minuta del grupo", href: "/juntos/minuta" }],
+      suggestions: [],
+    };
+  const fun = FUN_DISHES.find(([re]) => re.test(t));
+  if (fun || EAT_OUT.test(t))
+    return {
+      intent: "grupo_fun",
+      text: "En la minuta del grupo, en esa comida, toca «FUN» para elegir un plato compatible con todas las personas o «Afuera» si van a salir. Cada porción es individual, nadie está obligado a participar y no hay que compensar después.",
+      actions: [{ kind: "open", label: "Minuta del grupo", href: "/juntos/minuta" }],
+      suggestions: [],
+    };
+  if (DOWNLOAD.test(t))
+    return {
+      intent: "grupo_descargar",
+      text: "Abre la minuta del grupo y elige el PDF: detallado, para el refrigerador, lista de compras o meal prep. No incluye medidas corporales, objetivos ni datos de salud, y las porciones de otras personas solo aparecen si lo autorizaron.",
+      actions: [{ kind: "open", label: "Minuta del grupo", href: "/juntos/minuta" }],
+      suggestions: [],
+    };
+  return null;
+}
+
 export function planIntent(text: string, s: UserSnapshot): PlanIntent | null {
+  const group = groupIntent(text);
+  if (group) return group;
   const t = plain(text);
   const plan = s.plan ?? null;
   const noPlan = (what: string): PlanIntent => ({

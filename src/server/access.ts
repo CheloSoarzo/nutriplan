@@ -49,30 +49,7 @@ export type AccountListItem = {
   allowed: boolean;
 };
 
-export async function listAccounts(): Promise<AccountListItem[]> {
-  const pool = db();
-  const users = await pool.query<{ id: string; name: string; email: string; createdAt: Date }>(
-    'select id, name, email, "createdAt" from "user" order by "createdAt" desc limit 500',
-  );
-  const out: AccountListItem[] = [];
-  for (const u of users.rows) {
-    const r = await ensureRow(u.id);
-    const s = accessState(r, { admin: isAdmin({ id: u.id, email: u.email, name: u.name }), mode: accessMode() });
-    out.push({
-      id: u.id,
-      name: u.name,
-      email: u.email,
-      createdAt: u.createdAt.toISOString(),
-      status: r.status,
-      trialEndsAt: r.trial_ends_at?.toISOString() ?? null,
-      paidUntil: r.paid_until?.toISOString() ?? null,
-      note: r.note,
-      state: s.kind,
-      allowed: s.allowed,
-    });
-  }
-  return out;
-}
+// La lista de cuentas para el panel está en server/admin.ts (paginación real en PostgreSQL, fase C4.3).
 
 export type AccessAction =
   | { type: "activate"; days: number | null }

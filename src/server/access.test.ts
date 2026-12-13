@@ -31,7 +31,8 @@ suite("habilitación de cuentas en PostgreSQL", () => {
   });
 
   it("activar 30 días, pausar y reactivar sin vencimiento", async () => {
-    const { getAccess, changeAccess, listAccounts } = await import("./access");
+    const { getAccess, changeAccess } = await import("./access");
+    const { listAccountsPage } = await import("./admin");
     await changeAccess(OLD, { type: "activate", days: 30 }, "admin@ejemplo.cl");
     const a = await getAccess(user(OLD));
     expect(a).toMatchObject({ allowed: true, kind: "paid" });
@@ -41,7 +42,7 @@ suite("habilitación de cuentas en PostgreSQL", () => {
     await changeAccess(OLD, { type: "activate", days: null }, "admin@ejemplo.cl");
     expect(await getAccess(user(OLD))).toMatchObject({ allowed: true, kind: "active" });
     await changeAccess(OLD, { type: "note", note: "pagó efectivo" }, "admin@ejemplo.cl");
-    const row = (await listAccounts()).find((x) => x.id === OLD);
+    const row = (await listAccountsPage({ q: OLD })).items.find((x) => x.id === OLD);
     expect(row).toMatchObject({ note: "pagó efectivo", status: "active", allowed: true });
   });
 

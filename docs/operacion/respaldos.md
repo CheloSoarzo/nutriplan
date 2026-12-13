@@ -181,6 +181,29 @@ docker compose -f /opt/eat4fun/docker-compose.yml exec -T postgres psql -U eat4f
       and relname in ('pantry_item','leftover','food_price','food_budget','meal_prep')"   # esperado: 5 filas con t
 ```
 
+## 6 quinquies. Fase C4: migraciones 019, 020 y 021
+
+| Archivo | Qué agrega |
+|---|---|
+| `019_households.sql` | Grupos «Comamos juntos»: `app.household`, `household_member`, `household_invite` (solo hashes de token y código), `household_planning_profile`, `household_audit`, `commercial_config` (versionada) y `product_event` (métricas sin datos de salud). Funciones SECURITY DEFINER con `search_path = app, pg_temp`, `execute` solo para `eat4fun_app`. Índices del panel en `"user"` |
+| `020_household_planning.sql` | Minuta del grupo (`household_plan`, versiones inmutables, porciones por persona, respuestas), compras, necesidades individuales, presupuesto y movimientos de despensa. Columna `household_id` (nula) en `pantry_item` y `food_price`; la política personal queda limitada a `household_id is null` |
+| `021_c4_admin.sql` | Lectura de totales de grupos para `eat4fun_web` (si existe), índices del panel y `app.set_household_tier` |
+
+No modifica ni borra filas existentes (las despensas y precios actuales quedan con `household_id` nulo, o sea
+personales, como hoy). Requiere respaldo verificado antes. Verificación de solo lectura después de migrar:
+
+```sh
+docker compose -f /opt/eat4fun/docker-compose.yml exec -T postgres psql -U eat4fun -Atc \
+  "select relname, relforcerowsecurity from pg_class
+    where relnamespace = 'app'::regnamespace and relname like 'household%' order by 1"   # todas con t
+docker compose -f /opt/eat4fun/docker-compose.yml exec -T postgres psql -U eat4fun -Atc \
+  "select proname, prosecdef, proconfig from pg_proc
+    where pronamespace = 'app'::regnamespace and proname like '%household%'"           # prosecdef t y search_path fijo
+```
+
+Si producción se conecta como `eat4fun_web`, confirmar además `pg_has_role('eat4fun_web','eat4fun_app','member')`
+y que exista la política `web_admin_read` en `app.household` (la crea 021).
+
 ## 7. Tokens de Google guardados (opcional, con respaldo previo)
 
 eat4fun solo usa Google para entrar; no llama a APIs de Google en nombre de la persona. Desde la 0.8.0 los

@@ -121,3 +121,29 @@ describe("Modo vida real en el asistente (C3, sin IA)", () => {
     expect(planIntent("Cámbiame el almuerzo del miércoles", withPlan)!.intent).toBe("cambiar_comida_minuta");
   });
 });
+
+describe("pedidos del grupo «Comamos juntos» (fase C4, sin IA)", () => {
+  const cases: [string, string, string][] = [
+    ["Organiza nuestra alimentación de la próxima semana", "grupo_minuta", "/juntos/minuta"],
+    ["Queremos comer lo mismo, pero distintas cantidades", "grupo_porciones", "/juntos"],
+    ["Haz una lista de compras para los dos", "grupo_compras", "/juntos/compras"],
+    ["¿Qué podemos cocinar con lo que tenemos?", "grupo_cocina", "/vida-real/en-casa?grupo=1"],
+    ["Cambia solamente mi almuerzo", "grupo_cambiar_solo_mio", "/juntos/minuta"],
+    ["Queremos comer sushi el viernes", "grupo_fun", "/juntos/minuta"],
+    ["Organiza nuestro meal prep del domingo", "grupo_meal_prep", "/juntos/minuta"],
+    ["Descarga nuestra minuta familiar", "grupo_descargar", "/juntos/minuta"],
+  ];
+  for (const [text, intent, href] of cases)
+    it(`«${text}»`, () => {
+      const r = planIntent(text, base)!;
+      expect(r.intent).toBe(intent);
+      expect(r.actions[0]).toMatchObject({ kind: "open", href });
+      // Nunca afirma haber guardado nada ni menciona datos de otra persona.
+      expect(r.text).not.toMatch(/guard[ée]|listo, ya|peso|kg\b/i);
+    });
+  it("los pedidos individuales siguen igual", () => {
+    expect(planIntent("Descarga mi minuta", withPlan)!.intent).toBe("descargar_minuta");
+    expect(planIntent("¿Qué puedo cocinar con lo que tengo?", base)!.intent).not.toMatch(/^grupo/);
+    expect(planIntent("Muéstrame mi lista de supermercado", withPlan)!.intent).toBe("ver_lista_compras");
+  });
+});

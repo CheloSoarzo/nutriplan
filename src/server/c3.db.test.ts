@@ -360,7 +360,7 @@ suite("fase C3 (PostgreSQL)", () => {
   it("exportar incluye lo nuevo (v5); eliminar la cuenta lo borra todo", async () => {
     const { exportAccount, deleteAccount } = await import("./account");
     const x = (await exportAccount(A)) as Record<string, unknown>;
-    expect(x.formato).toBe("eat4fun-exportacion-v5");
+    expect(x.formato).toBe("eat4fun-exportacion-v6");
     expect((x.despensa as unknown[]).length).toBeGreaterThan(3);
     expect((x.sobras as unknown[]).length).toBeGreaterThan(2);
     expect((x.precios_propios as unknown[]).length).toBe(1);

@@ -67,7 +67,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           qr: flag("qr", false),
           appUrl: process.env.BETTER_AUTH_URL || url.origin,
           generatedAt,
-          family: { group: data.group, qrPath: `/juntos/minuta?id=${id}` },
+          family: { group: data.group, qrPath: `/juntos/minuta/${id}` },
         },
         { book: loadBook(), foods: data.foods, shopping: data.shopping, alternatives: () => [] },
       );

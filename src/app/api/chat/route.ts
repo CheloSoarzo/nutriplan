@@ -34,6 +34,7 @@ const IMAGE_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const BUDGET_TEXT = {
   proyecto: "Se alcanzó el presupuesto de IA de este mes.",
   usuario: "Llegaste al tope de uso de IA de este mes.",
+  grupo: "Tu grupo llegó al tope de uso de IA de este mes.",
 };
 
 const LIMIT_TEXT = {

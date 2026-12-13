@@ -11,6 +11,7 @@ import type { Moment, PlanOptions } from "@/core/planner";
 import { asUser } from "./db";
 import { loadCatalog, searchCatalogFoods } from "./catalog";
 import { budgetRow, leftoverRows, pantryRows, priceRows } from "./kitchen-data";
+import { planningProfiles } from "./households";
 import { context, loadBook, person, PlanError, planCatalog, plannedMealIn, shoppingPlan, viewIn } from "./plans";
 
 const UUID = /^[0-9a-f-]{36}$/;
@@ -263,14 +264,24 @@ export async function kitchenOptions(userId: string, v: unknown, today = localDa
     const p = await person(c, today);
     const { foods } = await planCatalog();
     const ctx = context(p, loadBook(), foods, BASE_OPTIONS);
-    const target = await mealTarget(c, x.ref);
-    const pantry = (await pantryRows(c)).map((r) => ({ foodId: r.foodId, name: r.name, grams: r.unit === "unidad" ? null : r.quantity, expiresOn: r.expiresOn }));
+    // Fase C4: «¿Qué podemos cocinar con lo que tenemos?» usa la despensa del grupo y respeta lo bloqueado para
+    // cada persona que autorizó su perfil (sin decir de quién es cada restricción).
+    const hid = x.grupo === true ? ((await c.query<{ id: string | null }>("select app.my_household() as id")).rows[0]?.id ?? null) : null;
+    if (x.grupo === true && !hid) throw new PlanError(404, "No perteneces a un grupo.");
+    if (hid) {
+      const blocked = { ...ctx.rules.blocked };
+      for (const m of await planningProfiles(c, hid)) for (const id of m.profile?.blocked ?? []) blocked[id] ??= "no compatible con una persona del grupo";
+      ctx.rules = { ...ctx.rules, blocked };
+    }
+    const target = hid ? null : await mealTarget(c, x.ref);
+    const pantry = (await pantryRows(c, false, hid)).map((r) => ({ foodId: r.foodId, name: r.name, grams: r.unit === "unidad" ? null : r.quantity, expiresOn: r.expiresOn }));
     const options = cookWithWhatYouHave(pantry, ctx, today, { moment: moment ?? (target?.meal.slot as Moment | undefined), maxActive: maxActive ?? null, targetKcal: target?.meal.totals.kcal ?? null, limit: 8 });
     return {
       pantryCount: pantry.length,
       expired: pantry.filter((r) => pantryState(r.expiresOn, today) === "vencido").map((r) => r.name),
       target: target ? { ref: target.ref, date: target.date, title: target.meal.title, kcal: target.meal.totals.kcal } : null,
       options,
+      group: !!hid,
       note: "Que un alimento esté en tu despensa no significa que esté en buen estado: revisa fecha, olor y aspecto antes de usarlo.",
     };
   });

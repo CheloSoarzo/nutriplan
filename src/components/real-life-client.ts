@@ -56,7 +56,7 @@ export const deletePrice = (id: string) => call<{ ok: true }>(`/api/prices/${id}
 export const putBudget = (body: { period?: string; amountClp: number | null; version?: number }) => call<{ budget: BudgetView }>("/api/budget", { method: "PUT", body: JSON.stringify(body) });
 
 export type MealTarget = { ref: string; date: string; title: string; kcal: number } | null;
-export const kitchen = (body: { moment?: string; maxActive?: number | null; ref?: string }) =>
+export const kitchen = (body: { moment?: string; maxActive?: number | null; ref?: string; grupo?: boolean }) =>
   call<{ pantryCount: number; expired: string[]; target: MealTarget; options: KitchenOption[]; note: string }>("/api/kitchen", { method: "POST", body: JSON.stringify(body) });
 export const eatOut = (body: { place: string; menu?: string; ref?: string }) =>
   call<{ place: string; label: string; tip: string; target: MealTarget; options: EatOutOption[]; unmatched: string[]; matched: { text: string; food: string }[]; notes: string[] }>("/api/eat-out", {

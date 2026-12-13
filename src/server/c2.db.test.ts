@@ -279,7 +279,7 @@ suite("fase C2 (PostgreSQL)", () => {
   it("exportar incluye minutas, versiones, compras y unidades; eliminar la cuenta borra todo", async () => {
     const { exportAccount, deleteAccount } = await import("./account");
     const x = (await exportAccount(A)) as Record<string, unknown>;
-    expect(x.formato).toBe("eat4fun-exportacion-v5");
+    expect(x.formato).toBe("eat4fun-exportacion-v6");
     expect((x.minutas as unknown[]).length).toBeGreaterThanOrEqual(3);
     expect((x.lista_de_compras as unknown[]).length).toBeGreaterThan(0);
     expect((x.unidades_propias as unknown[]).length).toBe(1);

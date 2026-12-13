@@ -274,7 +274,7 @@ begin
   if inv.revoked_at is not null then return 'revocada'; end if;
   if inv.expires_at <= now() then return 'vencida'; end if;
   if inv.channel = 'correo' then
-    select lower(email) into my_email from "user" where id = me;
+    select lower(email) into my_email from public."user" where id = me;
     if my_email is distinct from inv.email then return 'correo_distinto'; end if;
   end if;
   if exists (select 1 from app.household_member where user_id = me and status = 'activo') then return 'ya_en_grupo'; end if;
