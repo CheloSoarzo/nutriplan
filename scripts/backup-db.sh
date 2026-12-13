@@ -18,7 +18,10 @@ set -euo pipefail
 # Alternativa anterior: BACKUP_KEY_FILE (clave simétrica; el servidor también podría descifrar).
 if [ -z "$BACKUP_AGE_RECIPIENT" ]; then : "${BACKUP_KEY_FILE:?Falta BACKUP_AGE_RECIPIENT (recomendado) o BACKUP_KEY_FILE}"; fi
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/eat4fun}"
-KEEP_DAYS="${KEEP_DAYS:-14}"
+# Retención máxima 14 días (decisión del propietario, sujeta a revisión legal). -mtime +13 borra lo que tiene 14 días
+# o más; como corre a diario, ninguna copia local supera ~14 días. En R2 manda la regla de ciclo de vida (ver
+# procedimiento de puesta en marcha).
+KEEP_DAYS="${KEEP_DAYS:-13}"
 mkdir -p "$BACKUP_DIR"
 umask 077
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
@@ -40,13 +43,25 @@ if [ "$(${PSQL:-psql} "$DATABASE_URL" -X -At -c "select to_regclass('app.deletio
   ${PSQL:-psql} "$DATABASE_URL" -X -At -c "\\copy (select id_hash, deleted_at from app.deletion_ledger order by deleted_at) to stdout with (format csv)" > "$bajas"
   echo "registro de bajas: $(basename "$bajas") ($(wc -l < "$bajas") bajas)"
 fi
+# Roles (sin contraseñas) y huellas del contenido, para restaurar con los dueños y roles reales y comprobar la copia
+# en un entorno aislado (scripts/restore-aislado.sh). Las huellas solo coinciden exactamente si no hubo escrituras
+# entre el volcado y las huellas (ventana de mantenimiento); fuera de ella sirven como referencia de conteos.
+roles="$BACKUP_DIR/roles-$stamp.sql"
+${PG_DUMPALL:-pg_dumpall} --roles-only --no-role-passwords -d "$DATABASE_URL" > "$roles"
+if [ -n "$BACKUP_AGE_RECIPIENT" ]; then
+  huellas="$BACKUP_DIR/huellas-$stamp.txt.age"
+  ${PSQL:-psql} "$DATABASE_URL" -X -q -At -v ON_ERROR_STOP=1 < "$(dirname "$0")/../db/ops/huellas.sql" | age -r "$BACKUP_AGE_RECIPIENT" -o "$huellas"
+fi
 if [ -n "${BACKUP_S3_URI:-}" ]; then
-  # R2 u otro S3 compatible: BACKUP_S3_ENDPOINT=https://<cuenta>.r2.cloudflarestorage.com
+  # R2 u otro S3 compatible: BACKUP_S3_ENDPOINT=https://<cuenta>.eu.r2.cloudflarestorage.com (jurisdicción UE)
+  # AWS permite usar aws-cli en Docker sin instalarlo en el servidor (ver deploy/ops/respaldo.env.ejemplo).
   # Con bloqueo de retención en el bucket (R2 bucket locks) ni esta credencial puede borrar ni sobrescribir copias.
-  s3() { aws ${BACKUP_S3_ENDPOINT:+--endpoint-url "$BACKUP_S3_ENDPOINT"} s3 cp --only-show-errors "$@"; }
+  s3() { ${AWS:-aws} ${BACKUP_S3_ENDPOINT:+--endpoint-url "$BACKUP_S3_ENDPOINT"} s3 cp --only-show-errors "$@"; }
   s3 "$out" "$BACKUP_S3_URI/"
   s3 "$out.sha256" "$BACKUP_S3_URI/"
   if [ -f "$bajas" ]; then s3 "$bajas" "$BACKUP_S3_URI/bajas/"; fi
+  s3 "$roles" "$BACKUP_S3_URI/"
+  if [ -n "${huellas:-}" ]; then s3 "$huellas" "$BACKUP_S3_URI/"; fi
   echo "copia externa: $BACKUP_S3_URI/$(basename "$out")"
 fi
-find "$BACKUP_DIR" \( -name 'eat4fun-*.dump.enc*' -o -name 'eat4fun-*.dump.age*' -o -name 'bajas-*.csv' \) -mtime +"$KEEP_DAYS" -delete
+find "$BACKUP_DIR" \( -name 'eat4fun-*.dump.enc*' -o -name 'eat4fun-*.dump.age*' -o -name 'bajas-*.csv' -o -name 'roles-*.sql' -o -name 'huellas-*.txt.age' \) -mtime +"$KEEP_DAYS" -delete

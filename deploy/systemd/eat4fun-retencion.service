@@ -1,0 +1,7 @@
+[Unit]
+Description=Retención de datos técnicos de eat4fun (db/ops/retencion.sql)
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/eat4fun/respaldo.env
+ExecStart=/bin/sh -c 'docker compose -f "$COMPOSE_FILE" exec -T postgres psql -U postgres -d eat4fun -X -q -v ON_ERROR_STOP=1 < "$E4F_DIR"/releases/actual/db/ops/retencion.sql'

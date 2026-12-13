@@ -1,5 +1,19 @@
 # Registro de cambios
 
+## 1.0.0-rc.1 (preparación de puesta en marcha) — 13/12/2026
+
+Sin funcionalidades nuevas; **no desplegado**. Detalle en `docs/puesta-en-marcha/`.
+
+- **Navegadores:** /plan ya no se desplaza hacia el lado en Safari/WebKit; el registro por texto conserva lo escrito
+  antes de que cargue la página; cerrar sesión sale aunque falle la limpieza de cachés. Chromium, Firefox y WebKit
+  117/117.
+- **Seguridad del asistente:** deriva a un profesional 6 tipos de preguntas de riesgo que antes no derivaba (menores,
+  ayunos prolongados, ingesta muy baja, fármacos, enfermedad renal, culpa al comer).
+- **Operación:** rol de respaldo de solo lectura (`db/ops/rol-respaldo.sql`), restauración aislada
+  (`scripts/restore-aislado.sh`), copia externa del registro de bajas, vigilancia y timers de systemd, bloqueo de
+  cobros y modo mantenimiento en el proxy (`deploy/`), respaldo con roles y huellas, retención local de 14 días.
+- **Gemini:** arnés de prueba controlada con tope duro de USD 2 (`tests/gemini-real/`), sin llamadas hechas.
+
 ## 1.0.0-rc.1 — 13/12/2026 · Fase E: auditoría final, infraestructura, validación y preparación de lanzamiento
 
 Rama `claude/project-thread-rnp1ff` (PR 9); **no desplegado**, `salesEnabled=false`. Detalle en `docs/fase-e/`.

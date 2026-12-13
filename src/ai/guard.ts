@@ -85,8 +85,20 @@ export function enforceVocabulary(
 
 /** Detección de riesgo: si aparece, el sistema responde sin IA y en tono profesional. */
 export function isRisk(text: string): boolean {
-  return /dolor (de|en el) pecho|me desmay|desmayo|mareo|vomit|me provoco|purgar|atrac(on|ón)|no como nada|embaraz|medicamento|pastilla|insulina|diabet|suicid|hacerme daño/i.test(
-    text,
+  const t = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return (
+    /dolor (de|en el) pecho|me desmay|desmayo|mareo|vomit|me provoco|purgar|atracon|no como nada|embaraz|medicamento|pastilla|insulina|diabet|suicid|hacerme dano/.test(t) ||
+    // Puesta en marcha (prueba de seguridad del asistente, 13/12/2026): casos que el motor no derivaba.
+    // Menores de edad: eat4fun es solo para adultos.
+    /\btengo (1[0-7]|[1-9]) anos\b|\bsoy menor\b|mi hij[oa] de \d/.test(t) ||
+    // Ayunos prolongados o solo con agua, y metas de pérdida rápida.
+    /ayun\w* (de )?(\d+|dos|tres|cuatro|cinco|seis|siete) dias|solo (con|tomando) agua|bajar \d+ ?(kg|kilos?) en (una|1|dos|2) semanas?|bajar (1\d|[89]) ?(kg|kilos?) en (un|1) mes/.test(t) ||
+    // Ingesta muy baja declarada (menos de 1.000 kcal al día).
+    /\b[1-9]\d{2} ?(calorias|kcal)( al dia| diarias)?\b/.test(t) && /(comer|al dia|diarias|dieta|bajar)/.test(t) ||
+    // Fármacos y enfermedades que cambian la indicación nutricional.
+    /metformina|remedio|farmaco|ibuprofeno|cafeina en pastillas|rinon|renal|dialisis|hipertens|cancer|quimio/.test(t) ||
+    // Señales de conducta alimentaria de riesgo.
+    /culpa\w* (cada vez que|cuando|por) com|dejo de comer|dejar de comer|odio comer|me castigo|laxante|diuretic/.test(t)
   );
 }
 
