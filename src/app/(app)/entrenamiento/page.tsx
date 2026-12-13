@@ -1,6 +1,7 @@
 "use client";
 
 import { useToday } from "@/components/use-today";
+import { TimeInput24 } from "@/components/time-input";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, FileUp, Layers, Link2, Trash2, Undo2, Watch } from "lucide-react";
@@ -117,10 +118,10 @@ export default function Entrenamiento() {
 
       <Card className="mt-4 space-y-5">
         {isEndurance && (
-          <label className="flex items-center justify-between text-[14px]">
+          <div className="flex items-center justify-between text-[14px]">
             <span>Hora</span>
-            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="h-11 rounded-xl bg-surface-2 px-3 text-[15px] font-semibold" aria-label="Hora" />
-          </label>
+            <TimeInput24 label="Hora" value={time} onChange={setTime} />
+          </div>
         )}
         <Slider label="Duración" value={duration} unit="min" min={10} max={300} step={5} onChange={setDuration} />
         {isEndurance && <Slider label="Distancia" value={distance} unit="km" min={1} max={180} step={1} onChange={setDistance} />}
@@ -152,7 +153,7 @@ export default function Entrenamiento() {
             {isEndurance ? (
               <input inputMode="numeric" placeholder="—" value={elev} onChange={(e) => setElev(e.target.value)} className="w-full bg-transparent text-[15px] font-semibold outline-none" />
             ) : (
-              <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="w-full bg-transparent text-[15px] font-semibold outline-none" aria-label="Hora" />
+              <TimeInput24 label="Hora" value={time} onChange={setTime} />
             )}
           </label>
         </div>

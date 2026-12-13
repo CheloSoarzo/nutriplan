@@ -13,7 +13,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const url = new URL(request.url);
   const sp = url.searchParams;
   const flag = (k: string, def: boolean) => (sp.has(k) ? sp.get(k) === "1" : def);
-  const format = (["a", "b", "c"].includes(sp.get("formato") ?? "") ? sp.get("formato") : "a") as PdfFormat;
+  const format = (["a", "b", "c", "d"].includes(sp.get("formato") ?? "") ? sp.get("formato") : "a") as PdfFormat;
   const from = isIsoDate(sp.get("desde")) ? sp.get("desde")! : undefined;
   const to = isIsoDate(sp.get("hasta")) ? sp.get("hasta")! : undefined;
   const v = Number(sp.get("version"));

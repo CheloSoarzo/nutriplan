@@ -11,6 +11,7 @@ import { ProfileNotice } from "@/components/profile-notice";
 import { MealCard } from "@/components/meal-card";
 import { FuelSteps } from "@/components/fuel-steps";
 import { AssistantCard } from "@/components/assistant-card";
+import { RealLifeEntry } from "@/components/real-life-entry";
 import { competitionPrep, fuelPlan } from "@/core/sport-fuel";
 import { DAY_TYPE_LABEL, formatNumber } from "@/core/nutrition";
 import { render } from "@/core/personality";
@@ -72,6 +73,8 @@ export default function Hoy() {
           Ver diario{summary?.meals.length ? ` (${summary.meals.length})` : ""}
         </Link>
       </div>
+
+      {!planBlocked && <RealLifeEntry />}
 
       {lunchPending && (
       <Card className="mt-3 flex items-start gap-3 border-accent/60">

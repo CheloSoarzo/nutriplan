@@ -48,6 +48,7 @@ export function BottomNav({ demo = false }: { demo?: boolean }) {
     setOpen(false);
   }, [pathname]);
 
+  const keyboard = useKeyboardOpen();
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
   const left = TABS.slice(0, 2);
   const right = TABS.slice(2);
@@ -55,7 +56,7 @@ export function BottomNav({ demo = false }: { demo?: boolean }) {
   return (
     <>
       {/* En Hoy el asistente ya está dentro del dashboard; en el resto de pantallas queda el botón flotante. */}
-      {pathname !== "/asistente" && pathname !== "/hoy" && (
+      {!keyboard && pathname !== "/asistente" && pathname !== "/hoy" && (
         <Link
           href="/asistente"
           aria-label="Abrir asistente"
@@ -91,7 +92,7 @@ export function BottomNav({ demo = false }: { demo?: boolean }) {
         </div>
       )}
 
-      <nav aria-label="Navegación principal" className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-md border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur-xl">
+      <nav aria-label="Navegación principal" hidden={keyboard} className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-md border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur-xl">
         <div className="grid grid-cols-5 items-center px-2 pt-1.5">
           {left.map((t) => (
             <TabLink key={t.href} {...t} active={isActive(t.href)} />
@@ -142,4 +143,39 @@ function QuickButton({ open, onToggle }: { open: boolean; onToggle: () => void }
       {open ? <X className="size-7" /> : <Plus className="size-7 stroke-[2.6]" />}
     </button>
   );
+}
+
+/**
+ * Teclado en pantalla abierto (corrección C2): hay un campo de texto con foco y la ventana visible se achicó (iOS
+ * achica visualViewport; Android, la ventana). Así la barra y el botón flotante no tapan el campo ni el teclado.
+ */
+function useKeyboardOpen() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    let max = vv?.height ?? window.innerHeight;
+    const typing = () => {
+      const el = document.activeElement as HTMLElement | null;
+      if (!el) return false;
+      if (el.tagName === "TEXTAREA" || el.isContentEditable) return true;
+      return el.tagName === "INPUT" && !["checkbox", "radio", "range", "button", "submit", "file", "color"].includes((el as HTMLInputElement).type);
+    };
+    const check = () => {
+      const h = vv?.height ?? window.innerHeight;
+      if (!typing()) max = Math.max(max, h);
+      setOpen(typing() && h < max * 0.75);
+    };
+    const later = () => setTimeout(check, 50);
+    vv?.addEventListener("resize", check);
+    window.addEventListener("resize", check);
+    document.addEventListener("focusin", later);
+    document.addEventListener("focusout", later);
+    return () => {
+      vv?.removeEventListener("resize", check);
+      window.removeEventListener("resize", check);
+      document.removeEventListener("focusin", later);
+      document.removeEventListener("focusout", later);
+    };
+  }, []);
+  return open;
 }

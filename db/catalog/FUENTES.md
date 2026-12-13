@@ -101,10 +101,44 @@ no se usa (licencia ODbL, ver auditoría).
 
 ## 4 b. Biblioteca de recetas de la minuta (`recetas-minuta.json`)
 
-65 recetas chilenas simples, escritas para eat4fun (contenido propio, sin copiar recetarios). Cada una usa solo
-alimentos del catálogo, en gramos comestibles; los nutrientes se calculan con el catálogo, nunca se escriben a mano.
-Tiempo, dificultad, equipo y costo relativo (bajo/medio/alto) son estimaciones del equipo, marcadas como tales.
-Falta revisión nutricional profesional.
+**129** recetas chilenas simples (65 de C2 + 52 en C3 + 12 de Momento FUN), escritas para eat4fun (contenido propio,
+sin copiar recetarios ni apps de la competencia). Cada una usa solo alimentos del catálogo, en gramos comestibles;
+los nutrientes se calculan con el catálogo, nunca se escriben a mano. Tiempo, dificultad, equipo y costo relativo
+(bajo/medio/alto) son estimaciones del equipo, marcadas como tales. No hay duplicados (el script falla si se repite
+un id o un nombre). Falta revisión nutricional profesional.
+
+Etiquetas derivadas en `scripts/recetas-minuta.py` (no se escriben a mano, se calculan):
+
+| Etiqueta | Criterio |
+|---|---|
+| `rapida` | ≤ 10 min de trabajo activo |
+| `pocos_ingredientes` | ≤ 4 ingredientes, sin contar sal, aceite, especias y agua |
+| `economica` | costo relativo «bajo» (estimación del equipo, no precio) |
+| `once` | sirve para la once |
+| `deportista` | almuerzo o cena con ≥ 25 g de proteína y ≥ 45 g de carbohidratos por porción base (calculado con el catálogo) |
+| `vegana`, `sin_lactosa` | según los alimentos del catálogo y `alergenos.json`; no garantiza ausencia de trazas |
+
+## 4 b bis. Seguridad alimentaria (C3, `src/core/food-safety.ts`)
+
+Fuentes públicas verificables, citadas en la app y en los PDF:
+
+- USDA FSIS, *Safe Minimum Internal Temperature Chart*: aves 74 °C; carne molida 71 °C; cortes enteros de vacuno,
+  cerdo y cordero 63 °C con 3 min de reposo; pescado 63 °C; preparaciones con huevo 71 °C; sobras recalentadas 74 °C.
+- USDA FSIS, *Leftovers and Food Safety*: refrigerar dentro de 2 h (1 h si hace más de 32 °C); sobras 3 a 4 días
+  refrigeradas; congelador a −18 °C mantiene la inocuidad (la calidad baja con el tiempo).
+- USDA FSIS, *The Big Thaw*: descongelar en el refrigerador, en agua fría o en microondas (cocinar enseguida).
+- USDA FSIS, color de la carne molida: el color no indica que esté cocida; usar termómetro.
+- OMS, *Cinco claves para la inocuidad de los alimentos*.
+- Legumbres secas: remojo, botar el agua y hervir a fuego vivo 10 minutos antes de seguir a fuego bajo (nota del
+  meal prep).
+
+eat4fun propone usar una sobra hasta el día 3 (límite inferior de FSIS). No se inventan fechas de vencimiento; si el
+usuario no sabe cuándo se cocinó, se recomienda no usarla. No se garantiza ausencia de riesgo microbiológico. Las
+advertencias usan texto e ícono, no solo color.
+
+**Rendimientos crudo ↔ cocido:** no hay tabla de rendimientos con licencia en el catálogo. La cantidad cruda se estima
+con la razón de nutrientes entre la versión cruda y la cocida del mismo alimento en USDA (factor `rawFactor`) y se
+muestra como «crudo estimado ±20 %». Si no existe el par crudo/cocido, se compra la forma indicada sin convertir.
 
 ## 4 c. Tipografía y logo de los PDF
 

@@ -10,7 +10,11 @@ export async function GET(request: Request) {
   const sp = new URL(request.url).searchParams;
   const ref = sp.get("ref") ?? "";
   try {
-    return privateJson(await alternatives(g.user.id, ref, { quick: sp.get("rapida") === "1" }));
+    return privateJson(await alternatives(g.user.id, ref, {
+      quick: sp.get("rapida") === "1",
+      maxActive: /^\d{1,3}$/.test(sp.get("activo") ?? "") ? Math.min(240, Number(sp.get("activo"))) : null,
+      portable: sp.get("llevar") === "1",
+    }));
   } catch (e) {
     if (e instanceof PlanError) return privateJson({ error: e.message, ...e.extra }, { status: e.status });
     throw e;

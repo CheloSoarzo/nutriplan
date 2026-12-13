@@ -60,11 +60,17 @@ export async function exportAccount(userId: string) {
     // Fase C2: minutas con todas sus versiones, lista de compras y peso real de unidades.
     plans: (await c.query("select id, period as periodo, to_char(start_date, 'YYYY-MM-DD') as desde, to_char(end_date, 'YYYY-MM-DD') as hasta, current_version as version_vigente, status as estado, created_at, updated_at from app.meal_plan order by created_at")).rows,
     planVersions: (await c.query("select plan_id, version, reason as motivo, inputs as entradas, days as dias, totals as totales, catalog_version, recipes_version, created_at from app.meal_plan_version order by plan_id, version")).rows,
-    shopping: (await c.query("select plan_id, food_id, name as nombre, category as categoria, needed as cantidad_minuta, units as unidades, unit_label, qty_text as cantidad_tuya, checked as comprado, at_home as en_casa, manual, orphan as fuera_de_minuta, updated_at from app.shopping_item order by plan_id, category, name")).rows,
+    shopping: (await c.query("select plan_id, food_id, name as nombre, category as categoria, needed as cantidad_minuta, units as unidades, unit_label, qty_text as cantidad_tuya, checked as comprado, at_home as en_casa, manual, orphan as fuera_de_minuta, updated_at, buy_text as compra_tuya, price_clp as precio, transferred_at as pasado_a_despensa from app.shopping_item order by plan_id, category, name")).rows,
     units: (await c.query("select food_id as alimento, name as unidad, grams as gramos, updated_at from app.food_unit order by food_id")).rows,
+    // Fase C3: despensa, sobras, precios propios, presupuesto y meal prep.
+    pantry: (await c.query("select food_id as alimento, name as nombre, quantity as cantidad, unit as unidad, to_char(added_on, 'YYYY-MM-DD') as agregado, to_char(expires_on, 'YYYY-MM-DD') as vence, status as estado, location as ubicacion, source as origen, updated_at from app.pantry_item order by added_on")).rows,
+    leftovers: (await c.query("select name as nombre, recipe_id as receta, portions as porciones, grams as gramos, to_char(prepared_on, 'YYYY-MM-DD') as preparada, storage as guardada_en, to_char(stored_on, 'YYYY-MM-DD') as guardada, to_char(thawed_on, 'YYYY-MM-DD') as descongelada, status as estado, exclude_from_plan as excluida_de_minutas, updated_at from app.leftover order by created_at")).rows,
+    prices: (await c.query("select food_id as alimento, name as nombre, price_clp as precio, unit_label as envase, grams as gramos, to_char(observed_on, 'YYYY-MM-DD') as fecha, store as tienda, region, source as origen, source_ref as fuente from app.food_price order by observed_on")).rows,
+    budget: (await c.query("select period as periodo, amount_clp as monto, updated_at from app.food_budget")).rows[0] ?? null,
+    mealPreps: (await c.query("select plan_id, plan_version, inputs as entradas, result as resultado, created_at from app.meal_prep order by created_at")).rows,
   }));
   return {
-    formato: "eat4fun-exportacion-v4",
+    formato: "eat4fun-exportacion-v5",
     generado: new Date().toISOString(),
     cuenta: user ? { id: user.id, nombre: user.name, correo: user.email, creada: user.createdAt, imagen: user.image } : null,
     accesos: logins.map((l) => ({ proveedor: l.providerId, desde: l.createdAt })),
@@ -85,6 +91,11 @@ export async function exportAccount(userId: string) {
     minutas: own.plans.map((p) => ({ ...p, versiones: own.planVersions.filter((v) => v.plan_id === p.id) })),
     lista_de_compras: own.shopping,
     unidades_propias: own.units,
+    despensa: own.pantry,
+    sobras: own.leftovers,
+    precios_propios: own.prices,
+    presupuesto: own.budget,
+    meal_prep: own.mealPreps,
   };
 }
 

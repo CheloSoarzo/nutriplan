@@ -9,6 +9,7 @@ import { usePrototype } from "@/components/prototype-provider";
 
 const FORMATS = [
   ["a", "Minuta detallada", "A4 vertical: por día y comida, ingredientes, cantidades, medidas caseras, preparación y alternativas."],
+  ["d", "Minuta compacta", "A4 vertical: platos y porciones de cada día, sin instrucciones largas."],
   ["b", "Para el refrigerador", "A4 horizontal: la semana en una tabla de lunes a domingo."],
   ["c", "Lista de supermercado", "A4 vertical: por sección, con casillas y lo que ya tienes en casa."],
 ] as const;
@@ -27,7 +28,7 @@ function Opciones() {
   const qFormat = (q.get("formato") ?? "").toLowerCase();
   const { planDays } = usePrototype();
   const days = Object.values(planDays).filter((d) => d.planId === id).map((d) => d.date).sort();
-  const [format, setFormat] = useState<"a" | "b" | "c">(qFormat === "b" || qFormat === "c" ? qFormat : "a");
+  const [format, setFormat] = useState<"a" | "b" | "c" | "d">(qFormat === "b" || qFormat === "c" || qFormat === "d" ? qFormat : "a");
   const [o, setO] = useState({ bn: false, nombre: true, kcal: true, macros: true, horas: true, equiv: true, compras: false, qr: true });
   const [range, setRange] = useState<"todo" | "semana1">("todo");
   const flags = Object.entries(o).map(([k, v]) => `${k}=${v ? 1 : 0}`).join("&");

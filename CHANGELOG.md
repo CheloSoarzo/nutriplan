@@ -1,5 +1,24 @@
 # Registro de cambios
 
+## 0.9.0-c3 — 13/12/2026 · Fase C, bloque C3: vida real, FUN, despensa, compras y meal prep
+
+Rama `claude/project-thread-rnp1ff` (PR 9); no desplegado. Detalle en `docs/fase-c3.md`.
+
+- **Modo vida real** (entrada en Hoy y Plan): no tengo tiempo, voy a comer afuera, ando corto de plata, Momento FUN,
+  tengo comida en casa y cambió mi entrenamiento. Propone, muestra el efecto en el día y el usuario confirma.
+- **Momento FUN** sin «comida trampa», culpa ni compensaciones; información neutra si el día queda sobre la referencia.
+- **Despensa y sobras** persistentes (migración 018), plazos de referencia FSIS, nunca vencidos.
+- **Cocina con lo que tienes**, **meal prep** con PDF, **presupuesto** en CLP y **precios propios** (sin inventar ni
+  scraping; sin precio no hay total exacto).
+- **Compras inteligentes** con despensa: falta comprar, precio, pasar lo comprado a la despensa.
+- **129 recetas** (52 nuevas + 12 FUN) con etiquetas calculadas y notas de seguridad alimentaria con fuentes.
+- **PDF** rediseñados (logo y contraste, paginación sin páginas de una comida, refrigerador más grande) + formato
+  compacto y PDF de meal prep.
+- **Correcciones C2:** encabezados, barra y botón con teclado, safe areas, modales, hora de 24 h, contraste, selector
+  con catálogo completo, reparto energético, límites de porción, sin repetir en el día, kcal coherentes.
+- Asistente: 9 frases de vida real sin IA. Exportación v5.
+- Pruebas: 371 unitarias (PG16 y PG17) y 95 E2E (PG16 y PG17). 0 tokens de Gemini; Gemini real no se probó.
+
 ## 0.9.0-c2 — 13/12/2026 · Fase C, bloque C2: minutas y PDF
 
 Rama `claude/project-thread-rnp1ff` (PR 9); no desplegado. Detalle en `docs/fase-c2.md`.

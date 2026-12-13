@@ -69,6 +69,46 @@ export const MEAL_PRESETS: Record<string, Moment[]> = {
   "5": ["desayuno", "colacion", "almuerzo", "once", "cena"],
 };
 const SHARE: Record<SlotKey, number> = { desayuno: 0.25, colacion: 0.1, almuerzo: 0.35, once: 0.15, cena: 0.25, post: 0.1, durante: 0 };
+/** Reparto parejo: las comidas principales pesan lo mismo; colaciones y recuperación, la mitad. */
+const SHARE_EVEN: Record<SlotKey, number> = { desayuno: 0.25, colacion: 0.125, almuerzo: 0.25, once: 0.25, cena: 0.25, post: 0.125, durante: 0 };
+export const shareOf = (o: Pick<PlanOptions, "share">) => (o.share === "parejo" ? SHARE_EVEN : SHARE);
+
+/**
+ * Tope razonable por ingrediente en una comida (g o ml comestibles). Evita porciones irreales al ajustar al
+ * objetivo (p. ej. 330 g de papa). Si el tope impide llegar al objetivo, el día queda con aviso: no se fuerza.
+ */
+export function itemCap(f: Pick<PlanFood, "id" | "category" | "state" | "basis">): number {
+  if (/^(aceite|manteca|margarina|mantequilla|ghee)/.test(f.id)) return 15;
+  if (/^(papa|pure_papas|camote|yuca)/.test(f.id)) return 300;
+  if (/^queso/.test(f.id)) return 80;
+  switch (f.category) {
+    case "carnes":
+    case "pescados_mariscos":
+      return 200;
+    case "huevos":
+      return 200;
+    case "cereales":
+      return f.state === "crudo" ? 110 : 300;
+    case "legumbres":
+      return f.state === "crudo" ? 110 : f.state === "preparacion" ? 120 : f.state === "procesado" ? 200 : 280;
+    case "panes":
+      return 140;
+    case "frutos_secos":
+    case "semillas":
+      return 40;
+    case "frutas":
+      return 300;
+    case "lacteos":
+      return f.basis === "ml" || /^(leche|yogur|bebida)/.test(f.id) ? 400 : 200;
+    case "preparaciones":
+      return 600;
+    default:
+      return 400;
+  }
+}
+const capped = (f: PlanFood, g: number) => Math.min(g, itemCap(f));
+/** Ingredientes «principales» (no condimentos ni verduras de acompañamiento) para variedad dentro del día. */
+const MAIN = new Set(["carnes", "pescados_mariscos", "legumbres", "cereales", "huevos", "panes", "lacteos"]);
 
 export type PlanItem = {
   foodId: string;
@@ -103,6 +143,12 @@ export type PlanMeal = {
   portable: boolean;
   locked: boolean;
   note?: string;
+  /** Momento FUN: la persona la eligió para disfrutar (no es premio ni falta). */
+  fun?: boolean;
+  /** Comida afuera: valores estimados con platos tipo (no del local), o sin estimar si no hay ítems. */
+  eatOut?: { place: string; estimated: boolean };
+  /** Sobra usada en esta comida. */
+  leftoverId?: string;
 };
 export type PlanDayOut = {
   date: string;
@@ -119,6 +165,19 @@ export type PlanDayOut = {
 export type SlotConfig = { slot: Moment; time: string };
 export type PlanOptions = {
   variety: "poca" | "media" | "mucha";
+  /** Reparto de la energía entre comidas: «almuerzo» (almuerzo principal, habitual en Chile) o «parejo». Es una
+   *  convención de organización, no una prescripción: cada comida se ajusta después dentro de rangos amplios. */
+  share?: "almuerzo" | "parejo";
+  /** Presupuesto para esta minuta (si no, el del estilo de vida). */
+  budget?: "bajo" | "medio" | "alto";
+  /** «Aprovechar mejor mis compras»: favorece recetas que comparten ingredientes, sin repetir platos. */
+  reuse?: boolean;
+  /** Alimentos disponibles en la despensa (no vencidos): suben en el orden. */
+  pantry?: string[];
+  /** Precio por 100 g o ml informado por la persona (CLP). Solo se usa si cubre los ingredientes principales. */
+  prices?: Record<string, number>;
+  /** Permite recetas del Momento FUN (solo cuando la persona las elige). */
+  allowFun?: boolean;
   /** Minutos activos de cocina por preparación: 0 = no cocino. null = sin límite. */
   cookMinutes: number | null;
   /** Ingredientes (ids) que la persona quiere usar: suben en el orden. */
@@ -210,7 +269,9 @@ export function itemOf(f: PlanFood, grams: number): PlanItem {
     basis: f.basis,
     state: f.state,
     measure: measureOf(f, grams),
-    kcal: r1((p.kcal ?? atwater) * k),
+    // Energía entera por ingrediente: así la suma de ingredientes, la tarjeta, la vista previa y la versión guardada
+    // dan exactamente la misma cifra (C3: coherencia de calorías).
+    kcal: Math.round((p.kcal ?? atwater) * k),
     protein: r1((p.protein ?? 0) * k),
     carbs: r1((p.carbs ?? 0) * k),
     fat: r1((p.fat ?? 0) * k),
@@ -253,7 +314,8 @@ export function measureOf(f: PlanFood, grams: number): string | null {
     const amount = m[1] === "media" || m[1] === "1/2" ? 0.5 : m[1] === "1/4" ? 0.25 : m[1] === "1/3" ? 1 / 3 : Number(m[1].replace(",", "."));
     const unitG = p.g / amount;
     const n = grams / unitG;
-    const unit = m[2];
+    // La porción de la fuente puede venir en plural («2 cucharadas»): se pasa a singular antes de contar.
+    const unit = amount > 1 ? m[2].replace(/^(\S+?)(es|s)\b/, (_w, a: string, b: string) => (b === "es" && /(dad|ón|l|r)$/.test(a) ? a : b === "es" ? `${a}e` : a)) : m[2];
     const isUnit = /^(unidad|rebanada|marraqueta|hallulla|pan amasado|humita|filete|trutro|diente|hoja|tortilla)/.test(unit);
     const step = isUnit ? 0.5 : 0.25;
     const rounded = Math.round(n / step) * step;
@@ -320,25 +382,54 @@ export function recipeProblem(r: Recipe, ctx: Context): string | null {
   return null;
 }
 
+export const isFun = (r: Recipe) => r.etiquetas.includes("fun");
+
 export function candidatesFor(moment: Moment, ctx: Context): Recipe[] {
-  return ctx.book.recetas.filter((r) => r.momentos.includes(moment) && !recipeProblem(r, ctx));
+  return ctx.book.recetas.filter((r) => r.momentos.includes(moment) && (ctx.options.allowFun || !isFun(r)) && !recipeProblem(r, ctx));
 }
 
-function score(r: Recipe, slot: SlotKey, ctx: Context, used: Map<string, number>, dayIdx: number, today: Set<string>, rand: () => number) {
+/** Costo estimado de una porción con precios de la persona (CLP). null si falta el precio de algún ingrediente principal. */
+export function recipeCost(r: Recipe, foods: Catalog, prices: Record<string, number> | undefined): number | null {
+  if (!prices) return null;
+  let total = 0;
+  for (const i of r.ingredientes) {
+    const f = foods.get(i.id);
+    const price = prices[i.id];
+    if (price == null) {
+      if (f && MAIN.has(f.category)) return null;
+      continue; // condimentos y verduras sin precio: no se inventa, pero no bloquean la estimación
+    }
+    total += (price * i.g) / 100;
+  }
+  return Math.round(total);
+}
+
+type DayState = { proteins: Set<string>; foods: Set<string> };
+
+function score(r: Recipe, slot: SlotKey, ctx: Context, used: Map<string, number>, dayIdx: number, today: DayState, rand: () => number, week: Set<string>) {
   let s = rand() * 1.2;
+  const pantry = new Set(ctx.options.pantry ?? []);
   for (const i of r.ingredientes) {
     if (ctx.rules.liked[i.id]) s += 1;
     if (ctx.rules.avoided[i.id]) s -= 3;
     if (ctx.options.include.includes(i.id)) s += 2;
+    const main = MAIN.has(ctx.foods.get(i.id)?.category ?? "");
+    if (pantry.has(i.id)) s += main ? 1.2 : 0.4;
+    // Variedad dentro del día: el mismo ingrediente principal en dos comidas resta.
+    if (main && today.foods.has(i.id)) s -= 0.9;
+    // «Aprovechar mis compras»: compartir ingredientes con lo ya elegido en la semana suma (sin repetir platos).
+    if (ctx.options.reuse && week.has(i.id)) s += main ? 0.7 : 0.2;
   }
-  const budget = ctx.lifestyle.budget;
-  if (budget === "bajo") s += r.costo === "bajo" ? 0.8 : r.costo === "alto" ? -2 : 0;
+  const budget = ctx.options.budget ?? ctx.lifestyle.budget;
+  if (budget === "bajo") s += r.costo === "bajo" ? 1 : r.costo === "alto" ? -2.5 : -0.3;
   if (budget === "medio" && r.costo === "alto") s -= 0.5;
+  const cost = budget === "bajo" ? recipeCost(r, ctx.foods, ctx.options.prices) : null;
+  if (cost != null) s -= cost / 1500;
   const window = ctx.options.variety === "poca" ? 1 : ctx.options.variety === "media" ? 3 : 7;
   const last = used.get(r.id);
   if (last !== undefined && dayIdx - last < window) s -= 4;
   if (ctx.options.variety === "poca" && last !== undefined && dayIdx - last === 1 && r.lotes) s += 1; // cocinar una vez, comer dos
-  if (today.has(r.proteina) && r.proteina !== "ninguna") s -= 1.5;
+  if (today.proteins.has(r.proteina) && r.proteina !== "ninguna") s -= 1.5;
   const shifts = ctx.lifestyle.shifts;
   if ((slot === "almuerzo" || slot === "cena") && (shifts === "noche" || shifts === "rotativos" || ctx.lifestyle.work === "presencial") && r.llevar) s += 0.8;
   if ((ctx.lifestyle.cookMode === "lotes" || ctx.lifestyle.cookMode === "mixto") && r.lotes) s += 0.6;
@@ -350,7 +441,10 @@ function score(r: Recipe, slot: SlotKey, ctx: Context, used: Map<string, number>
 // ---------- Armado ----------
 
 export function mealFromRecipe(r: Recipe, slot: SlotKey, time: string, idx: number, foods: Catalog, factor = 1): PlanMeal {
-  const items = r.ingredientes.map((i) => itemOf(foods.get(i.id)!, Math.max(1, Math.round(i.g * factor))));
+  const items = r.ingredientes.map((i) => {
+    const f = foods.get(i.id)!;
+    return itemOf(f, Math.max(1, Math.round(factor > 1 ? Math.max(i.g, capped(f, i.g * factor)) : i.g * factor)));
+  });
   return {
     idx,
     slot,
@@ -415,6 +509,7 @@ export function fitDay(meals: PlanMeal[], target: Macros, foods: Catalog): PlanM
     const items = m.items.map((it) => {
       const f = foods.get(it.foodId);
       let g = grams[k++];
+      if (f && g > it.grams) g = Math.max(it.grams, capped(f, g));
       const u = f ? unitGrams(f) : null;
       if (u) g = Math.max(u.step, Math.round(g / u.g / u.step) * u.step) * u.g;
       return f ? itemOf(f, Math.round(g)) : it;
@@ -501,6 +596,7 @@ export function generatePlan(input: GenerateInput, book: RecipeBook, foods: Cata
   if (problems.length) return { ok: false, problems };
 
   const used = new Map<string, number>();
+  const weekFoods = new Set<string>();
   (input.history ?? []).forEach((day, i) => day.forEach((id) => used.set(id, i - (input.history?.length ?? 0))));
   const days: PlanDayOut[] = [];
   input.dates.forEach((date, dayIdx) => {
@@ -511,10 +607,11 @@ export function generatePlan(input: GenerateInput, book: RecipeBook, foods: Cata
     let best: { meals: PlanMeal[]; err: number } | null = null;
     for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
       const rand = rng(`${input.options.seed}|${date}|${attempt}`);
-      const today = new Set<string>();
+      const today: DayState = { proteins: new Set<string>(), foods: new Set<string>() };
       const todayIds = new Set<string>();
       const picked: PlanMeal[] = [];
-      const share = slots.reduce((a, s) => a + SHARE[s.slot], 0) || 1;
+      const SH = shareOf(input.options);
+      const share = slots.reduce((a, s) => a + SH[s.slot], 0) || 1;
       slots.forEach((s, idx) => {
         const lock = input.locked?.[`${date}|${idx}`];
         if (lock) {
@@ -528,13 +625,14 @@ export function generatePlan(input: GenerateInput, book: RecipeBook, foods: Cata
         }
         const moment: Moment = s.slot === "post" ? "colacion" : s.slot;
         const list = candidatesFor(moment, ctx).filter((r) => !todayIds.has(r.id));
-        const ranked = list.map((r) => ({ r, s: score(r, s.slot, ctx, used, dayIdx, today, rand) })).sort((a, b) => b.s - a.s);
+        const ranked = list.map((r) => ({ r, s: score(r, s.slot, ctx, used, dayIdx, today, rand, weekFoods) })).sort((a, b) => b.s - a.s);
         if (!ranked.length) return;
         const r = ranked[0].r;
-        today.add(r.proteina);
+        today.proteins.add(r.proteina);
+        for (const i of r.ingredientes) if (MAIN.has(foods.get(i.id)?.category ?? "")) today.foods.add(i.id);
         todayIds.add(r.id);
         const raw = r.ingredientes.reduce((a, i) => a + (foods.get(i.id)?.per100.kcal ?? 0) * (i.g / 100), 0);
-        const want = (target.kcal * SHARE[s.slot]) / share;
+        const want = (target.kcal * SH[s.slot]) / share;
         const factor = Math.min(1.35, Math.max(0.75, raw ? want / raw : 1));
         picked.push(mealFromRecipe(r, s.slot, s.time, idx, foods, factor));
       });
@@ -545,6 +643,7 @@ export function generatePlan(input: GenerateInput, book: RecipeBook, foods: Cata
     }
     const meals = best!.meals.map((m, i) => ({ ...m, idx: i }));
     for (const m of meals) if (m.recipeId) used.set(m.recipeId, dayIdx);
+    for (const m of meals) for (const i of m.items) weekFoods.add(i.foodId);
     const totals = totalsOf(meals.flatMap((m) => m.items));
     const issues = dayProblems(totals, target);
     const notices: string[] = [];
@@ -573,7 +672,14 @@ export function refreshDay(d: PlanDayOut): PlanDayOut {
     meals: d.meals.map((m) => ({ ...m, totals: totalsOf(m.items) })),
     totals,
     status: issues.length ? "aviso" : "ok",
-    notices: issues.length ? [`Fuera de tolerancia: ${issues.join(", ")}. Ajusta una porción o cambia un plato.`] : [],
+    // Con un Momento FUN o una comida afuera, el aviso es neutro: nunca se sugiere compensar, recortar ni saltarse comidas.
+    notices: issues.length
+      ? [
+          d.meals.some((m) => m.fun || m.eatOut)
+            ? `Hoy queda distinto a tu referencia (${issues.join(", ")}). Es solo información: no necesitas compensarlo.`
+            : `Fuera de tolerancia: ${issues.join(", ")}. Ajusta una porción o cambia un plato.`,
+        ]
+      : [],
   };
 }
 
@@ -593,9 +699,11 @@ export type MealOption = { recipeId: string; title: string; meal: PlanMeal; delt
  * Platos alternativos para el mismo momento, escalados a la energía del plato actual (entre 60 % y 160 % de la
  * receta). Se muestra la diferencia de cada macronutriente: no son nutricionalmente idénticos.
  */
-export function mealAlternatives(meal: PlanMeal, ctx: Context, opts: { quick?: boolean; limit?: number } = {}): MealOption[] {
+export function mealAlternatives(meal: PlanMeal, ctx: Context, opts: { quick?: boolean; limit?: number; maxActive?: number | null; portable?: boolean } = {}): MealOption[] {
   const moment: Moment = meal.slot === "post" ? "colacion" : meal.slot === "durante" ? "colacion" : meal.slot;
-  const list = candidatesFor(moment, ctx).filter((r) => r.id !== meal.recipeId && (!opts.quick || r.activo <= 15));
+  // «No tengo tiempo» (C3): tope de minutos activos y, si hay que llevar, solo preparaciones transportables.
+  const maxActive = opts.maxActive ?? (opts.quick ? 15 : null);
+  const list = candidatesFor(moment, ctx).filter((r) => r.id !== meal.recipeId && (maxActive == null || r.activo <= maxActive) && (!opts.portable || r.llevar));
   return list
     .map((r) => {
       const raw = mealFromRecipe(r, meal.slot, meal.time, meal.idx, ctx.foods);

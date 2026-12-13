@@ -20,6 +20,7 @@ import { shortDate } from "@/lib/format";
 import { addDays } from "@/core/dates";
 import { currentWeight } from "@/lib/body-now";
 import { getPlan, toPlanDay } from "@/components/plan-client";
+import { RealLifeEntry } from "@/components/real-life-entry";
 
 // Pantalla 5 — Minuta semanal
 export default function Plan() {
@@ -74,6 +75,7 @@ function Minuta() {
       <>
       <ProfileNotice extra={day.notices} />
       {qr && <p className="mt-3 rounded-2xl bg-surface-2 p-3 text-[13px] text-ink-2" data-testid="qr-aviso">{qr.text}</p>}
+      <RealLifeEntry />
 
       {day.persisted ? (
         <Card className="mt-3">

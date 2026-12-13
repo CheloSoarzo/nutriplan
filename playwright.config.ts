@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 60_000,
-  use: { baseURL: "http://localhost:3000", ...devices["iPhone 15 Pro"], browserName: "chromium" },
+  use: { baseURL: "http://localhost:3000", ...devices["iPhone 15 Pro"], browserName: "chromium", locale: "es-CL" },
   webServer: { command: "npm run start", env: {
       AI_PROVIDER: "mock",
       AI_LIMIT_PER_MINUTE: "100",

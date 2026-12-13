@@ -14,14 +14,14 @@
   --line: #e2e2dc;
   --ink: #0d0f0e;
   --ink-2: #474c48;
-  --ink-3: #62675f;
+  --ink-3: #575c55;
   --accent: #c4f235;
   --accent-ink: #0d0f0e;
-  --accent-strong: #4d7c0f;
+  --accent-strong: #3f6b0a;
   --protein: #3b82f6;
   --carbs: #f59e0b;
   --fat: #f43f5e;
-  --danger: #dc2626;
+  --danger: #b91c1c;
   --ok: #16a34a;
   color-scheme: light;
 }

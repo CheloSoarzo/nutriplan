@@ -12,6 +12,8 @@ import { generatePlan, newKey } from "@/components/plan-client";
 import { addDays } from "@/core/dates";
 import { DEFAULT_TIMES, type Moment } from "@/core/planner";
 import { shortDate } from "@/lib/format";
+import { TimeInput24 } from "@/components/time-input";
+import { FoodSearchField } from "@/components/food-search-field";
 
 const PERIODS = [
   ["dia", "Un día"],
@@ -80,6 +82,12 @@ function Generador() {
   const [variety, setVariety] = useState<"poca" | "media" | "mucha">(lifestyle?.variety ?? "media");
   const [cook, setCook] = useState<number | null>(lifestyle?.cookTime ? COOK_FROM[lifestyle.cookTime] : null);
   const [include, setInclude] = useState<string[]>([]);
+  const [extraNames, setExtraNames] = useState<Record<string, string>>({});
+  const [share, setShare] = useState<"almuerzo" | "parejo">("almuerzo");
+  const [reuse, setReuse] = useState(false);
+  const [usePantry, setUsePantry] = useState(false);
+  const [useLeftovers, setUseLeftovers] = useState(false);
+  const [budget, setBudget] = useState<"" | "bajo" | "medio" | "alto">("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; problems?: string[] } | null>(null);
   const key = useMemo(() => newKey("gen"), []);
@@ -90,7 +98,7 @@ function Generador() {
   const go = async () => {
     setBusy(true);
     setError(null);
-    const r = await generatePlan({ period, start, slots: slots.map((s) => ({ slot: s, time: times[s] })), variety, cookMinutes: cook, include, idempotencyKey: key });
+    const r = await generatePlan({ period, start, slots: slots.map((s) => ({ slot: s, time: times[s] })), variety, cookMinutes: cook, include, idempotencyKey: key, share, reuse, usePantry, useLeftovers, ...(budget ? { budget } : {}) });
     setBusy(false);
     if (!r.ok) return setError({ text: r.error, problems: r.problems });
     router.push(`/plan?dia=${r.plan.start}&nueva=1`);
@@ -128,7 +136,9 @@ function Generador() {
             <label className="flex items-center gap-2 text-[14px]">
               <input type="checkbox" checked={slots.includes(m)} onChange={() => toggleSlot(m)} className="size-4 accent-[var(--color-accent)]" /> {LABEL[m]}
             </label>
-            <input type="time" value={times[m]} onChange={(e) => setTimes({ ...times, [m]: e.target.value })} disabled={!slots.includes(m)} aria-label={`Hora de ${LABEL[m].toLowerCase()}`} className="h-9 rounded-lg bg-surface-2 px-2 text-[14px] disabled:opacity-40" />
+            <span className={slots.includes(m) ? "" : "pointer-events-none opacity-40"} aria-disabled={!slots.includes(m)}>
+              <TimeInput24 value={times[m]} onChange={(v) => setTimes({ ...times, [m]: v })} label={`Hora de ${LABEL[m].toLowerCase()}`} />
+            </span>
           </div>
         ))}
       </Card>
@@ -145,6 +155,43 @@ function Generador() {
             {l}
           </button>
         ))}
+        {include.filter((id) => !INGREDIENTS.some(([x]) => x === id)).map((id) => (
+          <button key={id} onClick={() => setInclude((x) => x.filter((y) => y !== id))} aria-pressed className="h-9 rounded-full border border-accent bg-accent/10 px-3 text-[13px] font-semibold">
+            {extraNames[id] ?? id} ✕
+          </button>
+        ))}
+      </div>
+      <div className="mt-2">
+        <FoodSearchField
+          label="Otro ingrediente del catálogo"
+          value={null}
+          testId="generar-ingrediente"
+          onPick={(f) => {
+            if (!f) return;
+            setExtraNames((n) => ({ ...n, [f.id]: f.name }));
+            setInclude((x) => (x.includes(f.id) ? x : [...x, f.id].slice(0, 20)));
+          }}
+        />
+      </div>
+
+      <SectionTitle>Cómo repartir la energía</SectionTitle>
+      <Chips options={[["almuerzo", "Almuerzo principal"], ["parejo", "Parejo en el día"]]} value={share} onChange={(v) => setShare(v as typeof share)} />
+      <p className="mt-1 px-1 text-[12px] text-ink-3">Es una forma de organizar el día, no una regla: cada comida se ajusta dentro de rangos amplios.</p>
+
+      <SectionTitle>Presupuesto de esta minuta</SectionTitle>
+      <Chips options={[["", "Según mi perfil"], ["bajo", "Económica"], ["medio", "Media"], ["alto", "Sin límite"]]} value={budget} onChange={(v) => setBudget(v as typeof budget)} />
+
+      <SectionTitle>Aprovechar</SectionTitle>
+      <div className="space-y-1">
+        <label className="flex min-h-11 items-center gap-2 text-[14px]">
+          <input type="checkbox" checked={usePantry} onChange={(e) => setUsePantry(e.target.checked)} className="size-5" /> Usar lo que tengo en mi despensa
+        </label>
+        <label className="flex min-h-11 items-center gap-2 text-[14px]">
+          <input type="checkbox" checked={reuse} onChange={(e) => setReuse(e.target.checked)} className="size-5" /> Aprovechar mejor mis compras (ingredientes compartidos, sin repetir platos)
+        </label>
+        <label className="flex min-h-11 items-center gap-2 text-[14px]">
+          <input type="checkbox" checked={useLeftovers} onChange={(e) => setUseLeftovers(e.target.checked)} className="size-5" /> Incluir mis sobras (solo dentro del plazo de conservación)
+        </label>
       </div>
       <p className="mt-3 px-1 text-[12px] text-ink-3">Usamos tus alergias, intolerancias, gustos y equipamiento de Ajustes. Las alergias son estrictas: nada con información incompleta de alérgenos entra a tu minuta.</p>
 

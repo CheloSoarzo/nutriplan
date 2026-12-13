@@ -138,7 +138,7 @@ suite("fase C1 (PostgreSQL)", () => {
   it("exportación v3 incluye preferencias y favoritos; eliminar la cuenta borra todo en cascada", async () => {
     const { exportAccount, deleteAccount } = await import("./account");
     const e = await exportAccount(A);
-    expect(e.formato).toBe("eat4fun-exportacion-v4");
+    expect(e.formato).toBe("eat4fun-exportacion-v5");
     expect(e.preferencias_alimentarias.length).toBeGreaterThan(0);
     expect(e.favoritos.length).toBe(2);
     const { db } = await import("./db");

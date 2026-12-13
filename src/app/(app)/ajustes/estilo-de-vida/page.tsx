@@ -2,6 +2,7 @@
 // Perfil de estilo de vida (fase C1): opcional y progresivo. Cada respuesta se guarda al tocarla; lo que no se
 // responde queda sin respuesta (no se supone nada).
 import { useMemo, useState } from "react";
+import { TimeInput24 } from "@/components/time-input";
 import { Search, X } from "lucide-react";
 import { usePrototype } from "@/components/prototype-provider";
 import { Card, PageHeader, cx } from "@/components/ui";
@@ -55,15 +56,12 @@ export default function EstiloDeVida() {
         <p className="text-[15px] font-semibold">Horario habitual de tus comidas</p>
         <div className="mt-2 grid grid-cols-2 gap-2">
           {SLOT_PREFS.map((s) => (
-            <label key={s} className="text-[12px] text-ink-3">
+            <div key={s} className="text-[12px] text-ink-3">
               {SLOT_LABEL[s]}
-              <input
-                type="time"
-                value={l.times?.[s] ?? ""}
-                onChange={(e) => set({ times: { ...l.times, [s]: e.target.value || undefined } })}
-                className="mt-1 h-11 w-full rounded-lg bg-surface-2 px-2 text-[14px] text-ink"
-              />
-            </label>
+              <div className="mt-1">
+                <TimeInput24 allowEmpty label={`Hora de ${SLOT_LABEL[s].toLowerCase()}`} value={l.times?.[s] ?? ""} onChange={(v) => set({ times: { ...l.times, [s]: v || undefined } })} />
+              </div>
+            </div>
           ))}
         </div>
         <p className="mt-3 text-[13px] text-ink-2">¿Alguna que sueles saltarte?</p>

@@ -4,6 +4,7 @@
 // bloquearla y regenerar el día. Cada cambio muestra primero su efecto (vista previa del servidor) y se guarda solo
 // al confirmar. Lo bloqueado no se toca al regenerar. El diario nunca se modifica desde aquí.
 import { useEffect, useState } from "react";
+import { TimeInput24 } from "@/components/time-input";
 import { useRouter } from "next/navigation";
 import { Clock, Loader2, Lock, LockOpen, Minus, Plus, RefreshCw, Timer, X } from "lucide-react";
 import { Card, SectionTitle, cx } from "./ui";
@@ -105,10 +106,10 @@ export function PlanMealEditor({ meal, date }: { meal: PlannedMeal; date: string
 
       {panel === "hora" && (
         <Card className="mt-2 flex items-center gap-2">
-          <label className="flex-1 text-[14px]">
+          <div className="flex flex-1 flex-wrap items-center gap-2 text-[14px]">
             Nueva hora
-            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="ml-2 h-10 rounded-lg bg-surface-2 px-2" aria-label="Nueva hora" />
-          </label>
+            <TimeInput24 label="Nueva hora" value={time} onChange={setTime} />
+          </div>
           <button onClick={() => ask(`Mover a las ${time}`, { op: "time", date, idx: p.idx, time })} className="h-10 rounded-xl bg-accent px-3 text-[14px] font-semibold text-accent-ink">
             Revisar
           </button>

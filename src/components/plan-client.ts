@@ -4,6 +4,7 @@
 
 import type { PlanDayOut, PlanMeal, MealOption, FoodOption } from "@/core/planner";
 import type { PlanSummary, PlanView, ShoppingItem } from "@/server/plans";
+import type { BudgetCheck, CostEstimate } from "@/core/budget";
 import type { PlanDay, PlannedMeal } from "@/mocks/plan";
 import { registerSnapshotFoods } from "@/mocks/catalog";
 
@@ -80,7 +81,7 @@ export function toPlanDay(d: PersistedDay): PlanDay {
 type Ok<T> = { ok: true } & T;
 type Fail = { ok: false; error: string; status: number; problems?: string[]; currentVersion?: number };
 
-async function call<T>(url: string, init?: RequestInit): Promise<Ok<T> | Fail> {
+export async function call<T>(url: string, init?: RequestInit): Promise<Ok<T> | Fail> {
   try {
     const r = await fetch(url, { cache: "no-store", ...init, headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) } });
     const j = await r.json().catch(() => null);
@@ -110,6 +111,11 @@ export type GenerateBody = {
   cookMinutes: number | null;
   include: string[];
   idempotencyKey: string;
+  share?: "almuerzo" | "parejo";
+  reuse?: boolean;
+  usePantry?: boolean;
+  useLeftovers?: boolean;
+  budget?: "bajo" | "medio" | "alto";
 };
 export async function generatePlan(body: GenerateBody) {
   const r = await call<{ plan: PlanView; duplicate: boolean; ms: number }>("/api/plans", { method: "POST", body: JSON.stringify(body) });
@@ -130,18 +136,18 @@ export async function archivePlan(planId: string) {
   if (r.ok) plansChanged();
   return r;
 }
-export async function mealOptions(ref: string, quick = false) {
+export async function mealOptions(ref: string, quick = false, extra: { maxActive?: number | null; portable?: boolean } = {}) {
   return call<{ meal: PlanMeal; date: string; planId: string; version: number; currentVersion: number; meals: MealOption[]; foods: { item: number; foodId: string; options: FoodOption[] }[] }>(
-    `/api/plans/meal?ref=${encodeURIComponent(ref)}${quick ? "&rapida=1" : ""}`,
+    `/api/plans/meal?ref=${encodeURIComponent(ref)}${quick ? "&rapida=1" : ""}${extra.maxActive != null ? `&activo=${extra.maxActive}` : ""}${extra.portable ? "&llevar=1" : ""}`,
   );
 }
 export async function getShopping(planId?: string) {
-  return call<{ plan: PlanSummary | null; items: ShoppingItem[] }>(`/api/shopping${planId ? `?plan=${planId}` : ""}`);
+  return call<{ plan: PlanSummary | null; items: ShoppingItem[]; cost?: CostEstimate & { check: BudgetCheck } }>(`/api/shopping${planId ? `?plan=${planId}` : ""}`);
 }
 export async function addShopping(planId: string, name: string, qtyText: string) {
   return call<{ item: ShoppingItem }>("/api/shopping", { method: "POST", body: JSON.stringify({ plan: planId, name, qtyText }) });
 }
-export async function patchShopping(id: string, body: { version: number; checked?: boolean; atHome?: boolean; qtyText?: string | null }) {
+export async function patchShopping(id: string, body: { version: number; checked?: boolean; atHome?: boolean; qtyText?: string | null; buyText?: string | null; priceClp?: number | null }) {
   return call<{ item: ShoppingItem }>(`/api/shopping/${id}`, { method: "PATCH", body: JSON.stringify(body) });
 }
 export async function deleteShopping(id: string) {

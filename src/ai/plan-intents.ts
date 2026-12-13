@@ -39,7 +39,117 @@ export function dayFrom(t: string, today: string): string | null {
 const GENERATE = /\b(haz|hazme|arma|armame|genera|generame|crea|creame|prepara|preparame|quiero|necesito|nueva|otra)\b.*\b(minuta|plan de comidas|menu semanal)\b|\b(minuta|menu)\b.*\b(para|de)\b.*\b(semana|mes|quincena|15 dias|dias)\b/;
 const CHANGE = /\b(cambia|cambiame|cambiar|reemplaza|reemplazame|otro|otra|no quiero)\b/;
 const DOWNLOAD = /\b(descarga|descargar|descargame|imprimir|imprime|imprimela|pdf)\b/;
-const SHOPPING = /\b(lista de (compras|supermercado)|lista del supermercado|lista de super|que (tengo que|debo|hay que) comprar|mis compras)\b/;
+const SHOPPING = /\b(lista de (compras|supermercado)|lista del supermercado|lista de super|que (tengo que|debo|hay que|me falta|falta) comprar|mis compras)\b/;
+
+// ---------- Modo vida real (C3): sin IA, solo abre el flujo que muestra el efecto y pide confirmación ----------
+
+const FUN_DISHES: [RegExp, string][] = [
+  [/\bpizzas?\b/, "pizza"],
+  [/\bhamburguesas?\b/, "hamburguesa"],
+  [/\bcompletos?\b/, "completo"],
+  [/\bsushi\b/, "sushi"],
+  [/\basado\b/, "asado"],
+  [/\bhelados?\b/, "helado"],
+  [/\bchocolates?\b/, "chocolate"],
+  [/\b(torta|postre|kuchen)\b/, "postre"],
+  [/\bempanadas?\b/, "empanada"],
+  [/\bchurrasco\b/, "churrasco"],
+  [/\bsopaipillas?\b/, "sopaipillas"],
+  [/\bmote con huesillos?\b/, "mote con huesillos"],
+];
+const EAT_OUT = /\b(comer|almorzar|cenar|como|almuerzo|ceno) (afuera|fuera)\b|\b(restaurant|restaurante|delivery|casino|celebracion|cumpleanos|comida familiar)\b/;
+const NO_TIME = /\b(no (alcance|alcanzo|voy a alcanzar) a cocinar|no tengo tiempo|sin tiempo|no (quiero|voy a) cocinar|no cocine|algo rapido|tengo que llevar (comida|almuerzo))\b/;
+const BUDGET = /\b(gastar menos|corto de plata|ando corto|ahorrar|mas barato|mas economic[ao]|economizar|presupuesto|no me alcanza la plata|plata)\b/;
+const LEFTOVER = /\b(me sobro|me sobraron|sobras?|quedo (arroz|comida|pollo|carne))\b/;
+const PANTRY_COOK = /\b(que (puedo|podria) (cocinar|hacer|preparar)|que cocino|cocina con lo que (tengo|hay)|que hago con)\b/;
+const TRAINING = /\b(entreno|entrenare|entrenar|entrenamiento|correre|corro|pedaleo|nado|no entreno|descanso)\b/;
+const TRAINING_CHANGE = /\b(hoy|manana|pasado manana|el (lunes|martes|miercoles|jueves|viernes|sabado|domingo))\b.*\b(entreno|entrenare|no entreno|corro|correre|descanso)\b|\bcambio (mi|el) entrenamiento\b|\b(entreno|entrenare) (dos|tres|una|\d+) (horas?|hrs?)\b/;
+const MEAL_PREP = /\b(organiza|organizame|ordename|ayudame a organizar) (la|mi) cocina\b|\bmeal ?prep\b|\bcocinar por (lotes|tandas)\b|\badelantar la cocina\b/;
+
+function lifeIntent(t: string, s: UserSnapshot): PlanIntent | null {
+  const hasPlan = !!s.plan;
+  const dayLabel = (d: string | null) => (d ? fmtDay(d, s.today) : null);
+  if (MEAL_PREP.test(t)) {
+    const d = dayLabel(dayFrom(t, s.today));
+    return {
+      intent: "vida_real_meal_prep",
+      text: hasPlan
+        ? `Te dejo el meal prep listo${d ? ` para cocinar ${d}` : ""}: elige días, tiempo y si congelas. Agrupamos tareas (verduras, legumbres, arroz, proteínas, porciones) y te decimos qué se come cada día, sin IA.`
+        : "Para organizar la cocina primero necesitas una minuta: el meal prep se arma con tus comidas reales.",
+      actions: [hasPlan ? { kind: "open", label: "Organizar mi cocina", href: "/meal-prep" } : { kind: "open", label: "Generar mi minuta", href: "/plan/generar" }],
+      suggestions: ["¿Qué me falta comprar?"],
+    };
+  }
+  if (LEFTOVER.test(t)) {
+    return {
+      intent: "vida_real_sobras",
+      text: "Anota la sobra con la fecha en que se cocinó y dónde la guardaste. Te la propondremos solo dentro del plazo de referencia (3 a 4 días refrigerada; congelada, hasta que la descongeles). Si no sabes cuándo se cocinó o estuvo más de 2 horas fuera del frío, mejor no la uses.",
+      actions: [{ kind: "open", label: "Registrar sobra", href: "/despensa" }],
+      suggestions: ["Tengo pollo y papas, ¿qué puedo cocinar?"],
+    };
+  }
+  if (PANTRY_COOK.test(t) || (/\btengo\b/.test(t) && /\b(cocinar|preparar|hacer)\b/.test(t))) {
+    return {
+      intent: "vida_real_cocina",
+      text: "Revisemos lo que tienes en tu despensa: te muestro recetas compatibles con lo que hay, lo que falta y cuánto tiempo toman. Si algo no está en tu despensa, agrégalo primero (con su fecha de vencimiento si la sabes).",
+      actions: [
+        { kind: "open", label: "Cocina con lo que tienes", href: "/vida-real/en-casa" },
+        { kind: "open", label: "Mi despensa", href: "/despensa" },
+      ],
+      suggestions: ["Me sobró arroz"],
+    };
+  }
+  const dish = FUN_DISHES.find(([re]) => re.test(t));
+  if (dish && /\b(quiero|voy a|me gustaria|tengo ganas|comer|comere|comeria|pedir)\b/.test(t)) {
+    const d = dayLabel(dayFrom(t, s.today));
+    return {
+      intent: "vida_real_fun",
+      text: `¡Buena idea! Elige en qué comida${d ? ` de ${d}` : ""} va ${dish[1] === "postre" ? "el postre" : `el ${dish[1]}`} y te muestro cómo queda el día. Es parte de tu alimentación: no hace falta compensarlo. Si es en un local, también puedes usar «Voy a comer afuera».`,
+      actions: [
+        { kind: "open", label: "Momento FUN", href: "/vida-real/fun" },
+        { kind: "open", label: "Voy a comer afuera", href: "/vida-real/afuera" },
+      ],
+      suggestions: [],
+    };
+  }
+  if (EAT_OUT.test(t)) {
+    return {
+      intent: "vida_real_afuera",
+      text: "Dime dónde vas a comer y, si quieres, qué hay en el menú. Te muestro opciones con valores estimados (no son datos del local) y luego registras lo que realmente comiste. No hace falta saltarse comidas.",
+      actions: [{ kind: "open", label: "Voy a comer afuera", href: "/vida-real/afuera" }],
+      suggestions: [],
+    };
+  }
+  if (NO_TIME.test(t)) {
+    return {
+      intent: "vida_real_sin_tiempo",
+      text: hasPlan
+        ? "Sin problema: elige cuánto tiempo tienes (o si necesitas llevar comida) y qué comidas cambiar. Te muestro opciones rápidas y el efecto antes de guardar. Lo que ya registraste no cambia."
+        : "Si aún no tienes minuta, puedes generar una con poco tiempo de cocina.",
+      actions: [hasPlan ? { kind: "open", label: "No tengo tiempo", href: "/vida-real/sin-tiempo" } : { kind: "open", label: "Generar minuta rápida", href: "/plan/generar" }],
+      suggestions: [],
+    };
+  }
+  if (BUDGET.test(t)) {
+    return {
+      intent: "vida_real_presupuesto",
+      text: "Anota tu presupuesto y, si quieres, los precios que pagas. Puedo hacer tu minuta más económica (legumbres, cocina en casa, lo que ya tienes, ingredientes compartidos) sin tocar tus alergias ni restricciones. No inventamos precios de supermercado.",
+      actions: [{ kind: "open", label: "Ando corto de plata", href: "/vida-real/presupuesto" }],
+      suggestions: ["¿Qué me falta comprar?"],
+    };
+  }
+  if (TRAINING.test(t) && TRAINING_CHANGE.test(t)) {
+    if (s.planBlocked) return null;
+    const d = dayLabel(dayFrom(t, s.today));
+    return {
+      intent: "vida_real_entrenamiento",
+      text: `Ajustemos ${d ?? "ese día"}: indica tipo, duración e intensidad (o descanso). Te muestro cómo cambia tu referencia y las comidas pendientes antes de guardar. El historial no se toca.`,
+      actions: [{ kind: "open", label: "Cambió mi entrenamiento", href: "/vida-real/entrenamiento" }],
+      suggestions: [],
+    };
+  }
+  return null;
+}
 
 function periodFrom(t: string): { period: "dia" | "semana" | "quincena" | "mes"; label: string } {
   if (/\b(mes|mensual|4 semanas|cuatro semanas)\b/.test(t)) return { period: "mes", label: "un mes (4 semanas)" };
@@ -91,11 +201,13 @@ export function planIntent(text: string, s: UserSnapshot): PlanIntent | null {
     suggestions: ["Hazme una minuta para la próxima semana"],
   });
 
+  const life = SHOPPING.test(t) || GENERATE.test(t) ? null : lifeIntent(t, s);
+  if (life) return life;
   if (SHOPPING.test(t) || (/\b(muestra|muestrame|ver|abre|abreme)\b/.test(t) && /\b(compras|supermercado)\b/.test(t))) {
     if (!plan) return noPlan(", así que no hay lista de compras de minuta");
     return {
       intent: "ver_lista_compras",
-      text: "Tu lista de compras sale de tu minuta guardada, ordenada por sección del supermercado. Puedes marcar lo comprado, ajustar cantidades y agregar cosas; tus cambios se guardan en tu cuenta.",
+      text: "Tu lista de compras sale de tu minuta guardada, ordenada por sección del supermercado, y te muestra lo que ya tienes en tu despensa y lo que falta. Puedes marcar lo comprado, anotar precios y pasar lo comprado a tu despensa.",
       actions: [
         { kind: "open", label: "Abrir mi lista de compras", href: "/compras" },
         { kind: "open", label: "Descargar lista (PDF)", href: `/plan/descargar?minuta=${plan.id}&formato=C` },

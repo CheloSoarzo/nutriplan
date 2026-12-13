@@ -9,6 +9,7 @@ import { isRecommendable, type FoodRules } from "@/core/restrictions";
 import { addDays, isIsoDate, localDate } from "@/core/dates";
 import {
   candidatesFor,
+  recipeProblem as recipeProblemFor,
   DEFAULT_TIMES,
   foodAlternatives,
   generatePlan,
@@ -34,6 +35,11 @@ import { asUser } from "./db";
 import { loadCatalog, type CatalogFood } from "./catalog";
 import { loadPlanContext } from "./meals";
 import type { PdfContext } from "./plan-pdf";
+import { budgetRow, loggedPlanMeals, pantryFoodIds, pantryRows, usableLeftovers, userPrices } from "./kitchen-data";
+import { pantryState } from "@/core/food-safety";
+import { checkBudget, estimateCost } from "@/core/budget";
+import { ESTIMATE_NOTE, PLACES, type Place } from "@/core/eat-out";
+import { dayTypeFor, SPORTS } from "@/core/day-type";
 
 // ---------- Datos ----------
 
@@ -101,6 +107,12 @@ export type GenerateRequest = {
   cookMinutes: number | null;
   include: string[];
   idempotencyKey: string | null;
+  /** C3: reparto de energía, aprovechar compras, usar la despensa, presupuesto de esta minuta y sobras. */
+  share: "almuerzo" | "parejo";
+  reuse: boolean;
+  usePantry: boolean;
+  budget: "bajo" | "medio" | "alto" | null;
+  useLeftovers: boolean;
 };
 
 const COOK: Record<string, number | null> = { nada: 0, "15": 15, "30": 30, "60": 60, mas: null };
@@ -135,9 +147,24 @@ export function parseGenerate(v: unknown, lifestyle: Lifestyle, today: string): 
   const variety = x.variety === "poca" || x.variety === "mucha" || x.variety === "media" ? x.variety : lifestyle.variety ?? "media";
   const cookMinutes =
     typeof x.cookMinutes === "number" && [0, 15, 30, 60].includes(x.cookMinutes) ? x.cookMinutes : x.cookMinutes === null ? null : lifestyle.cookTime ? COOK[lifestyle.cookTime] : null;
-  const include = Array.isArray(x.include) ? x.include.filter((i): i is string => typeof i === "string" && FOOD_ID.test(i)).slice(0, 10) : [];
+  const include = Array.isArray(x.include) ? x.include.filter((i): i is string => typeof i === "string" && FOOD_ID.test(i)).slice(0, 20) : [];
   const idempotencyKey = typeof x.idempotencyKey === "string" && KEY.test(x.idempotencyKey) ? x.idempotencyKey : null;
-  return { period, start, slots: slots.sort((a, b) => a.time.localeCompare(b.time)), variety, cookMinutes, include, idempotencyKey };
+  const share = x.share === "parejo" ? "parejo" : "almuerzo";
+  const budget = x.budget === "bajo" || x.budget === "medio" || x.budget === "alto" ? x.budget : null;
+  return {
+    period,
+    start,
+    slots: slots.sort((a, b) => a.time.localeCompare(b.time)),
+    variety,
+    cookMinutes,
+    include,
+    idempotencyKey,
+    share,
+    reuse: x.reuse === true,
+    usePantry: x.usePantry === true,
+    budget,
+    useLeftovers: x.useLeftovers === true,
+  };
 }
 
 // ---------- Vista ----------
@@ -184,7 +211,7 @@ async function versionRow(c: PoolClient, id: string, version: number): Promise<V
   return r.rows[0] ?? null;
 }
 
-async function viewIn(c: PoolClient, id: string, version?: number): Promise<PlanView | null> {
+export async function viewIn(c: PoolClient, id: string, version?: number): Promise<PlanView | null> {
   const p = await planRow(c, id);
   if (!p) return null;
   const v = await versionRow(c, id, version ?? p.current_version);
@@ -218,9 +245,9 @@ function planTotals(days: PlanDayOut[]): PlanView["totals"] {
 
 // ---------- Contexto de la persona ----------
 
-type Person = { rules: FoodRules; lifestyle: Lifestyle; targets: ReturnType<typeof computeTargets>; trainings: Training[]; prefsSummary: string[] };
+export type Person = { rules: FoodRules; lifestyle: Lifestyle; targets: ReturnType<typeof computeTargets>; trainings: Training[]; prefsSummary: string[] };
 
-async function person(c: PoolClient, today: string): Promise<Person> {
+export async function person(c: PoolClient, today: string): Promise<Person> {
   const ctx = await loadPlanContext(c, today);
   if (!ctx.body) throw new PlanError(422, "Completa tu perfil (edad, estatura, peso y objetivo) para calcular tu minuta.", { reason: "perfil" });
   const problem = profileProblem(ctx.body, today);
@@ -236,7 +263,7 @@ async function person(c: PoolClient, today: string): Promise<Person> {
   };
 }
 
-function context(p: Person, book: RecipeBook, foods: Catalog, options: PlanOptions): Context {
+export function context(p: Person, book: RecipeBook, foods: Catalog, options: PlanOptions): Context {
   return { book, foods, rules: p.rules, lifestyle: p.lifestyle, options };
 }
 
@@ -263,9 +290,20 @@ export async function generate(userId: string, input: unknown, today = localDate
       const { foods, version: catalogVersion } = await planCatalog();
       const n = PERIOD_DAYS[req.period];
       const dates = Array.from({ length: n }, (_, i) => addDays(req.start, i));
-      const options: PlanOptions = { variety: req.variety, cookMinutes: req.cookMinutes, include: req.include, seed: `${userId.slice(0, 8)}|${req.start}|${Date.now()}` };
+      const options: PlanOptions = {
+        variety: req.variety,
+        cookMinutes: req.cookMinutes,
+        include: req.include,
+        seed: `${userId.slice(0, 8)}|${req.start}|${Date.now()}`,
+        share: req.share,
+        reuse: req.reuse,
+        ...(req.budget ? { budget: req.budget } : {}),
+        ...(req.usePantry || req.reuse ? { pantry: await pantryFoodIds(c, today) } : {}),
+        ...((req.budget ?? p.lifestyle.budget) === "bajo" ? { prices: await userPrices(c) } : {}),
+      };
+      const locked = req.useLeftovers ? await leftoverLocks(c, today, dates, req.slots, book, foods) : {};
       const result = generatePlan(
-        { dates, slots: req.slots, targets: p.targets, trainings: p.trainings, rules: p.rules, lifestyle: p.lifestyle, options, history: await recentRecipes(c, req.start) },
+        { dates, slots: req.slots, targets: p.targets, trainings: p.trainings, rules: p.rules, lifestyle: p.lifestyle, options, locked, history: await recentRecipes(c, req.start) },
         book,
         foods,
       );
@@ -300,6 +338,28 @@ export async function generate(userId: string, input: unknown, today = localDate
     }
     throw e;
   }
+}
+
+/**
+ * Sobras dentro de la referencia de conservación → comidas bloqueadas en el primer momento compatible antes de su
+ * fecha límite. Solo si la persona lo pide al generar; las sobras excluidas no se usan nunca.
+ */
+async function leftoverLocks(c: PoolClient, today: string, dates: string[], slots: SlotConfig[], book: RecipeBook, foods: Catalog) {
+  const locks: Record<string, PlanMeal> = {};
+  for (const l of await usableLeftovers(c, today)) {
+    const r = book.recetas.find((x) => x.id === l.recipeId);
+    if (!r || !l.window.usable) continue;
+    let left = Math.max(1, Math.floor(l.portions ?? 1));
+    for (const d of dates) {
+      if (d > l.window.until || left <= 0) break;
+      const idx = slots.findIndex((s, i) => r.momentos.includes(s.slot) && !locks[`${d}|${i}`]);
+      if (idx < 0) continue;
+      const m = mealFromRecipe(r, slots[idx].slot, slots[idx].time, idx, foods);
+      locks[`${d}|${idx}`] = { ...m, title: `${r.nombre} (sobras)`, leftoverId: l.id, locked: true, note: `Sobra guardada. ${l.window.text} Recaliéntala hasta 74 °C.` };
+      left--;
+    }
+  }
+  return locks;
 }
 
 function pickLifestyle(l: Lifestyle) {
@@ -381,8 +441,12 @@ export type PlanOp =
   | { op: "time"; date: string; idx: number; time: string }
   | { op: "lock"; date: string; idx: number; locked: boolean }
   | { op: "regenerate_day"; date: string }
-  | { op: "regenerate" }
-  | { op: "restore"; version: number };
+  | { op: "regenerate"; from?: string; budget?: "bajo" | "medio" | "alto"; reuse?: boolean; usePantry?: boolean }
+  | { op: "restore"; version: number }
+  | { op: "swap_meals"; swaps: { date: string; idx: number; recipeId: string }[] }
+  | { op: "fun"; date: string; idx: number; recipeId?: string; custom?: { name: string; items: { foodId: string; grams: number }[] } }
+  | { op: "eat_out"; date: string; idx: number; place: Place; title: string; items: { foodId: string; grams: number }[] }
+  | { op: "training"; date: string; trainings: { sport: string; time: string; durationMin: number; rpe?: number }[] };
 
 export function parseOp(v: unknown): { op: PlanOp; baseVersion: number; opKey: string | null; preview: boolean } | { problem: string } {
   const x = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
@@ -416,13 +480,65 @@ export function parseOp(v: unknown): { op: PlanOp; baseVersion: number; opKey: s
     case "regenerate_day":
       if (!date) break;
       return { ...base, op: { op: "regenerate_day", date } };
-    case "regenerate":
-      return { ...base, op: { op: "regenerate" } };
+    case "regenerate": {
+      const from = isIsoDate(x.from) ? (x.from as string) : undefined;
+      const budget = x.budget === "bajo" || x.budget === "medio" || x.budget === "alto" ? x.budget : undefined;
+      return { ...base, op: { op: "regenerate", ...(from ? { from } : {}), ...(budget ? { budget } : {}), ...(x.reuse === true ? { reuse: true } : {}), ...(x.usePantry === true ? { usePantry: true } : {}) } };
+    }
+    case "swap_meals": {
+      if (!Array.isArray(x.swaps) || !x.swaps.length || x.swaps.length > 10) break;
+      const swaps: { date: string; idx: number; recipeId: string }[] = [];
+      for (const w of x.swaps) {
+        const o = (w ?? {}) as Record<string, unknown>;
+        if (!isIsoDate(o.date) || typeof o.idx !== "number" || !Number.isInteger(o.idx) || o.idx < 0 || o.idx > 11 || typeof o.recipeId !== "string" || !FOOD_ID.test(o.recipeId)) return { problem: "Cambio no válido." };
+        swaps.push({ date: o.date as string, idx: o.idx, recipeId: o.recipeId });
+      }
+      return { ...base, op: { op: "swap_meals", swaps } };
+    }
+    case "fun": {
+      if (!date || idx === null) break;
+      const recipeId = typeof x.recipeId === "string" && FOOD_ID.test(x.recipeId) ? x.recipeId : undefined;
+      const c = x.custom && typeof x.custom === "object" ? (x.custom as Record<string, unknown>) : null;
+      const items = c && Array.isArray(c.items) ? parseItems(c.items) : null;
+      const name = c && typeof c.name === "string" ? c.name.trim().slice(0, 60) : "";
+      if (!recipeId && (!items || !items.length || !name)) break;
+      return { ...base, op: { op: "fun", date, idx, ...(recipeId ? { recipeId } : { custom: { name, items: items! } }) } };
+    }
+    case "eat_out": {
+      if (!date || idx === null || typeof x.place !== "string" || !(x.place in PLACES)) break;
+      const items = Array.isArray(x.items) ? parseItems(x.items) : [];
+      if (!items) break;
+      const title = typeof x.title === "string" && x.title.trim() ? x.title.trim().slice(0, 60) : PLACES[x.place as Place];
+      return { ...base, op: { op: "eat_out", date, idx, place: x.place as Place, title, items } };
+    }
+    case "training": {
+      if (!date || !Array.isArray(x.trainings) || x.trainings.length > 4) break;
+      const trainings: { sport: string; time: string; durationMin: number; rpe?: number }[] = [];
+      for (const t of x.trainings) {
+        const o = (t ?? {}) as Record<string, unknown>;
+        if (typeof o.sport !== "string" || !SPORTS.some((s) => s.name === o.sport) || typeof o.time !== "string" || !TIME.test(o.time)) return { problem: "Entrenamiento no válido." };
+        if (typeof o.durationMin !== "number" || !Number.isInteger(o.durationMin) || o.durationMin < 10 || o.durationMin > 600) return { problem: "La duración debe estar entre 10 y 600 minutos." };
+        const rpe = typeof o.rpe === "number" && Number.isInteger(o.rpe) && o.rpe >= 1 && o.rpe <= 10 ? o.rpe : undefined;
+        trainings.push({ sport: o.sport, time: o.time, durationMin: o.durationMin, ...(rpe ? { rpe } : {}) });
+      }
+      return { ...base, op: { op: "training", date, trainings } };
+    }
     case "restore":
       if (typeof x.version !== "number" || !Number.isInteger(x.version) || x.version < 1) break;
       return { ...base, op: { op: "restore", version: x.version } };
   }
   return { problem: "Cambio no válido." };
+}
+
+function parseItems(v: unknown[]): { foodId: string; grams: number }[] | null {
+  if (v.length > 12) return null;
+  const out: { foodId: string; grams: number }[] = [];
+  for (const i of v) {
+    const o = (i ?? {}) as Record<string, unknown>;
+    if (typeof o.foodId !== "string" || !FOOD_ID.test(o.foodId) || typeof o.grams !== "number" || !(o.grams > 0 && o.grams <= 1500)) return null;
+    out.push({ foodId: o.foodId, grams: Math.round(o.grams) });
+  }
+  return out;
 }
 
 const REASON: Record<PlanOp["op"], string> = {
@@ -434,6 +550,10 @@ const REASON: Record<PlanOp["op"], string> = {
   regenerate_day: "Día regenerado",
   regenerate: "Minuta regenerada",
   restore: "Versión restaurada",
+  swap_meals: "Cambio de comidas",
+  fun: "Momento FUN",
+  eat_out: "Comida afuera",
+  training: "Cambio de entrenamiento",
 };
 
 export type OpResult = { plan: PlanView; duplicate: boolean; preview?: { before: PlanDayOut[]; after: PlanDayOut[]; changes: string[] } };
@@ -472,9 +592,33 @@ export async function applyOp(userId: string, planId: string, input: unknown, to
     if ("idx" in op && !meal) throw new PlanError(404, "Esa comida no está en la minuta.");
     const changes: string[] = [];
     let next = days;
+    // Comidas ya registradas en el diario: ningún cambio de la minuta las regenera (el diario no se toca nunca).
+    const logged = await loggedPlanMeals(c, planId);
+    const isLogged = (date: string, m: PlanMeal) => logged.has(`${date}-${m.idx}`);
+    let affected: string[] | null = "date" in op ? [op.date] : null;
+    const regen = (target: PlanDayOut[], trainings: Training[], extra: Partial<PlanOptions> = {}) => {
+      const locked: Record<string, PlanMeal> = {};
+      for (const d of target)
+        for (const m of d.meals)
+          if (m.locked || isLogged(d.date, m)) {
+            // Lo bloqueado se conserva, salvo que choque con una restricción estricta actual; lo registrado, siempre.
+            if (isLogged(d.date, m) || m.items.every((i) => isRecommendable(i.foodId, p.rules))) locked[`${d.date}|${m.idx}`] = m;
+            else changes.push(`${m.label} del ${d.date} se desbloqueó: ya no es compatible con tus restricciones.`);
+          }
+      const slots = (cur.inputs.slots as SlotConfig[]) ?? [];
+      const seed = `${options.seed}|v${baseVersion + 1}`;
+      const res = generatePlan(
+        { dates: target.map((d) => d.date), slots, targets: p.targets, trainings, rules: p.rules, lifestyle: p.lifestyle, options: { ...options, ...extra, seed }, locked, history: [] },
+        book,
+        foods,
+      );
+      if (!res.ok) throw new PlanError(422, "No pudimos regenerar con tus restricciones actuales.", { problems: res.problems });
+      return res.days;
+    };
 
     switch (op.op) {
       case "swap_meal": {
+        if (isLogged(day!.date, meal!)) throw new PlanError(409, "Esa comida ya está registrada en tu diario.");
         const r = book.recetas.find((x) => x.id === op.recipeId);
         const moment = meal!.slot === "post" || meal!.slot === "durante" ? "colacion" : meal!.slot;
         if (!r || !candidatesFor(moment, ctx).some((x) => x.id === r.id)) throw new PlanError(422, "Ese plato no es compatible con tus restricciones o con este momento del día.");
@@ -517,27 +661,120 @@ export async function applyOp(userId: string, planId: string, input: unknown, to
         meal!.locked = op.locked;
         changes.push(`${meal!.label} ${op.locked ? "bloqueada" : "desbloqueada"}`);
         break;
-      case "regenerate_day":
+      case "regenerate_day": {
+        next = days.map((d) => (d.date === op.date ? regen([d], p.trainings)[0] : d));
+        changes.push(`Día ${op.date} regenerado (se mantienen las comidas bloqueadas y las ya registradas)`);
+        break;
+      }
       case "regenerate": {
-        const target = op.op === "regenerate" ? days : [day!];
-        const locked: Record<string, PlanMeal> = {};
-        for (const d of target)
-          for (const m of d.meals)
-            if (m.locked) {
-              // Una comida bloqueada se conserva, salvo que choque con una restricción estricta actual.
-              if (m.items.every((i) => isRecommendable(i.foodId, p.rules))) locked[`${d.date}|${m.idx}`] = m;
-              else changes.push(`${m.label} del ${d.date} se desbloqueó: ya no es compatible con tus restricciones.`);
-            }
-        const slots = (cur.inputs.slots as SlotConfig[]) ?? [];
-        const seed = `${options.seed}|v${baseVersion + 1}`;
-        const res = generatePlan(
-          { dates: target.map((d) => d.date), slots, targets: p.targets, trainings: p.trainings, rules: p.rules, lifestyle: p.lifestyle, options: { ...options, seed }, locked, history: [] },
-          book,
-          foods,
+        const from = op.from && op.from > today ? op.from : today;
+        const target = days.filter((d) => d.date >= from);
+        if (!target.length) throw new PlanError(422, "No quedan días por regenerar en esta minuta.");
+        const extra: Partial<PlanOptions> = {
+          ...(op.budget ? { budget: op.budget } : {}),
+          ...(op.reuse ? { reuse: true } : {}),
+          ...(op.usePantry || op.reuse ? { pantry: await pantryFoodIds(c, today) } : {}),
+          ...((op.budget ?? options.budget ?? p.lifestyle.budget) === "bajo" ? { prices: await userPrices(c) } : {}),
+        };
+        const fresh = regen(target, p.trainings, extra);
+        next = days.map((d) => fresh.find((n) => n.date === d.date) ?? d);
+        affected = target.map((d) => d.date);
+        changes.push(
+          op.budget === "bajo"
+            ? `Minuta más económica desde el ${from} (se mantienen tus restricciones, lo bloqueado y lo ya registrado)`
+            : op.reuse
+              ? `Minuta reorganizada para aprovechar tus compras desde el ${from}`
+              : "Minuta regenerada (se mantienen las comidas bloqueadas y las ya registradas)",
         );
-        if (!res.ok) throw new PlanError(422, "No pudimos regenerar con tus restricciones actuales.", { problems: res.problems });
-        next = days.map((d) => res.days.find((n) => n.date === d.date) ?? d);
-        changes.push(op.op === "regenerate" ? "Minuta completa regenerada (se mantienen las comidas bloqueadas)" : `Día ${op.date} regenerado`);
+        break;
+      }
+      case "swap_meals": {
+        affected = [...new Set(op.swaps.map((w) => w.date))];
+        for (const w of op.swaps) {
+          const d = days.find((x) => x.date === w.date);
+          const m = d?.meals.find((x) => x.idx === w.idx);
+          if (!d || !m) throw new PlanError(404, "Una de las comidas ya no está en la minuta.");
+          if (isLogged(d.date, m)) throw new PlanError(409, `${m.label} del ${d.date} ya está registrada en tu diario: no la cambiamos.`);
+          const r = book.recetas.find((x) => x.id === w.recipeId);
+          const moment = m.slot === "post" || m.slot === "durante" ? "colacion" : m.slot;
+          if (!r || !candidatesFor(moment, ctx).some((x) => x.id === r.id)) throw new PlanError(422, "Uno de los platos no es compatible con tus restricciones o con ese momento del día.");
+          const opt = mealAlternatives(m, ctx, { limit: 200 }).find((o) => o.recipeId === r.id) ?? { meal: mealFromRecipe(r, m.slot, m.time, m.idx, foods) };
+          d.meals[d.meals.indexOf(m)] = { ...opt.meal, locked: m.locked };
+          changes.push(`${m.label} del ${d.date}: ${m.title} → ${r.nombre}`);
+        }
+        break;
+      }
+      case "fun": {
+        if (isLogged(day!.date, meal!)) throw new PlanError(409, "Esa comida ya está registrada en tu diario.");
+        let fun: PlanMeal;
+        if (op.recipeId) {
+          const r = book.recetas.find((x) => x.id === op.recipeId);
+          if (!r) throw new PlanError(404, "No encontramos esa preparación.");
+          const problem = recipeProblemFor(r, { ...ctx, options: { ...ctx.options, cookMinutes: null, allowFun: true } });
+          if (problem) throw new PlanError(422, `No es compatible con tus restricciones: ${problem}.`);
+          fun = mealFromRecipe(r, meal!.slot, meal!.time, meal!.idx, foods);
+        } else {
+          const items = op.custom!.items.map((i) => {
+            const f = foods.get(i.foodId);
+            if (!f || !f.usable) throw new PlanError(422, "Uno de los alimentos no está en el catálogo o no tiene datos completos.");
+            return itemOf(f, i.grams);
+          });
+          fun = { ...meal!, recipeId: null, title: op.custom!.name, items, totals: totalsOf(items), instructions: [], minutes: null, activeMinutes: null, difficulty: null, equipment: [], cost: null, portable: false };
+        }
+        day!.meals[day!.meals.indexOf(meal!)] = { ...fun, fun: true, locked: true, note: "Momento FUN: una comida que disfrutas, planificada. No hace falta compensarla." };
+        changes.push(`${meal!.label}: ${meal!.title} → ${fun.title} (Momento FUN)`);
+        break;
+      }
+      case "eat_out": {
+        if (isLogged(day!.date, meal!)) throw new PlanError(409, "Esa comida ya está registrada en tu diario.");
+        const items = op.items.map((i) => {
+          const f = foods.get(i.foodId);
+          if (!f || !f.usable) throw new PlanError(422, "Uno de los alimentos no está en el catálogo o no tiene datos completos.");
+          return itemOf(f, i.grams);
+        });
+        day!.meals[day!.meals.indexOf(meal!)] = {
+          ...meal!,
+          recipeId: null,
+          title: `Afuera · ${PLACES[op.place]}: ${op.title}`,
+          items,
+          totals: totalsOf(items),
+          instructions: [],
+          minutes: null,
+          activeMinutes: null,
+          difficulty: null,
+          equipment: [],
+          cost: null,
+          portable: false,
+          locked: true,
+          eatOut: { place: op.place, estimated: items.length > 0 },
+          note: items.length ? ESTIMATE_NOTE : "Sin estimación: cuando sepas qué comiste, regístralo en tu diario.",
+        };
+        changes.push(`${meal!.label}: ${meal!.title} → comer afuera (${PLACES[op.place].toLowerCase()})`);
+        break;
+      }
+      case "training": {
+        if (op.date < today) throw new PlanError(422, "Los entrenamientos de días pasados se ajustan en el diario de entrenamiento; la minuta no cambia hacia atrás.");
+        const others = p.trainings.filter((t) => t.date !== op.date);
+        const mine: Training[] = op.trainings.map((t, i) => ({ id: `tr-${op.date}-${i}-${t.time.replace(":", "")}`, date: op.date, sport: t.sport, time: t.time, durationMin: t.durationMin, ...(t.rpe ? { rpe: t.rpe } : {}), done: false, source: "vida-real" }));
+        const before = day!.target;
+        const fresh = regen([day!], [...others, ...mine]);
+        next = days.map((d) => (d.date === op.date ? fresh[0] : d));
+        const after = fresh[0].target;
+        const type = dayTypeFor(mine);
+        changes.push(
+          mine.length
+            ? `Entrenamiento del ${op.date}: ${mine.map((t) => `${t.sport} ${t.durationMin} min a las ${t.time}`).join(", ")}`
+            : `${op.date}: día de descanso`,
+        );
+        changes.push(`Referencia del día: ${before.kcal} → ${after.kcal} kcal (${type}). Se ajustan solo las comidas pendientes.`);
+        if (!preview) {
+          // Se guarda el entrenamiento en el estado de la persona (misma transacción): sin duplicar el del día.
+          const st = await c.query<{ data: { trainings?: Training[] }; versions: Record<string, number> }>("select data, versions from app.user_state for update");
+          const versions = { ...(st.rows[0]?.versions ?? {}) };
+          versions.trainings = (versions.trainings ?? 0) + 1;
+          const keep = (st.rows[0]?.data.trainings ?? []).filter((t) => t.date !== op.date || t.done);
+          await c.query("update app.user_state set data = data || $1::jsonb, versions = $2::jsonb, updated_at = now()", [JSON.stringify({ trainings: [...keep, ...mine] }), JSON.stringify(versions)]);
+        }
         break;
       }
       case "restore": {
@@ -551,15 +788,15 @@ export async function applyOp(userId: string, planId: string, input: unknown, to
       }
     }
     // Lo cambiado se recalcula y valida; ningún cambio puntual regenera el resto.
-    next = next.map((d) => ("date" in op && d.date !== op.date ? d : refreshDay(d)));
-    const bad = unsafe(next.filter((d) => !("date" in op) || d.date === op.date), p.rules, foods);
+    next = next.map((d) => (affected && !affected.includes(d.date) ? d : refreshDay(d)));
+    const bad = unsafe(next.filter((d) => !affected || affected.includes(d.date)), p.rules, foods);
     if (bad.length && op.op !== "lock" && op.op !== "time") throw new PlanError(422, "El cambio no es compatible con tus restricciones.", { problems: bad });
     if (preview) {
-      const affected = "date" in op ? [op.date] : next.map((d) => d.date);
+      const shown = affected ?? next.map((d) => d.date);
       return {
         plan: (await viewIn(c, planId))!,
         duplicate: false,
-        preview: { before: cur.days.filter((d) => affected.includes(d.date)), after: next.filter((d) => affected.includes(d.date)), changes },
+        preview: { before: cur.days.filter((d) => shown.includes(d.date)), after: next.filter((d) => shown.includes(d.date)), changes },
       };
     }
     const version = baseVersion + 1;
@@ -573,7 +810,7 @@ export async function applyOp(userId: string, planId: string, input: unknown, to
 const shortName = (n: string) => n.split(/[ ,(]/)[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Alternativas para una comida (platos) y para cada ingrediente, con sus diferencias. Solo lectura. */
-export async function alternatives(userId: string, ref: string, opts: { quick?: boolean } = {}, today = localDate()) {
+export async function alternatives(userId: string, ref: string, opts: { quick?: boolean; maxActive?: number | null; portable?: boolean } = {}, today = localDate()) {
   return asUser(userId, async (c) => {
     const found = await plannedMealIn(c, ref);
     if (!found) throw new PlanError(404, "No encontramos esa comida.");
@@ -589,7 +826,7 @@ export async function alternatives(userId: string, ref: string, opts: { quick?: 
       planId: found.planId,
       version: found.version,
       currentVersion: plan?.current_version ?? found.version,
-      meals: mealAlternatives(found.meal, ctx, { quick: opts.quick, limit: 8 }),
+      meals: mealAlternatives(found.meal, ctx, { quick: opts.quick, maxActive: opts.maxActive, portable: opts.portable, limit: 8 }),
       foods: found.meal.items.map((it, i) => ({ item: i, foodId: it.foodId, options: foodAlternatives(it, ctx, 6) })),
     };
   });
@@ -619,15 +856,34 @@ export type ShoppingItem = {
   manual: boolean;
   orphan: boolean;
   version: number;
+  /** C3: cuánto quiere comprar la persona (texto), su precio y si ya pasó a la despensa. */
+  buyText: string | null;
+  priceClp: number | null;
+  transferred: boolean;
+  /** C3: lo que hay en la despensa (misma unidad) y lo que falta. null si no se puede comparar. */
+  available: number | null;
+  missing: number | null;
+  availableText: string | null;
+  missingText: string | null;
 };
 
 type ShopRow = {
   id: string; food_id: string | null; name: string; category: string; needed: string | null; units: number | null; unit_label: string | null;
   basis: "g" | "ml" | "unidad"; estimated: boolean; qty_text: string | null; checked: boolean; at_home: boolean; manual: boolean; orphan: boolean; version: number;
+  buy_text: string | null; price_clp: number | null; transferred_at: Date | null;
 };
 
-function shopView(r: ShopRow): ShoppingItem {
+function shopView(r: ShopRow, have?: Map<string, number>, crudoDe?: Record<string, string>): ShoppingItem {
   const needed = r.needed === null ? null : Number(r.needed);
+  // Disponible en la despensa: el mismo alimento (o su versión cocida/cruda) en la misma unidad. Nunca se supone.
+  let available: number | null = null;
+  if (have && r.food_id && r.basis !== "unidad") {
+    // Solo el mismo alimento: la lista está en crudo y no se mezclan gramos cocidos con crudos.
+    void crudoDe;
+    available = have.get(r.food_id) ?? 0;
+  }
+  const basis = r.basis === "ml" ? "ml" : "g";
+  const missing = needed != null && available != null ? Math.max(0, needed - available) : null;
   const computed =
     needed === null || r.orphan ? null : r.units ? unitsText(r.units, needed, r.basis === "ml" ? "ml" : "g") : fmtQty(needed, r.basis === "ml" ? "ml" : "g");
   return {
@@ -647,6 +903,13 @@ function shopView(r: ShopRow): ShoppingItem {
     manual: r.manual,
     orphan: r.orphan,
     version: r.version,
+    buyText: r.buy_text ?? null,
+    priceClp: r.price_clp ?? null,
+    transferred: !!r.transferred_at,
+    available,
+    missing,
+    availableText: available ? fmtQty(available, basis) : null,
+    missingText: missing != null && available ? (missing > 0 ? fmtQty(missing, basis) : "nada") : null,
   };
 }
 
@@ -676,13 +939,13 @@ async function syncShopping(c: PoolClient, userId: string, planId: string, versi
     }
   }
   for (const r of byFood.values()) {
-    if (r.checked || r.at_home || r.qty_text) await c.query("update app.shopping_item set orphan = true, needed = 0, plan_version = $2, version = version + 1, updated_at = now() where id = $1", [r.id, version]);
+    if (r.checked || r.at_home || r.qty_text || r.buy_text || r.price_clp) await c.query("update app.shopping_item set orphan = true, needed = 0, plan_version = $2, version = version + 1, updated_at = now() where id = $1", [r.id, version]);
     else await c.query("delete from app.shopping_item where id = $1", [r.id]);
   }
 }
 
 /** Minuta para compras: la indicada, o la activa que cubre hoy, o la más reciente. */
-async function shoppingPlan(c: PoolClient, planId: string | null, today: string): Promise<PlanRow | null> {
+export async function shoppingPlan(c: PoolClient, planId: string | null, today: string): Promise<PlanRow | null> {
   if (planId) return planRow(c, planId);
   const r = await c.query<PlanRow>(
     `select ${PLAN_COLS} from app.meal_plan where status = 'activa' order by (start_date <= $1 and end_date >= $1) desc, (end_date >= $1) desc, created_at desc limit 1`,
@@ -696,7 +959,21 @@ export async function getShopping(userId: string, planId: string | null, today =
     const plan = await shoppingPlan(c, planId, today);
     if (!plan) return { plan: null, items: [] as ShoppingItem[] };
     const rows = (await c.query<ShopRow>("select * from app.shopping_item where plan_id = $1 order by manual, category, name", [plan.id])).rows;
-    return { plan: summary(plan), items: rows.map(shopView) };
+    const have = new Map<string, number>();
+    for (const p of await pantryRows(c))
+      if (p.foodId && p.quantity && p.unit !== "unidad" && pantryState(p.expiresOn, today) !== "vencido") have.set(p.foodId, (have.get(p.foodId) ?? 0) + p.quantity);
+    const book = loadBook();
+    const items = rows.map((r) => shopView(r, have, book.crudo_de));
+    const per100 = await userPrices(c);
+    const toBuy = items.filter((i) => !i.orphan && !i.atHome && (i.priceClp || (!i.manual && i.foodId && (i.missing ?? i.needed ?? 0) > 0)));
+    // Un ítem con precio anotado en la lista cuenta por ese precio; el resto, con el precio por 100 g que la persona guardó.
+    const withPrice = toBuy.filter((i) => i.priceClp);
+    const needs = toBuy.filter((i) => !i.priceClp).map((i) => ({ foodId: i.foodId, name: i.name, grams: i.missing ?? i.needed ?? 0 }));
+    const budget = await budgetRow(c);
+    const days = Math.round((Date.parse(`${dateOnly(plan.end_date)}T12:00:00Z`) - Date.parse(`${dateOnly(plan.start_date)}T12:00:00Z`)) / 86_400_000) + 1;
+    const base = estimateCost(needs, per100);
+    const estimate = { ...base, knownClp: base.knownClp + withPrice.reduce((a, i) => a + i.priceClp!, 0), priced: base.priced + withPrice.length, total: base.total + withPrice.length, complete: base.missing.length === 0 && base.total + withPrice.length > 0 };
+    return { plan: summary(plan), items, cost: { ...estimate, check: checkBudget(budget ? { period: budget.period, amountClp: budget.amountClp } : null, estimate, days) } };
   });
 }
 
@@ -726,11 +1003,38 @@ export async function updateShoppingItem(userId: string, id: string, v: unknown)
     const checked = typeof x.checked === "boolean" ? x.checked : cur.checked;
     const atHome = typeof x.atHome === "boolean" ? x.atHome : cur.at_home;
     const qty = x.qtyText === null ? null : typeof x.qtyText === "string" ? x.qtyText.trim().slice(0, 40) || null : cur.qty_text;
+    const buy = x.buyText === null ? null : typeof x.buyText === "string" ? x.buyText.trim().slice(0, 40) || null : cur.buy_text;
+    const price =
+      x.priceClp === null ? null : typeof x.priceClp === "number" && Number.isInteger(x.priceClp) && x.priceClp > 0 && x.priceClp <= 10_000_000 ? x.priceClp : cur.price_clp;
     const r = await c.query<ShopRow>(
-      "update app.shopping_item set checked = $2, at_home = $3, qty_text = $4, version = version + 1, updated_at = now() where id = $1 returning *",
-      [id, checked, atHome, qty],
+      "update app.shopping_item set checked = $2, at_home = $3, qty_text = $4, buy_text = $5, price_clp = $6, version = version + 1, updated_at = now() where id = $1 returning *",
+      [id, checked, atHome, qty, buy, price],
     );
     return shopView(r.rows[0]);
+  });
+}
+
+/**
+ * Pasa a la despensa lo comprado (marcado) que aún no se pasó. Lo comprado no se da por consumido. Idempotente:
+ * cada ítem se pasa una sola vez. La cantidad es la que la persona indicó; si no indicó, la necesaria (g o ml).
+ */
+export async function transferToPantry(userId: string, planId: string, ids: string[] | null, today = localDate()) {
+  return asUser(userId, async (c) => {
+    const rows = (await c.query<ShopRow>("select * from app.shopping_item where plan_id = $1 and checked and transferred_at is null for update", [planId])).rows.filter((r) => !ids || ids.includes(r.id));
+    const moved: string[] = [];
+    for (const r of rows) {
+      const grams = r.basis !== "unidad" && r.needed != null && Number(r.needed) > 0 ? Math.round(Number(r.needed)) : null;
+      const unit = r.basis === "unidad" ? "unidad" : r.basis;
+      const quantity = r.basis === "unidad" ? (r.units ?? null) : (r.units && r.unit_label ? null : grams);
+      await c.query(
+        `insert into app.pantry_item (user_id, food_id, name, quantity, unit, added_on, source, shopping_item_id, location)
+         values ($1, $2, $3, $4, $5, $6, 'compras', $7, null) on conflict do nothing`,
+        [userId, r.food_id, r.name, quantity ?? (r.units ? r.units : grams), r.units && !grams ? "unidad" : unit, today, r.id],
+      );
+      await c.query("update app.shopping_item set transferred_at = now(), version = version + 1, updated_at = now() where id = $1", [r.id]);
+      moved.push(r.name);
+    }
+    return { moved };
   });
 }
 
@@ -792,7 +1096,7 @@ export async function pdfData(userId: string, id: string, version: number | unde
     let shopping: ShoppingItem[] | null = null;
     if (wholePlan && plan.shownVersion === plan.version) {
       const rows = (await c.query<ShopRow>("select * from app.shopping_item where plan_id = $1 order by category, name", [id])).rows;
-      shopping = rows.length ? rows.map(shopView) : null;
+      shopping = rows.length ? rows.map((r) => shopView(r)) : null;
     }
     const pdf: PdfContext = {
       book,

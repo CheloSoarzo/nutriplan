@@ -79,3 +79,45 @@ describe("pedidos sobre la minuta (sin IA)", () => {
     expect(reply.actions[0].kind).toBe("open");
   });
 });
+
+describe("Modo vida real en el asistente (C3, sin IA)", () => {
+  const cases: [string, string, string][] = [
+    ["Tengo pollo y papas, ¿qué puedo cocinar?", "vida_real_cocina", "/vida-real/en-casa"],
+    ["Hoy voy a comer sushi", "vida_real_fun", "/vida-real/fun"],
+    ["No alcancé a cocinar", "vida_real_sin_tiempo", "/vida-real/sin-tiempo"],
+    ["Quiero gastar menos esta semana", "vida_real_presupuesto", "/vida-real/presupuesto"],
+    ["Me sobró arroz", "vida_real_sobras", "/despensa"],
+    ["Mañana entreno dos horas", "vida_real_entrenamiento", "/vida-real/entrenamiento"],
+    ["Quiero comer pizza el sábado", "vida_real_fun", "/vida-real/fun"],
+    ["Organízame la cocina del domingo", "vida_real_meal_prep", "/meal-prep"],
+    ["¿Qué me falta comprar?", "ver_lista_compras", "/compras"],
+    ["Voy a almorzar afuera con la pega", "vida_real_afuera", "/vida-real/afuera"],
+  ];
+  for (const [text, intent, href] of cases)
+    it(`«${text}»`, () => {
+      const r = planIntent(text, withPlan)!;
+      expect(r?.intent).toBe(intent);
+      expect(r.actions.some((a) => a.kind === "open" && a.href === href)).toBe(true);
+      // Nunca dice que algo quedó guardado ni propone compensar.
+      expect(r.text.toLowerCase()).not.toMatch(/guard[ée]|qued[óo] (listo|guardad)|compensa(r|lo) con|ayun|quema/);
+    });
+
+  it("no llama al modelo: 0 tokens", async () => {
+    let calls = 0;
+    const provider: ChatProvider = { id: "espia", external: true, chat: async () => { calls++; return { content: "x", toolCalls: [] }; } };
+    for (const text of ["Me sobró arroz", "Quiero comer pizza el sábado", "Organízame la cocina del domingo"]) {
+      const { reply, stats } = await respond(
+        { messages: [{ role: "user", content: text }], snapshot: withPlan, profile: undefined as never, consentExternal: true },
+        { provider, env: {} },
+      );
+      expect(stats.promptTokens).toBe(0);
+      expect(reply.mode).toBe("sistema");
+    }
+    expect(calls).toBe(0);
+  });
+
+  it("sigue reconociendo los pedidos de minuta de C2", () => {
+    expect(planIntent("Hazme una minuta para la próxima semana", base)!.intent).toBe("generar_minuta");
+    expect(planIntent("Cámbiame el almuerzo del miércoles", withPlan)!.intent).toBe("cambiar_comida_minuta");
+  });
+});

@@ -1,6 +1,7 @@
 "use client";
 
 import { useToday } from "@/components/use-today";
+import { TimeInput24 } from "@/components/time-input";
 import { useState } from "react";
 import { ArrowRight, Check, Undo2, X } from "lucide-react";
 import { usePrototype } from "./prototype-provider";
@@ -92,10 +93,10 @@ export function AddTraining({ date, onClose }: { date: string; onClose: () => vo
         ))}
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <label className="rounded-2xl bg-surface-2 px-3 py-2">
+        <div className="rounded-2xl bg-surface-2 px-3 py-2">
           <span className="block text-[12px] text-ink-3">Hora</span>
-          <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="w-full bg-transparent text-[16px] font-semibold outline-none" />
-        </label>
+          <TimeInput24 label="Hora" value={time} onChange={setTime} />
+        </div>
         <label className="rounded-2xl bg-surface-2 px-3 py-2">
           <span className="block text-[12px] text-ink-3">Duración</span>
           <span className="flex items-center gap-1">
