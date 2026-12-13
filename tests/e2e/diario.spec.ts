@@ -10,7 +10,9 @@ const shot = (page: Page, name: string) => page.screenshot({ path: `test-results
 
 /** Balance del día según el servidor. */
 async function day(page: Page, date = TODAY) {
-  const r = await page.request.get(`/api/day?date=${date}`);
+  // GET de solo lectura: un ECONNRESET del servidor de pruebas (conexión keep-alive cortada) se reintenta una vez.
+  const get = () => page.request.get(`/api/day?date=${date}`);
+  const r = await get().catch((e: Error) => (/ECONNRESET/.test(e.message) ? get() : Promise.reject(e)));
   expect(r.ok()).toBe(true);
   return (await r.json()).day as { balance: { consumed: { kcal: number }; remaining: { kcal: number } | null; target: { kcal: number } | null }; meals: { id: string; version: number; slot: string; plannedMealId: string | null; totals: { kcal: number } }[]; water: { totalMl: number } };
 }
