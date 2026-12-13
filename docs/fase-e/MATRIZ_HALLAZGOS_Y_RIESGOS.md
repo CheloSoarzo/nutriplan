@@ -72,7 +72,7 @@ Bloqueo = bloquea el lanzamiento comercial (no la beta cerrada, salvo que se ind
 | A-1, B-4, C1-8, C4, D | Configuración real de producción (rol de conexión, grants, `AI_VERIFIED_PROVIDERS`, PostgreSQL) | Alto | No verificado | Auditoría de solo lectura en E2 **con autorización previa** | Chelo + Claude | Sí |
 | A-2 | `pg_dump` con dueño no superusuario choca con FORCE RLS | Medio | **Corregido (rama)** | Confirmado en el ensayo; rol `eat4fun_backup` (LOGIN, BYPASSRLS, `pg_read_all_data`) y `backup-db.sh`; restauración verificada | Claude | No |
 | A-3, B-6, D | Sin copia externa de respaldos | Alto | Abierto | Plan R2 (E2), requiere aprobar costo | Chelo | Sí |
-| B-8, D | Datos de salud en São Paulo | Alto | Abierto | Plan de migración a Santiago (E2), no migrar sin aprobación | Chelo | Sí (antes de datos reales a escala) |
+| B-8, D | Datos de salud en São Paulo (transferencia internacional) | Alto | **Aceptado por el propietario (13/12)** con mitigaciones | Se queda en São Paulo; migración solo como alternativa futura. Mitigación: ubicación informada en `/privacidad` (E2E nuevo), consentimiento expreso, revisión legal de la transferencia (`PAQUETE_REVISION_LEGAL.md`), respaldos cifrados | Chelo + abogado/a | Sí (revisión legal), no la migración |
 | B-1, C1-7, D | Gemini real no verificado desde la fase B | Alto | Abierto | Protocolo con presupuesto (E3), sin llamadas pagadas sin aprobación | Chelo (aprobar) + Claude | Sí (para ofrecer IA) |
 | A-6, B-3, C2, C3 | Reglas nutricionales, recetas y alérgenos sin revisión profesional | Alto | Abierto | Paquete nutricional (E4) | Nutricionista | Sí |
 | C2, C3 | Rendimientos crudo/cocido estimados (±20 %) | Medio | Parcial (**E1**) | `db/catalog/RENDIMIENTOS.md`: 75 pares con FDC id y método; «para cocinar» marcado como estimado; jaiba y salmón marcados para revisión | Nutricionista | No |
@@ -97,6 +97,11 @@ Bloqueo = bloquea el lanzamiento comercial (no la beta cerrada, salvo que se ind
 | E2-3 | Bloqueo mutuo del pool: con carga, las transacciones por persona ocupaban todas las conexiones y el catálogo esperaba otra (servidor colgado) | **Crítico** | **Corregido** | `sharedDb()` aparte y `connectionTimeoutMillis`; `pool.db.test` lo reproducía y ahora pasa | Claude | No |
 | E2-4 | PDF bajo carga: errores de base mostrados como 404 y sin límite de concurrencia | Medio | **Corregido** | Cola `PDF_CONCURRENCY=2`/`PDF_QUEUE=60`, 503 con `Retry-After`; `pdf-queue.test` | Claude | No |
 | E3-1 | `MP_SANDBOX=1` podía abrir cobros con credenciales reales con `salesEnabled=false` | Medio | **Corregido** | `checkoutPermitted` (solo `TEST-` o `test_user`); ante duda, bloquea | Claude | No |
+| E3-3 | Cada página descargaba los dos logos originales (≈330 KB) aunque uno está oculto | Bajo | **Corregido** | Copia reducida del mismo logo (≈85 KB); originales sin cambios | Claude | No |
+| E3-4 | Sin modo mantenimiento ni conciliación para desplegar sin perder escrituras | Medio | **Corregido** | `src/proxy.ts` (`E4F_MAINTENANCE`), `db/ops/huellas.sql`, `proxy.test` | Claude | No |
+| E3-5 | Restaurar un respaldo antiguo reactivaba cuentas eliminadas | Alto | **Corregido** | Migración 025 + `reaplicar-bajas.sql`; `deletion-ledger.db.test` | Claude | No |
+| E3-6 | La clave de los respaldos estaba en el mismo servidor (cifrado simétrico) | Medio | **Corregido (rama)** | age con clave pública; la privada queda fuera; probado | Chelo (generar claves) | No |
+| E3-7 | Un reembolso no quita los días otorgados | Bajo | Abierto (decisión) | `mercadopago.test` documenta el comportamiento | Chelo | L |
 | E3-2 | `app.payment`, `app.account_access` y tablas de autenticación sin RLS | Bajo | Aceptado (por diseño) | Solo el servidor (`eat4fun_web`) las usa; `eat4fun_app` sin permisos (`access.test`, `roles.db.test`) | Claude | No |
 
 ## 5. Resumen

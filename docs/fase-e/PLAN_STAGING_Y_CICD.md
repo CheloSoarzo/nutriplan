@@ -1,4 +1,4 @@
-# eat4fun — Plan de staging, CI/CD y monitoreo (fase E2)
+# eat4fun — Plan de staging, CI/CD y monitoreo (fase E2, ajustado en E3 a la infraestructura actual)
 
 Fecha: 13/12/2026. **No se creó infraestructura con costo.** Lo hecho sin costo: CI en GitHub Actions (repositorio
 público), `/api/health`, modo staging sin indexar. Lo demás espera aprobación.
@@ -13,13 +13,29 @@ público), `/api/health`, modo staging sin indexar. Lo demás espera aprobación
 | Datos sintéticos | `db/ops/ensayo/semilla-0.6.0.sql` (5.000 cuentas, correos `@ensayo.invalid`) | ensayo de migraciones |
 | Restauración verificable | `scripts/restore-check.sh` compara filas y estructura de seguridad | plan de respaldos |
 
-## 2. Diseño de staging (requiere aprobar costo)
+## 2. Diseño de staging (sin servidor nuevo)
+
+**E3, decisión del propietario (13/12):** no se contrata otro servidor. El staging es independiente de producción en dos
+niveles, sin costo:
+
+1. **Staging efímero en GitHub Actions** (ya existe): cada PR levanta PostgreSQL 17, migra desde cero, conecta la app con
+   `eat4fun_web` y corre las pruebas unitarias y E2E, en Chromium, Firefox y WebKit. Usa credenciales de prueba propias del
+   flujo (sin secretos) y solo datos sintéticos.
+2. **Staging local con Docker Compose** en el equipo del propietario, para probar con Mercado Pago sandbox o Gemini con
+   una clave aparte: proyecto de Compose separado, base `eat4fun_staging`, roles con otras contraseñas, `E4F_STAGING=1`,
+   `MP_SANDBOX=1` con credenciales de prueba y datos de `db/ops/ensayo/` (sintéticos). Para recibir avisos de Mercado
+   Pago se usa un túnel temporal, y se cierra al terminar.
+
+No se recomienda un staging en el mismo servidor de producción: comparte 2 vCPU y 4 GB, y un error podría afectar a
+producción. Si algún día se hace, debe ser solo para ensayos cortos, con contenedores, red y base separados.
+
+La tabla siguiente aplica a cualquiera de los dos niveles:
 
 | Requisito | Propuesta |
 |---|---|
-| Servidor | **Mismo servidor de producción, contenedores aparte** (costo USD 0) o un servidor chico aparte en Vultr Santiago (vc2-1c-2gb, ~USD 10–12/mes, confirmar). Recomiendo servidor aparte cuando haya datos reales de salud: un error en staging no debe poder tocar producción |
+| Servidor | GitHub Actions o el equipo del propietario (sin servidor nuevo) |
 | Base | Base y volumen propios (`eat4fun_staging`), roles con contraseñas distintas; nunca una copia de producción con datos reales (solo sintéticos o anonimizados) |
-| Dominio | `staging.eat4fun.cl` en Cloudflare (gratis), con **Cloudflare Access** (gratis hasta 50 personas) para que solo entren el propietario y quien pruebe |
+| Dominio | No hace falta (localhost o túnel temporal) |
 | Indexación | `E4F_STAGING=1` (ya implementado) |
 | Pagos | Mercado Pago credenciales de **prueba** y `MP_SANDBOX=1`; `salesEnabled` sigue `false` |
 | IA | `AI_PROVIDER=mock` por defecto; Gemini solo con una clave aparte y tope propio (p. ej. USD 2/mes) cuando se apruebe el protocolo |

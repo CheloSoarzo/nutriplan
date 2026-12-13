@@ -1,5 +1,23 @@
 # Registro de cambios
 
+## 1.0.0-rc.1 — 13/12/2026 · Fase E: auditoría final, infraestructura, validación y preparación de lanzamiento
+
+Rama `claude/project-thread-rnp1ff` (PR 9); **no desplegado**, `salesEnabled=false`. Detalle en `docs/fase-e/`.
+
+- **Seguridad:** checkout exige `salesEnabled` o `MP_SANDBOX=1`, y `MP_SANDBOX` solo acepta credenciales de prueba;
+  administración solo por correos completos; registro de auditoría de administración inmutable (migración 024); CSP
+  completa; origen revisado en todas las escrituras; retención (`db/ops/retencion.sql`).
+- **Base de datos:** permisos de Better Auth para `eat4fun_web` (023); registro de bajas para que una restauración no
+  reactive cuentas eliminadas (025); pool aparte para datos compartidos (corrige un bloqueo mutuo crítico bajo carga).
+- **Operación:** respaldos que conservan dueños y permisos, cifrados con age (clave privada fuera del servidor),
+  verificación de estructura de seguridad, huellas de conciliación, modo mantenimiento (`E4F_MAINTENANCE`),
+  `/api/health`, staging sin indexar, CI en GitHub Actions (PG17, Chromium, Firefox y WebKit).
+- **PDF:** cola con 503 y reintento; cantidades «para cocinar» y medidas caseras con rendimientos documentados.
+- **Privacidad:** informa que los datos se guardan en São Paulo, Brasil (decisión del propietario).
+- **Rendimiento:** logo reducido en pantalla (≈330 KB → ≈85 KB por página); informe de carga aislada.
+- Documentos: matriz de riesgos, planes de despliegue/recuperación, respaldos, staging, monitoreo, protocolo Gemini,
+  validación comercial en sandbox, paquetes legal y nutricional, guía de dispositivos, beta cerrada y checklist.
+
 ## 0.9.1 — 13/12/2026 · Fase D: experiencia multiplataforma, identidad y sitio público
 
 Rama `claude/project-thread-rnp1ff` (PR 9); no desplegado. Detalle en `docs/fase-d.md`.
