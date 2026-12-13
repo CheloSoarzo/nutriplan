@@ -181,3 +181,22 @@ test("PWA: manifest, service worker sin datos personales y página sin conexión
   expect(off.ok()).toBe(true);
   expect(await off.text()).toContain("Sin conexión");
 });
+
+test("onboarding reanudable: una recarga conserva el paso y lo elegido, sin guardar datos de salud en el teléfono", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/anamnesis");
+  await page.getByRole("button", { name: "Ganar músculo" }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByLabel("Nombre").fill("Cuenta demo");
+  await page.getByLabel("Estatura (cm)").fill("176");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Cuéntanos de ti" })).toBeVisible();
+  await expect(page.getByLabel("Nombre")).toHaveValue("Cuenta demo");
+  // La estatura (medida corporal) no se guardó en el dispositivo.
+  await expect(page.getByLabel("Estatura (cm)")).toHaveValue("");
+  const stored = await page.evaluate(() => sessionStorage.getItem("e4f-onboarding-borrador") ?? "");
+  expect(stored).toContain("Ganar músculo");
+  expect(stored).not.toMatch(/176|weight|height|health|allerg/i);
+  await page.getByRole("button", { name: "Paso anterior" }).click();
+  await expect(page.getByRole("button", { name: "Ganar músculo" })).toHaveAttribute("aria-pressed", "true");
+});

@@ -36,6 +36,16 @@ const SPORTS = [
 const RESTRICTIONS = ["Vegetariano", "Vegano", "Sin lactosa", "Celíaco", "Sin cerdo", "Ninguna"];
 const HEALTH = ["Diabetes", "Hipertensión", "Enfermedad renal", "Embarazo o lactancia", "Trastorno alimentario (actual o pasado)", "Ninguna"];
 
+/**
+ * Fase D: onboarding reanudable. Si se interrumpe (recarga, la app pasa a segundo plano), una cuenta NUEVA retoma
+ * en el mismo paso con lo ya elegido. El borrador vive solo en sessionStorage (se borra al cerrar la pestaña y al
+ * cerrar sesión) y NO incluye datos de salud ni medidas corporales (peso, estatura, condiciones, alergias): esos no
+ * se guardan en el dispositivo ni en el servidor antes del consentimiento; se vuelven a escribir si hace falta.
+ * Lo que ya se guardó en la cuenta (consentimientos, perfil) lo retoma el servidor (src/server/onboarding.ts).
+ */
+const DRAFT_KEY = "e4f-onboarding-borrador";
+type OnboardingDraft = { v: 1; step: number; goal: Goal; sports: string[]; restr: string[]; mealsPerDay: string; name: string; birthDate: string; sex: Sex | ""; dislikes: string };
+
 const STEPS = ["Objetivo", "Sobre ti", "Actividad", "Alimentación", "Salud", "Privacidad", "Tu plan"];
 const PRIVACY_STEP = 5;
 
@@ -64,6 +74,7 @@ export default function Anamnesis() {
   const [raceDate, setRaceDate] = useState("");
   const [raceMin, setRaceMin] = useState("");
   const [loaded, setLoaded] = useState(false);
+  const [resumed, setResumed] = useState(false);
   const [healthConsent, setHealthConsent] = useState(false);
   const [aiConsent, setAiConsent] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -90,7 +101,25 @@ export default function Anamnesis() {
   useEffect(() => {
     if (!ready || loaded) return;
     setLoaded(true);
-    if (!body) return;
+    if (!body) {
+      try {
+        const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null") as OnboardingDraft | null;
+        if (d?.v === 1) {
+          setGoal(d.goal);
+          setSports(d.sports);
+          setRestr(d.restr);
+          setMealsPerDay(d.mealsPerDay);
+          setName(d.name);
+          setBirthDate(d.birthDate);
+          setSex(d.sex);
+          setDislikes(d.dislikes);
+          // Los pasos con datos de salud se retoman desde «Sobre ti» si faltan medidas (no se guardaron).
+          setStep(Math.min(d.step, 1));
+          if (d.step > 1) setResumed(true);
+        }
+      } catch {}
+      return;
+    }
     // Cuenta existente a la que solo le faltan los consentimientos: se va directo a ese paso.
     if (params.get("paso") === "privacidad") setStep(PRIVACY_STEP);
     setGoal(body.goal);
@@ -113,6 +142,15 @@ export default function Anamnesis() {
       setRaceMin(String(body.competition.expectedMin));
     }
   }, [ready, loaded, body]);
+
+  // Borrador sin datos de salud mientras la cuenta es nueva (ver DRAFT_KEY).
+  useEffect(() => {
+    if (!loaded || body) return;
+    const d: OnboardingDraft = { v: 1, step, goal, sports, restr, mealsPerDay, name, birthDate, sex, dislikes };
+    try {
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+    } catch {}
+  }, [loaded, body, step, goal, sports, restr, mealsPerDay, name, birthDate, sex, dislikes]);
 
   const num = (v: string) => Number(v.replace(",", ".").replace(/[^\d.]/g, ""));
   const draft: BodyProfile = {
@@ -180,6 +218,9 @@ export default function Anamnesis() {
       }
     }
     setSaving(false);
+    try {
+      sessionStorage.removeItem(DRAFT_KEY);
+    } catch {}
     // Solo después de que el servidor confirmó: la siguiente pantalla la decide el servidor según lo que falte.
     router.push(body ? "/hoy" : "/personalidad");
   };
@@ -217,6 +258,7 @@ export default function Anamnesis() {
                 <button
                   key={g}
                   onClick={() => setGoal(g as Goal)}
+                  aria-pressed={goal === g}
                   className={cx(
                     "rounded-2xl border px-4 py-4 text-left text-[16px] font-medium transition",
                     goal === g ? "border-transparent bg-accent text-accent-ink" : "border-line bg-surface",
@@ -232,6 +274,11 @@ export default function Anamnesis() {
         {step === 1 && (
           <>
             <h1 className="mt-2 text-[28px] font-semibold leading-tight tracking-tight">Cuéntanos de ti</h1>
+            {resumed && (
+              <p role="status" className="mt-3 rounded-control bg-surface-2 px-3 py-2 text-[14px] text-ink-2" data-testid="onboarding-retomado">
+                Retomamos donde quedaste. Por privacidad, tu estatura, peso y datos de salud no se guardan hasta que autorices su uso: vuelve a escribirlos.
+              </p>
+            )}
             <div className="mt-6 grid gap-3">
               <Field label="Nombre" value={name} onChange={setName} placeholder="Cómo te llamas" />
               <div className="grid grid-cols-2 gap-3">
@@ -264,7 +311,7 @@ export default function Anamnesis() {
             <p className="mt-2 text-[15px] text-ink-2">Marca lo que practicas. Lo usamos para sugerirte entrenamientos al agregarlos.</p>
             <div className="mt-5 flex flex-wrap gap-2">
               {SPORTS.map((s) => (
-                <button key={s} onClick={() => toggle(sports, setSports, s)}>
+                <button key={s} type="button" aria-pressed={sports.includes(s)} onClick={() => toggle(sports, setSports, s)}>
                   <Chip active={sports.includes(s)} className="px-3.5 py-2 text-[14px]">
                     {s}
                   </Chip>
@@ -279,6 +326,9 @@ export default function Anamnesis() {
               </p>
             </Card>
             <button
+              type="button"
+              role="switch"
+              aria-checked={competition}
               onClick={() => setCompetition(!competition)}
               className="mt-3 flex w-full items-center justify-between rounded-3xl border border-line bg-surface p-4 text-left"
             >
@@ -306,7 +356,7 @@ export default function Anamnesis() {
             <p className="mt-5 text-[14px] font-medium text-ink-2">Restricciones</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {RESTRICTIONS.map((s) => (
-                <button key={s} onClick={() => (s === "Ninguna" ? setRestr(["Ninguna"]) : toggle(restr, setRestr, s))}>
+                <button key={s} type="button" aria-pressed={restr.includes(s)} onClick={() => (s === "Ninguna" ? setRestr(["Ninguna"]) : toggle(restr, setRestr, s))}>
                   <Chip active={restr.includes(s)} className="px-3.5 py-2 text-[14px]">
                     {s}
                   </Chip>
@@ -356,6 +406,7 @@ export default function Anamnesis() {
                 <button
                   key={h}
                   onClick={() => (h === "Ninguna" ? setHealth(["Ninguna"]) : toggle(health, setHealth, h))}
+                  aria-pressed={health.includes(h)}
                   className={cx(
                     "flex items-center justify-between rounded-2xl border px-4 py-3.5 text-left text-[15px]",
                     health.includes(h) ? "border-accent-strong bg-surface" : "border-line bg-surface",

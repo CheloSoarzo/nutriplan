@@ -21,6 +21,8 @@ export type PlanFood = {
   portions: { name: string; g: number }[];
   ingredients?: { id: string; g: number }[] | null;
   yieldG?: number | null;
+  /** Gramos por ml (USDA) de un alimento medido en ml: los nutrientes son por 100 g (fase D: coherencia con el diario). */
+  gPerMl?: number | null;
   /** Se puede usar para planificar (macros completos, no oculto). */
   usable: boolean;
 };
@@ -274,7 +276,9 @@ export function addDays(date: string, n: number) {
 
 /** Nutrientes de un ingrediente. Valor desconocido (fibra) queda null, nunca cero. */
 export function itemOf(f: PlanFood, grams: number): PlanItem {
-  const k = grams / 100;
+  // «grams» es la cantidad en la unidad del alimento (g o ml). Los nutrientes USDA son por 100 g: un líquido en ml
+  // se convierte con su densidad, igual que el diario (meal-log.ts), para que la minuta y el registro cuadren.
+  const k = (f.basis === "ml" && f.gPerMl ? grams * f.gPerMl : grams) / 100;
   const p = f.per100;
   const atwater = (p.protein ?? 0) * 4 + (p.carbs ?? 0) * 4 + (p.fat ?? 0) * 9;
   return {

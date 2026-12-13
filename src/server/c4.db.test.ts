@@ -62,7 +62,7 @@ suite("fase C4 (PostgreSQL)", () => {
     await patchState(MINOR, { body: { ...ADULT, name: "Menor", birthDate: "2012-01-01" } });
     await patchState(OUT, { body: { ...ADULT, name: "Ajena" } });
     const { resetInviteAttempts } = await import("./households");
-    resetInviteAttempts();
+    await resetInviteAttempts();
   });
   afterAll(async () => {
     const { db, closeDb } = await import("./db");
@@ -96,13 +96,23 @@ suite("fase C4 (PostgreSQL)", () => {
     const ok = await m.acceptInvite(B, { code: inv.code, displayName: "Beto", consent: true }, TODAY);
     expect(ok.household!.members.map((x) => x.displayName)).toEqual(["Ana", "Beto"]);
     // Reutilizar el mismo código: ya se usó.
-    m.resetInviteAttempts();
+    await m.resetInviteAttempts();
     await expectErr(m.acceptInvite(C, { code: inv.code, displayName: "Caro", consent: true }, TODAY), 410, "usada");
     // Fuerza bruta: el noveno intento en 15 minutos se rechaza aunque el código sea válido en forma.
-    m.resetInviteAttempts();
+    await m.resetInviteAttempts();
     for (let i = 0; i < 8; i++) await expectErr(m.previewInvite(C, { code: "AAAAA-AAAAA" }), 404);
     await expectErr(m.previewInvite(C, { code: "AAAAA-AAAAA" }), 429);
-    m.resetInviteAttempts();
+    // Fase D: el límite vive en PostgreSQL. 20 intentos simultáneos: pasan exactamente 8 (sin carrera) y no se
+    // guarda el código probado; la persona no puede borrar sus intentos para saltarse el límite.
+    await m.resetInviteAttempts();
+    const par = await Promise.all(Array.from({ length: 20 }, () => m.allowInviteAttempt(C)));
+    expect(par.filter(Boolean)).toHaveLength(8);
+    const { db, asUser } = await import("./db");
+    const cols = await db().query("select column_name from information_schema.columns where table_schema = 'app' and table_name = 'invite_attempt'");
+    expect(cols.rows.map((r) => r.column_name).sort()).toEqual(["at", "id", "user_id"]);
+    await expect(asUser(C, (c) => c.query("delete from app.invite_attempt where user_id = $1", [C]))).rejects.toThrow(/permission denied/);
+    expect(await m.allowInviteAttempt(C)).toBe(false);
+    await m.resetInviteAttempts();
   });
 
   it("invitación por correo ligada a esa identidad; vencida y revocada no sirven; capacidad respetada", async () => {
@@ -137,7 +147,7 @@ suite("fase C4 (PostgreSQL)", () => {
       throw new Error("pendientes");
     });
     const tokens = links.map((l) => l.url.split("#t=")[1]);
-    m.resetInviteAttempts();
+    await m.resetInviteAttempts();
     const results = await Promise.allSettled([C, D, E].map((u, i) => m.acceptInvite(u, { token: tokens[i], displayName: ["Caro", "Dani", "Eli"][i], consent: true }, TODAY)));
     const ok = results.filter((r) => r.status === "fulfilled").length;
     expect(ok).toBe(2);

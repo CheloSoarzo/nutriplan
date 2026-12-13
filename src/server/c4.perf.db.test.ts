@@ -28,7 +28,7 @@ suite("rendimiento C4", () => {
     await patchState(C, { body: { ...ADULT, name: "Caro", restrictions: ["Vegetariano"] } });
     await patchState(D, { body: { ...ADULT, name: "Dani", sex: "masculino", weightKg: 75, allergies: "mani" } });
     const h = await import("./households");
-    h.resetInviteAttempts();
+    await h.resetInviteAttempts();
     const r = await h.createHousehold(A, { name: "Perf", displayName: "Ana", consent: true }, TODAY);
     await db().query("update app.household set tier = 'familia', capacity = 4 where id = $1", [r.household!.id]);
     for (const [u, n] of [[B, "Beto"], [C, "Caro"], [D, "Dani"]]) {

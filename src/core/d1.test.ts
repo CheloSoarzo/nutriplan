@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { computeTargets, type BodyProfile } from "./targets";
 import { rulesFor } from "./restrictions";
-import { MEAL_PRESETS, type Catalog, type PlanDayOut, type PlanFood, type RecipeBook } from "./planner";
+import { MEAL_PRESETS, itemOf, type Catalog, type PlanDayOut, type PlanFood, type RecipeBook } from "./planner";
 import { planShared, type Member, type MemberProfile } from "./household";
 import { consolidate } from "./plan-shopping";
 import { planMealPrep } from "./meal-prep";
@@ -195,5 +195,12 @@ describe("D1 · documentos", () => {
     const fonts = execFileSync("pdffonts", [f]).toString();
     expect(fonts).toMatch(/Inter/);
     expect(fonts).not.toMatch(/Helvetica/);
+  });
+
+  it("un líquido en ml usa su densidad: la minuta y el diario calculan la misma energía", () => {
+    const oil = { id: "aceite", name: "Aceite", category: "grasas", state: "procesado", basis: "ml", per100: { kcal: 884, protein: 0, carbs: 0, fat: 100, fiber: 0 }, portions: [], usable: true, gPerMl: 0.913 } as const;
+    // 5 ml de aceite = 4,565 g → 40 kcal (no 44, que sería tratar los ml como gramos).
+    expect(itemOf({ ...oil, portions: [] }, 5).kcal).toBe(40);
+    expect(itemOf({ ...oil, portions: [], gPerMl: null }, 5).kcal).toBe(44);
   });
 });

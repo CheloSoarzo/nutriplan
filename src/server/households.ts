@@ -121,20 +121,33 @@ export const normalizeCode = (code: string) => code.toUpperCase().replace(/[^A-Z
 export const newInviteToken = () => randomBytes(32).toString("base64url");
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 
-/** Protección contra fuerza bruta de códigos: intentos por persona en una ventana (en memoria, un solo servidor). */
-const attempts = new Map<string, number[]>();
-export function allowInviteAttempt(userId: string, now = Date.now(), max = 8, windowMs = 15 * 60_000): boolean {
-  const list = (attempts.get(userId) ?? []).filter((t) => now - t < windowMs);
-  if (list.length >= max) {
-    attempts.set(userId, list);
-    return false;
-  }
-  list.push(now);
-  attempts.set(userId, list);
-  return true;
+/**
+ * Protección contra fuerza bruta de códigos (fase D: persistente en PostgreSQL, sirve con varios procesos y tras
+ * reiniciar). Máximo 8 intentos por persona en 15 minutos. Se registra solo la hora, nunca el código probado.
+ * Corre como la persona (RLS): solo ve e inserta sus propios intentos y no puede borrarlos.
+ */
+export const INVITE_ATTEMPTS = { max: 8, windowMs: 15 * 60_000 };
+export async function allowInviteAttempt(userId: string, max = INVITE_ATTEMPTS.max, windowMs = INVITE_ATTEMPTS.windowMs): Promise<boolean> {
+  return asUser(userId, async (c) => {
+    // Serializa los intentos simultáneos de la misma persona (sin esto, N pedidos paralelos pasarían todos).
+    await c.query("select pg_advisory_xact_lock(hashtext('invite_attempt:' || $1))", [userId]);
+    const r = await c.query<{ n: number }>(
+      "select count(*)::int as n from app.invite_attempt where user_id = $1 and at > now() - make_interval(secs => $2)",
+      [userId, windowMs / 1000],
+    );
+    if (r.rows[0].n >= max) return false;
+    await c.query("insert into app.invite_attempt (user_id) values ($1)", [userId]);
+    return true;
+  });
 }
-export function resetInviteAttempts() {
-  attempts.clear();
+/** Solo pruebas: limpia intentos con el rol del servidor (no como la persona). */
+export async function resetInviteAttempts(userIds?: string[]) {
+  if (userIds) await db().query("delete from app.invite_attempt where user_id = any($1)", [userIds]);
+  else await db().query("delete from app.invite_attempt");
+}
+/** Mantenimiento: los intentos de más de un día ya no sirven para el límite. */
+export async function pruneInviteAttempts() {
+  await db().query("delete from app.invite_attempt where at < now() - interval '1 day'");
 }
 
 function secretFrom(v: unknown): { token: string | null; code: string | null } | null {
@@ -429,7 +442,7 @@ export async function revokeInvite(userId: string, inviteId: string) {
 }
 
 export async function previewInvite(userId: string, v: unknown) {
-  if (!allowInviteAttempt(userId)) throw new PlanError(429, "Demasiados intentos. Espera unos minutos.");
+  if (!(await allowInviteAttempt(userId))) throw new PlanError(429, "Demasiados intentos. Espera unos minutos.");
   const s = secretFrom(v);
   if (!s) throw new PlanError(404, "Esa invitación no existe.", { reason: "no_existe" });
   return asUser(userId, async (c) => {
@@ -464,7 +477,7 @@ const ACCEPT_ERRORS: Record<string, [number, string]> = {
 };
 
 export async function acceptInvite(userId: string, v: unknown, today: string) {
-  if (!allowInviteAttempt(userId)) throw new PlanError(429, "Demasiados intentos. Espera unos minutos.");
+  if (!(await allowInviteAttempt(userId))) throw new PlanError(429, "Demasiados intentos. Espera unos minutos.");
   const s = secretFrom(v);
   if (!s) throw new PlanError(404, "Esa invitación no existe.", { reason: "no_existe" });
   const x = v as { displayName?: unknown; consent?: unknown };

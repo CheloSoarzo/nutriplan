@@ -59,6 +59,7 @@ export const toPlanFood = (f: CatalogFood): PlanFood => ({
   portions: f.portions.map((p) => ({ name: p.name, g: p.g })),
   ingredients: f.ingredients?.map((i) => ({ id: i.id, g: i.g })) ?? null,
   yieldG: f.yieldG ?? null,
+  gPerMl: f.basis === "ml" ? (f.density?.gPerMl ?? null) : null,
   usable: !f.hidden && f.planningOk && f.per100.protein != null && f.per100.carbs != null && f.per100.fat != null,
 });
 
