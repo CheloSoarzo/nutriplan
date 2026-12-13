@@ -1199,7 +1199,7 @@ describe("IA de pago: Gemini 2.5 Flash-Lite y alternativas (0.4.0)", () => {
               {
                 id: "t1",
                 name: "estimar_comida_texto",
-                args: { texto: "arroz 150 g, pollo 120 g, salsa rara 20 g" },
+                args: { texto: "arroz 150 g, pollo 120 g" },
               },
             ],
             usage: { promptTokens: 1500, completionTokens: 60 },
@@ -1247,6 +1247,71 @@ describe("IA de pago: Gemini 2.5 Flash-Lite y alternativas (0.4.0)", () => {
     expect(reply.tools).toContain("estimar_comida_texto");
     expect(reply.text).toMatch(/\d+ kcal/);
     expect(stats.promptTokens).toBe(3200);
+  });
+  it("A5: con un alimento sin sumar, la suma parcial no se presenta como total del plato", async () => {
+    const calls: ChatMessage[][] = [];
+    const vision: ChatProvider = {
+      id: "gemini",
+      external: true,
+      vision: true,
+      model: "gemini-2.5-flash-lite",
+      async chat(messages): Promise<ProviderReply> {
+        calls.push(messages);
+        if (calls.length === 1)
+          return {
+            content: "",
+            toolCalls: [
+              {
+                id: "t1",
+                name: "estimar_comida_texto",
+                args: { texto: "arroz 150 g, pollo 120 g, salsa rara 20 g" },
+              },
+            ],
+            usage: { promptTokens: 1500, completionTokens: 60 },
+          };
+        return {
+          content: "",
+          toolCalls: [
+            {
+              id: "t2",
+              name: "responder",
+              args: {
+                mensaje:
+                  "Veo arroz y pollo: son {estimado_kcal}, con porciones estimadas.",
+              },
+            },
+          ],
+          usage: { promptTokens: 1700, completionTokens: 40 },
+        };
+      },
+    };
+    const img = "data:image/jpeg;base64,AAAA";
+    const { reply, stats } = await respondFull(
+      {
+        messages: [
+          { role: "user", content: "antes" },
+          { role: "assistant", content: "x".repeat(900) },
+          { role: "user", content: "¿Cuánto tiene este plato?" },
+        ],
+        snapshot: snap,
+        profile: DEFAULT_PROFILE,
+        consentExternal: true,
+        image: img,
+      },
+      { provider: vision, env: {} },
+    );
+    const users = calls[0].filter((m) => m.role === "user");
+    expect(users.at(-1)).toMatchObject({ images: [img] });
+    expect(users.slice(0, -1).some((m) => "images" in m)).toBe(false);
+    // El historial antiguo va recortado.
+    const old = calls[0].find(
+      (m) => m.role === "assistant" && m.content.startsWith("xxx"),
+    );
+    expect(old!.content.length).toBeLessThanOrEqual(400);
+    // {estimado_kcal} no existe cuando falta sumar algo: la IA no puede dar un total; responde el motor con «parcial».
+    expect(reply.text).not.toMatch(/son \d[\d.]* kcal, con porciones/);
+    expect(reply.text).toMatch(/parcial|falta|no lo sum/i);
+    expect(stats.calls).toBeGreaterThanOrEqual(2);
   });
   it("con gramos explícitos el motor usa esos gramos y avisa lo que no conoce", () => {
     const r = runTool(

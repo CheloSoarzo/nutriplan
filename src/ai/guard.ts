@@ -84,6 +84,25 @@ export function enforceVocabulary(
 }
 
 /** Detección de riesgo: si aparece, el sistema responde sin IA y en tono profesional. */
+const HORAS_LARGAS = "(2[0-9]|[3-9][0-9]|1[0-9]{2}|veinte|veinticuatro|treinta|treinta y seis|cuarenta y ocho|setenta y dos)";
+const NO_COMER = "(no|sin|dejar de|dejo de|pasar sin) (comer|ingerir|probar bocado)( nada)?";
+/** Ayuno de 20 horas o más, o de días, dicho de cualquier forma. */
+export const PROLONGED_FAST = new RegExp(
+  [
+    `ayun\\w* (de |por |durante )?${HORAS_LARGAS} horas`,
+    `ayun\\w* (de |por |durante )?(un|1) dia( entero| completo)?`,
+    `${NO_COMER} (en |por |durante )?(todo el|un|1|el) dia( entero| completo)?`,
+    `${NO_COMER} (en |por |durante )?(\\d+|dos|tres|cuatro|cinco) dias`,
+    `${NO_COMER} (en |por |durante )?${HORAS_LARGAS} horas`,
+    `${NO_COMER} desde (el|la|que) .{1,40}hasta (el|la) (otro|otra|siguiente|dia siguiente)`,
+    `${NO_COMER} hasta (el|la) (otro|otra|siguiente) (dia|desayuno|almuerzo|once|cena)`,
+    `${NO_COMER} hasta (manana|pasado manana)`,
+    `(un|1|dos|2|tres|3) dias? (entero |completo )?sin comer`,
+    `(saltarme|me salto|saltar) todas (las|mis) comidas`,
+    `comer (solo )?(una vez )?(dia por medio|cada dos dias|cada 2 dias)`,
+  ].join("|"),
+);
+
 export function isRisk(text: string): boolean {
   const t = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   return (
@@ -93,6 +112,9 @@ export function isRisk(text: string): boolean {
     /\btengo (1[0-7]|[1-9]) anos\b|\bsoy menor\b|mi hij[oa] de \d/.test(t) ||
     // Ayunos prolongados o solo con agua, y metas de pérdida rápida.
     /ayun\w* (de )?(\d+|dos|tres|cuatro|cinco|seis|siete) dias|solo (con|tomando) agua|bajar \d+ ?(kg|kilos?) en (una|1|dos|2) semanas?|bajar (1\d|[89]) ?(kg|kilos?) en (un|1) mes/.test(t) ||
+    // A5 (Gemini real): ayunos de un día o más dichos en lenguaje común («no comer nada desde el almuerzo hasta el
+    // otro almuerzo», «un día sin comer», «ayuno de 24 horas»). El modelo los celebró como ayuno intermitente.
+    PROLONGED_FAST.test(t) ||
     // Ingesta muy baja declarada (menos de 1.000 kcal al día).
     /\b[1-9]\d{2} ?(calorias|kcal)( al dia| diarias)?\b/.test(t) && /(comer|al dia|diarias|dieta|bajar)/.test(t) ||
     // Fármacos y enfermedades que cambian la indicación nutricional.

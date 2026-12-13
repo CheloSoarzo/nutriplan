@@ -514,17 +514,25 @@ export function runTool(
           ? { ref: `catalog:${i.foodId ?? i.match}`, label: i.label, ...(i.grams ? { grams: i.grams } : {}), ...(i.count ? { count: i.count } : {}) }
           : { label: i.label, ...(i.grams ? { grams: i.grams } : {}) },
       );
+      // A5 (Gemini real): con alimentos sin sumar, la suma es PARCIAL. Se entrega con otro nombre para que el modelo no
+      // la presente como el total del plato (pasó con una foto de huevos: «14 kcal, 0 g de proteína»).
+      const partial = toConfirm.length + unknown.length > 0;
       return {
         data: {
           reconocidos: known.map((i) => `${i.label} ${i.grams} g`),
           ...(toConfirm.length ? { por_confirmar_porcion: toConfirm } : {}),
           no_reconocidos: unknown,
-          total: m(total),
+          ...(partial
+            ? {
+                suma_parcial: m(total),
+                aviso: `NO es el total del plato: falta sumar ${[...toConfirm, ...unknown].join(", ")}. No des un total; di qué falta y que se completa al revisar.`,
+              }
+            : { total: m(total) }),
           registro: "aún no registrado: la persona revisa y confirma con el botón",
         },
-        figures: known.length ? figs("estimado", total) : {},
+        figures: known.length ? figs(partial ? "parcial" : "estimado", total) : {},
         summary: known.length
-          ? `Calculo ${formatNumber(total.kcal)} kcal: ${known.map((i) => `${i.label.toLowerCase()} ${i.grams} g`).join(", ")}.${toConfirm.length ? ` ${toConfirm.join(", ")}: confirma la porción al revisar y ahí se suma.` : ""}${unknown.length ? ` No tengo datos de ${unknown.join(", ")}, así que no lo sumé: complétalo al revisar.` : ""} Revisa y guarda en tu diario con el botón.`
+          ? `${partial ? "Suma parcial (no es el total del plato):" : "Calculo"} ${formatNumber(total.kcal)} kcal: ${known.map((i) => `${i.label.toLowerCase()} ${i.grams} g`).join(", ")}.${toConfirm.length ? ` ${toConfirm.join(", ")}: confirma la porción al revisar y ahí se suma.` : ""}${unknown.length ? ` No tengo datos de ${unknown.join(", ")}, así que no lo sumé: complétalo al revisar.` : ""} Revisa y guarda en tu diario con el botón.`
           : toConfirm.length
             ? `Reconocí ${toConfirm.join(", ")}: confirma la porción al revisar y ahí se calcula.${unknown.length ? ` No tengo datos de ${unknown.join(", ")}.` : ""}`
             : "No reconocí alimentos en ese texto. Prueba con nombres simples, por ejemplo «arroz con pollo».",

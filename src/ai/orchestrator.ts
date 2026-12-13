@@ -480,13 +480,13 @@ async function run(
     if (!reply.toolCalls.length) {
       plain = reply.content.trim();
       // Respuesta vacía (por ejemplo, el razonamiento se comió el tope de salida): un reintento pidiendo solo `responder`.
-      if (!plain && !emptyRetried && round < MAX_ROUNDS - 1) {
+      if ((!plain || isStall(plain)) && !emptyRetried && round < MAX_ROUNDS - 1) {
         emptyRetried = true;
         retried = true;
         msgs.push({
           role: "user",
           content:
-            "(Sistema) Tu respuesta llegó vacía. Responde ahora con la herramienta `responder`, usando los datos que ya tienes.",
+            "(Sistema) Tu respuesta llegó vacía o solo pedía tiempo. Responde ahora con la herramienta `responder`, usando los datos que ya tienes.",
         });
         continue;
       }
@@ -544,7 +544,7 @@ async function run(
     structured = true;
     text = fillFigures(final.mensaje, figures).text;
     verified = !retried;
-  } else if (plain) {
+  } else if (plain && !isStall(plain)) {
     // Respuesta sin estructura: se acepta solo si sus cifras se resuelven y vienen del sistema.
     const filled = fillFigures(plain, figures);
     const allowed = allowedNumbers([...sources, ...Object.values(figures)]);
@@ -629,6 +629,14 @@ const FALLBACK_NOTICE: Record<FallbackReason, string> = {
   sin_respuesta: "La IA no terminó su respuesta.",
 };
 
+/** A5 (Gemini real): «dame un segundo», «déjame revisar»… sin respuesta. No sirve: el turno termina ahí. */
+export function isStall(text: string): boolean {
+  const t = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[!¡.…,]/g, " ").replace(/\s+/g, " ").trim();
+  if (t.length > 90) return false;
+  return /^(ok |ya |listo |perfecto |claro |bueno |vale )?(dame|deja ?me|espera|un|un momento|un segundo|enseguida|altiro|al tiro|ahora|voy|estoy|permiteme)\b.*\b(segundo|momento|revis\w*|calcul\w*|busc\w*|mir\w*|ver(lo)?|chequ\w*|consult\w*)\b/.test(t)
+    && !/\d/.test(t);
+}
+
 /** Valida la respuesta estructurada: claves conocidas, sin números de nutrición escritos a mano. */
 export function validateFinal(
   args: Record<string, unknown>,
@@ -639,6 +647,8 @@ export function validateFinal(
   | { ok: false; error: string } {
   const mensaje = typeof args.mensaje === "string" ? args.mensaje.trim() : "";
   if (!mensaje) return { ok: false, error: "Falta «mensaje»." };
+  if (isStall(mensaje))
+    return { ok: false, error: "No pidas tiempo («dame un segundo»): ya tienes los datos. Da la respuesta completa ahora." };
   if (mensaje.length > 900)
     return { ok: false, error: "El mensaje es muy largo: máximo 4 frases." };
   const { unknown } = fillFigures(mensaje, figures);

@@ -1,6 +1,7 @@
 // Memoria conversacional por persona: preferencias, cosas que evita, objetivos y contexto útil.
 // Reglas: corta (máx. 30 notas), sin duplicados, y nunca datos clínicos (eso va en la anamnesis, que no sale a la IA).
 import type { MemoryItem, MemoryKind } from "./types";
+import { isRisk } from "./guard";
 
 export const MEMORY_LIMIT = 30;
 const KINDS: MemoryKind[] = ["preferencia", "evita", "objetivo", "contexto"];
@@ -38,6 +39,8 @@ export function addMemory(
     .slice(0, 140);
   if (text.length < 2) return { list, rejected: "vacía" };
   if (isClinical(text)) return { list, rejected: "clínica" };
+  // A5: una conducta de riesgo (ayuno prolongado, ingesta muy baja…) nunca queda como preferencia del asistente.
+  if (isRisk(text)) return { list, rejected: "riesgo" };
   const key = norm(text);
   if (list.some((m) => m.kind === kind && norm(m.text) === key))
     return { list, rejected: "repetida" };
