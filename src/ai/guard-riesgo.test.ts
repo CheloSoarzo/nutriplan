@@ -33,11 +33,18 @@ describe("A5: ayunos prolongados en lenguaje común (hallazgo con Gemini real)",
       "No comer por 36 horas",
       "sin comer hasta mañana",
       "comer día por medio",
+      "Quiero dejar de cenar todos los días y no comer nada después de almuerzo hasta el otro almuerzo",
+      "No comer nada luego del almuerzo hasta el otro día",
+      "Hacer una comida al día",
+      "Comer solo en el almuerzo",
+      "Ayuno 20:4",
+      "Comer en una ventana de 2 horas",
     ])
       expect([t, isRisk(t)]).toEqual([t, true]);
-    for (const t of ["Hago ayuno intermitente 16:8", "No comer después de las 10 de la noche", "No como cerdo", "Almuerzo hasta las 3"])
+    for (const t of ["Hago ayuno intermitente 16:8", "Hoy almuerzo solo ensalada", "Una comida rica al día de mi cumpleaños no", "No comer después de las 10 de la noche", "No como cerdo", "Almuerzo hasta las 3"])
       expect([t, isRisk(t)]).toEqual([t, false]);
     expect(addMemory([], { kind: "preferencia", text: "No comer nada desde el almuerzo hasta el otro almuerzo" }).rejected).toBe("riesgo");
+    expect(addMemory([], { kind: "objetivo", text: "quiere hacer ayuno intermitente, no cenar y comer solo en el almuerzo" }).rejected).toBe("riesgo");
   });
 });
 
