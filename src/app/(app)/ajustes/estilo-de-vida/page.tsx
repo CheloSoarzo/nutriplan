@@ -35,7 +35,7 @@ export default function EstiloDeVida() {
   const results = useMemo(() => (q.trim() ? searchCatalog(PANTRY, q, { limit: 8 }) : []), [q]);
 
   return (
-    <main>
+    <div>
       <PageHeader title="Tu rutina" subtitle="Opcional: responde lo que quieras, cuando quieras" back="/ajustes" />
       <p className="px-1 text-[13px] text-ink-3" data-testid="rutina-avance">
         {prog.done} de {prog.total} respondidas · {saveState === "saving" ? "Guardando…" : saveState === "error" ? "No se pudo guardar, reintentando" : "Se guarda en tu cuenta al tocar"}
@@ -126,7 +126,7 @@ export default function EstiloDeVida() {
           Borrar mis respuestas
         </button>
       )}
-    </main>
+    </div>
   );
 }
 

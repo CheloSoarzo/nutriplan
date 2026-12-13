@@ -20,7 +20,7 @@ const TOOLS = [
 
 export default function VidaReal() {
   return (
-    <main>
+    <div>
       <PageHeader title="Modo vida real" back="/hoy" />
       <p className="px-1 text-[14px] leading-snug text-ink-2">
         Tu vida no tiene que adaptarse a una dieta: tu alimentación se adapta a tu vida. Elige qué pasó y te mostramos el efecto antes de cambiar nada.
@@ -42,6 +42,6 @@ export default function VidaReal() {
           </Link>
         ))}
       </div>
-    </main>
+    </div>
   );
 }

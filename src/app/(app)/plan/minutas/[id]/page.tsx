@@ -29,7 +29,7 @@ export default function Versiones() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  if (!plan || !shown) return <main className="p-5 text-[14px] text-ink-3">{msg ?? "Cargando…"}</main>;
+  if (!plan || !shown) return <div className="p-5 text-[14px] text-ink-3">{msg ?? "Cargando…"}</div>;
 
   const restore = async () => {
     setBusy(true);
@@ -42,7 +42,7 @@ export default function Versiones() {
   };
 
   return (
-    <main>
+    <div>
       <PageHeader title="Versiones de la minuta" subtitle={`${shortDate(plan.start)} al ${shortDate(plan.end)} · vigente: ${plan.version}`} back="/plan" />
       {msg && (
         <p className="mb-3 rounded-2xl bg-surface-2 p-3 text-[13px]" role="status">
@@ -96,6 +96,6 @@ export default function Versiones() {
           </button>
         )}
       </div>
-    </main>
+    </div>
   );
 }

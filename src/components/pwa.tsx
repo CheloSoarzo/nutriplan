@@ -22,9 +22,12 @@ export function PwaRegister() {
         });
       })
       .catch(() => {});
+    // Solo se recarga cuando una versión nueva reemplaza a otra que ya controlaba la página (botón «Actualizar»).
+    // En la primera visita clients.claim() también dispara controllerchange: ahí no hay nada que recargar.
+    const hadController = Boolean(navigator.serviceWorker.controller);
     let reloaded = false;
     const onChange = () => {
-      if (reloaded) return;
+      if (reloaded || !hadController) return;
       reloaded = true;
       window.location.reload();
     };

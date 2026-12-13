@@ -27,7 +27,7 @@ export default function CambioEntrenamiento() {
   const set = (i: number, patch: Partial<T>) => setList((l) => l.map((t, j) => (j === i ? { ...t, ...patch } : t)));
 
   return (
-    <main>
+    <div>
       <PageHeader title="Cambió mi entrenamiento" back="/vida-real" />
       {error && <ErrorNote>{error}</ErrorNote>}
       <div className="flex gap-2 overflow-x-auto pb-1">
@@ -109,7 +109,7 @@ export default function CambioEntrenamiento() {
           }}
         />
       )}
-    </main>
+    </div>
   );
 }
 

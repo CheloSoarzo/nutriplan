@@ -58,7 +58,7 @@ export default function MealPrep() {
   };
 
   return (
-    <main>
+    <div>
       <PageHeader title="Meal prep" back="/vida-real" />
       {weekError && <ErrorNote>{weekError}</ErrorNote>}
       {days && !days.length && (
@@ -179,6 +179,6 @@ export default function MealPrep() {
           </Link>
         </div>
       )}
-    </main>
+    </div>
   );
 }

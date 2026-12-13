@@ -252,7 +252,7 @@ function MealEditor() {
   if (saved) {
     const d = saved.day;
     return (
-      <main className="flex min-h-[70dvh] flex-col items-center justify-center text-center" data-testid="registro-confirmado">
+      <div className="flex min-h-[70dvh] flex-col items-center justify-center text-center" data-testid="registro-confirmado">
         <span className="rise grid size-20 place-items-center rounded-full bg-accent text-accent-ink">
           <Check className="size-10 stroke-[3]" />
         </span>
@@ -276,14 +276,14 @@ function MealEditor() {
             Volver a Hoy
           </Link>
         </div>
-      </main>
+      </div>
     );
   }
 
   const title = editing ? "Editar comida" : plan ? plan.title : origin === "foto" ? "Revisa lo de la foto" : origin === "asistente" ? "Revisa antes de guardar" : origin === "texto" ? "Revisa tu comida" : "Registrar comida";
 
   return (
-    <main>
+    <div>
       <PageHeader title={title} subtitle={origin === "plan" ? "Del plan · ajusta si comiste distinto" : origin === "foto" ? "Porciones estimadas desde la foto" : undefined} back={editing ? `/diario?fecha=${editing.date}` : "/registro"} />
 
       <Card className="grid grid-cols-2 gap-2">
@@ -366,7 +366,7 @@ function MealEditor() {
           </Card>
         </>
       )}
-    </main>
+    </div>
   );
 }
 

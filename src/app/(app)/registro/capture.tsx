@@ -34,7 +34,7 @@ export function Capture({ demo }: { demo: boolean }) {
   const extra = ["fecha", "momento"].map((k) => (params.get(k) ? `&${k}=${encodeURIComponent(params.get(k)!)}` : "")).join("");
 
   return (
-    <main className="pt-[max(env(safe-area-inset-top),14px)]">
+    <div className="pt-[max(env(safe-area-inset-top),14px)]">
       <div className="flex items-center justify-between">
         <Link href="/hoy" aria-label="Cerrar" className="-ml-2 grid size-9 place-items-center rounded-full text-ink-2">
           <X className="size-6" />
@@ -76,7 +76,7 @@ export function Capture({ demo }: { demo: boolean }) {
       {mode === "voz" && <VoiceMode auto={params.get("auto") === "1"} />}
       {mode === "texto" && <TextMode extra={extra} />}
       {mode === "codigo" && <BarcodeMode />}
-    </main>
+    </div>
   );
 }
 

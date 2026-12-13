@@ -116,7 +116,7 @@ export default function Despensa() {
   const recipes = [...new Map((days ?? []).flatMap((d) => d.meals.filter((m) => m.recipeId).map((m) => [m.recipeId!, m.title] as const))).entries()];
 
   return (
-    <main>
+    <div>
       <PageHeader title="Despensa" back="/vida-real" right={<Link href="/vida-real/en-casa" className="rounded-xl bg-surface-2 px-3 py-2 text-[13px] font-semibold">¿Qué cocino?</Link>} />
       <div className="grid grid-cols-2 gap-2" role="tablist">
         <Choice on={tab === "despensa"} onClick={() => setTab("despensa")} testId="tab-despensa">
@@ -329,6 +329,6 @@ export default function Despensa() {
           )}
         </>
       )}
-    </main>
+    </div>
   );
 }

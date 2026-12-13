@@ -87,16 +87,16 @@ export default function MinutasGrupo() {
 
   if (hh === null)
     return (
-      <main>
+      <div>
         <PageHeader title="Minuta del grupo" back="/juntos" />
         <p className="rounded-2xl bg-surface-2 p-3 text-[14px]">
           Primero crea un grupo o únete a uno en <Link href="/juntos" className="font-semibold text-accent-strong">Comamos juntos</Link>.
         </p>
-      </main>
+      </div>
     );
 
   return (
-    <main>
+    <div>
       <PageHeader title="Minuta del grupo" subtitle={hh?.name} back="/juntos" />
       {plans.length > 0 && (
         <>
@@ -192,6 +192,6 @@ export default function MinutasGrupo() {
           ))}
         </ul>
       )}
-    </main>
+    </div>
   );
 }

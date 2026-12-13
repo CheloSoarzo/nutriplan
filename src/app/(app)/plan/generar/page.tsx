@@ -106,14 +106,14 @@ function Generador() {
 
   if (planBlocked)
     return (
-      <main>
+      <div>
         <PageHeader title="Generar minuta" back="/plan" />
         <Card className="text-[14px] text-ink-2">Con lo que nos contaste de tu salud no generamos minutas automáticas. Conversa tu alimentación con un profesional.</Card>
-      </main>
+      </div>
     );
 
   return (
-    <main>
+    <div>
       <PageHeader title="Generar minuta" subtitle="Sin IA: el motor elige recetas y ajusta porciones a tus objetivos" back="/plan" />
       {!targets && <Card className="mb-3 text-[14px] text-ink-2">Completa tu perfil (edad, estatura, peso y objetivo) para calcular tu minuta.</Card>}
 
@@ -209,7 +209,7 @@ function Generador() {
         {busy && <Loader2 className="size-4 animate-spin" />} Generar minuta
       </Button>
       {slots.length < 2 && <p className="mt-2 text-center text-[13px] text-ink-3">Elige al menos dos comidas al día.</p>}
-    </main>
+    </div>
   );
 }
 

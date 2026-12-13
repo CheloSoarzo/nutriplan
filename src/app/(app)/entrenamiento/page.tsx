@@ -62,7 +62,7 @@ export default function Entrenamiento() {
     const dKcal = afterDay.target.kcal - saved.beforeTarget.kcal;
     const dCarbs = afterDay.target.carbs - saved.beforeTarget.carbs;
     return (
-      <main>
+      <div>
         <PageHeader title="Entrenamiento listo" back="/hoy" />
         <Card className="rise">
           <p className="text-[18px] font-semibold leading-snug">{render(dCarbs > 0 ? "entreno_completado" : "entreno_sin_cambio", profile, { carbs: dCarbs })}</p>
@@ -98,12 +98,12 @@ export default function Entrenamiento() {
             </Button>
           </div>
         </Card>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main>
+    <div>
       <PageHeader title="Entrenamiento" subtitle="Registrar sesión" back="/hoy" />
 
       <div className="flex flex-wrap gap-2">
@@ -218,7 +218,7 @@ export default function Entrenamiento() {
           </div>
         ))}
       </Card>
-    </main>
+    </div>
   );
 }
 

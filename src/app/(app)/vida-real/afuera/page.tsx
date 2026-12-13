@@ -46,7 +46,7 @@ export default function Afuera() {
   };
 
   return (
-    <main>
+    <div>
       <PageHeader title="Voy a comer afuera" back="/vida-real" />
       <SectionTitle>¿Dónde?</SectionTitle>
       <div className="grid grid-cols-2 gap-2">
@@ -146,6 +146,6 @@ export default function Afuera() {
           <p className="mt-1 text-[13px] text-ink-3">Los valores son una estimación con platos tipo, no del local. El resto del día no se recorta para compensar.</p>
         </ChangeSheet>
       )}
-    </main>
+    </div>
   );
 }

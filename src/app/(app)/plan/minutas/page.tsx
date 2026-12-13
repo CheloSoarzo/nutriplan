@@ -15,7 +15,7 @@ export default function Minutas() {
     void listPlans().then((r) => setPlans(r.ok ? r.plans : []));
   }, []);
   return (
-    <main>
+    <div>
       <PageHeader title="Mis minutas" back="/plan" />
       {plans === null && <p className="text-[14px] text-ink-3">Cargando…</p>}
       {plans?.length === 0 && (
@@ -35,6 +35,6 @@ export default function Minutas() {
           </Link>
         ))}
       </div>
-    </main>
+    </div>
   );
 }

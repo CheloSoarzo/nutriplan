@@ -34,7 +34,7 @@ export default function Preferencias() {
   };
 
   return (
-    <main>
+    <div>
       <PageHeader title="Preferencias alimentarias" subtitle="Alergias, lo que no comes y lo que te encanta" back="/ajustes" />
       {draft === null ? (
         <p className="mt-4 flex items-center gap-2 text-[13px] text-ink-3" role="status">
@@ -66,6 +66,6 @@ export default function Preferencias() {
           </div>
         </>
       )}
-    </main>
+    </div>
   );
 }

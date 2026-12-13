@@ -80,7 +80,7 @@ function Cal() {
   const comp = body?.competition && body.competition.date >= TODAY ? body.competition : null;
 
   return (
-    <main>
+    <div>
       <PageHeader title="Plan" subtitle={`${MONTHS[month - 1][0].toUpperCase()}${MONTHS[month - 1].slice(1)} de ${year}`} />
       <Segmented
         active="/plan/calendario"
@@ -220,6 +220,6 @@ function Cal() {
       <button disabled className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line py-3 text-[13px] text-ink-3">
         <CalendarPlus className="size-4" /> Suscribirse desde Google o Apple Calendar (enlace ICS privado, próxima fase)
       </button>
-    </main>
+    </div>
   );
 }

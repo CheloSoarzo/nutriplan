@@ -59,7 +59,7 @@ function Minuta() {
   const planned = dayPlanned(day);
 
   return (
-    <main>
+    <div>
       <PageHeader title="Plan" subtitle={`Semana del ${shortDate(week[0].date)} al ${shortDate(week[6].date)}`} />
       <Segmented
         active="/plan"
@@ -226,6 +226,6 @@ function Minuta() {
       )}
       </>
       )}
-    </main>
+    </div>
   );
 }

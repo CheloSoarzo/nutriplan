@@ -51,15 +51,15 @@ function ComprasGrupo() {
     }
   };
 
-  if (!data) return <main><PageHeader title="Compras del grupo" back="/juntos" />{error ? <ErrorNote>{error}</ErrorNote> : <p className="text-[14px] text-ink-3">Cargando…</p>}</main>;
+  if (!data) return <div><PageHeader title="Compras del grupo" back="/juntos" />{error ? <ErrorNote>{error}</ErrorNote> : <p className="text-[14px] text-ink-3">Cargando…</p>}</div>;
   if (!data.plan)
     return (
-      <main>
+      <div>
         <PageHeader title="Compras del grupo" back="/juntos" />
         <p className="rounded-2xl bg-surface-2 p-3 text-[14px]">
           Aún no hay una minuta del grupo. <Link href="/juntos/minuta" className="font-semibold text-accent-strong">Armen una</Link> y la lista se llena sola.
         </p>
-      </main>
+      </div>
     );
 
   const items = data.items.filter((i) => !i.orphan || i.checked);
@@ -69,7 +69,7 @@ function ComprasGrupo() {
   const plan = data.plan;
 
   return (
-    <main>
+    <div>
       <PageHeader title="Compras del grupo" subtitle={`${plan.start} → ${plan.end}`} back="/juntos" right={<a href={`/api/household/plans/${plan.id}/pdf?formato=c`} target="_blank" rel="noopener" className="rounded-xl bg-surface-2 px-3 py-2 text-[13px] font-semibold">PDF</a>} />
       {!data.canEdit && <p className="rounded-2xl bg-surface-2 p-3 text-[13px]">Puedes ver la lista, pero quien administra el grupo no te dio permiso para editarla.</p>}
       {error && <ErrorNote>{error}</ErrorNote>}
@@ -193,7 +193,7 @@ function ComprasGrupo() {
         </>
       )}
       <p className="mt-3 px-1 text-[12px] text-ink-3">Las cantidades son la suma de todas las porciones del grupo; no muestran cuánto come cada persona.</p>
-    </main>
+    </div>
   );
 }
 

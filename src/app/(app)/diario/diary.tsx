@@ -29,7 +29,7 @@ export function Diary() {
   const pendingPlan = plan.meals.filter((m) => !m.free && !loggedPlan.has(m.id));
 
   return (
-    <main>
+    <div>
       <PageHeader title="Diario" subtitle="Lo que registraste, calculado por eat4fun" back="/hoy" />
       <div className="flex items-center justify-between gap-2">
         <button onClick={() => go(addDays(date, -1))} aria-label="Día anterior" className="grid size-11 place-items-center rounded-full bg-surface-2">
@@ -88,6 +88,6 @@ export function Diary() {
 
       <SectionTitle>Hidratación</SectionTitle>
       <WaterCard day={day} />
-    </main>
+    </div>
   );
 }

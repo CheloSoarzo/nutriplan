@@ -54,7 +54,7 @@ function Week() {
   const any = days.some((d) => d.day);
 
   return (
-    <main data-layout="wide" className={cx(open && "lg:pr-[min(460px,40vw)]")}>
+    <div data-layout="wide" className={cx(open && "lg:pr-[min(460px,40vw)]")}>
       <PageHeader
         title="Calendario semanal"
         subtitle={`Del ${shortDate(dates[0])} al ${shortDate(dates[6])}`}
@@ -151,7 +151,7 @@ function Week() {
           </aside>
         </>
       )}
-    </main>
+    </div>
   );
 }
 

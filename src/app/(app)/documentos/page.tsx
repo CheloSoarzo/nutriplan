@@ -104,7 +104,7 @@ export default function Documentos() {
   }
 
   return (
-    <main data-layout="wide">
+    <div data-layout="wide">
       <PageHeader title="Documentos" subtitle="Tus minutas en PDF para imprimir o compartir" />
       {plans === null ? (
         <p className="text-caption text-ink-3">Cargando tus minutas…</p>
@@ -214,6 +214,6 @@ export default function Documentos() {
           </div>
         </div>
       )}
-    </main>
+    </div>
   );
 }

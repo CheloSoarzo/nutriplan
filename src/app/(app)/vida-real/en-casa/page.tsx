@@ -62,7 +62,7 @@ export default function EnCasa() {
   };
 
   return (
-    <main>
+    <div>
       <PageHeader title={group ? "¿Qué podemos cocinar?" : "Cocina con lo que tienes"} back={group ? "/juntos/despensa" : "/vida-real"} />
       {group && <p className="mb-2 rounded-2xl bg-surface-2 p-3 text-[13px]" data-testid="cocina-grupo">Con la despensa compartida del grupo. Solo aparecen recetas compatibles con todas las personas que autorizaron su perfil.</p>}
       <div className="flex flex-wrap gap-2">
@@ -143,6 +143,6 @@ export default function EnCasa() {
           }}
         />
       )}
-    </main>
+    </div>
   );
 }

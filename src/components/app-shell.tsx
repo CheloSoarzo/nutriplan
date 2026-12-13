@@ -88,8 +88,8 @@ export function AppShell({ children, inGroup, bottomNav }: { children: React.Rea
         <Sidebar path={path} />
         <div className="min-w-0">
           <TopBar groupView={groupView} inGroup={inGroup} onAssistant={() => toggle()} panelOpen={panel} />
-          {/* Las páginas ponen su propio <main>: aquí va un contenedor (un solo «main» por página). */}
-          <div
+          {/* Único «main» de la app: las páginas dentro de (app) usan contenedores, no otro <main>. */}
+          <main
             id="contenido"
             tabIndex={-1}
             className={cx(
@@ -98,7 +98,7 @@ export function AppShell({ children, inGroup, bottomNav }: { children: React.Rea
             )}
           >
             <div className="app-content">{children}</div>
-          </div>
+          </main>
         </div>
       </div>
       <div className="lg:hidden" data-print="hide">

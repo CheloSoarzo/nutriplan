@@ -36,7 +36,7 @@ export function FunFlow({ dishes }: { dishes: Dish[] }) {
   const ready = meal && (dish === "propio" ? name.trim() && food && grams > 0 : !!dish);
 
   return (
-    <main>
+    <div>
       <PageHeader title="Momento FUN" back="/vida-real" />
       <Card className="flex items-start gap-3 py-3">
         <PartyPopper className="mt-0.5 size-5 shrink-0 text-accent-strong" />
@@ -113,6 +113,6 @@ export function FunFlow({ dishes }: { dishes: Dish[] }) {
           <p className="mt-1 text-[13px] text-ink-3">Si el día queda sobre tu referencia, es solo información: el resto de tus comidas sigue igual.</p>
         </ChangeSheet>
       )}
-    </main>
+    </div>
   );
 }

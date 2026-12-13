@@ -46,12 +46,12 @@ export default function DespensaGrupo() {
     } else if (ok) setMsg(ok);
   };
 
-  if (!data) return <main><PageHeader title="Despensa compartida" back="/juntos" />{error ? <ErrorNote>{error}</ErrorNote> : <p className="text-[14px] text-ink-3">Cargando…</p>}</main>;
+  if (!data) return <div><PageHeader title="Despensa compartida" back="/juntos" />{error ? <ErrorNote>{error}</ErrorNote> : <p className="text-[14px] text-ink-3">Cargando…</p>}</div>;
   const available = data.items.filter((i) => i.status === "disponible");
   const names = new Map(data.items.map((i) => [i.id, i.name]));
 
   return (
-    <main>
+    <div>
       <PageHeader title="Despensa compartida" back="/juntos" />
       {!data.canEdit && <p className="rounded-2xl bg-surface-2 p-3 text-[13px]">Puedes verla, pero no tienes permiso para editarla.</p>}
       {error && <ErrorNote>{error}</ErrorNote>}
@@ -165,6 +165,6 @@ export default function DespensaGrupo() {
         </>
       )}
       <p className="mt-3 px-1 text-[12px] text-ink-3">Tu despensa personal sigue siendo solo tuya. Lo que compartes aquí lo ven y usan las personas con permiso del grupo.</p>
-    </main>
+    </div>
   );
 }

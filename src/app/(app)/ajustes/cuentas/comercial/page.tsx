@@ -41,7 +41,7 @@ export default async function Comercial({ searchParams }: { searchParams: Promis
     ["Uso alto (conservador)", 0.0015, 150],
   ] as const;
   return (
-    <main>
+    <div>
       <PageHeader title="Modalidades" subtitle={`Configuración v${version} · preliminar`} back="/ajustes/cuentas" />
       {sp.ok && <p className="rounded-2xl bg-accent/15 p-3 text-[14px]">Guardada la versión {sp.ok}.</p>}
       {sp.error && <p className="rounded-2xl bg-surface-2 p-3 text-[13px] text-danger">{sp.error === "json" ? "El texto no es JSON válido." : sp.error}</p>}
@@ -92,6 +92,6 @@ export default async function Comercial({ searchParams }: { searchParams: Promis
           </li>
         ))}
       </ul>
-    </main>
+    </div>
   );
 }

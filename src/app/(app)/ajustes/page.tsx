@@ -34,7 +34,7 @@ export default function Ajustes() {
   ];
 
   return (
-    <main>
+    <div>
       <PageHeader title="Perfil" />
 
       <Card className="flex items-center gap-3">
@@ -166,7 +166,7 @@ export default function Ajustes() {
       <p className="px-4 pb-2 text-center text-[12px] text-ink-3">
         Al cerrar sesión se borra todo lo guardado en este teléfono. Tu cuenta y tu memoria siguen guardadas de forma privada.
       </p>
-    </main>
+    </div>
   );
 }
 

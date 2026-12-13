@@ -75,7 +75,7 @@ export default function Presupuesto() {
   const count = (k: string) => costs.filter((c) => c === k).length;
 
   return (
-    <main>
+    <div>
       <PageHeader title="Ando corto de plata" back="/vida-real" />
       <SectionTitle>Tu presupuesto para comida</SectionTitle>
       <Card className="space-y-3 py-3">
@@ -168,6 +168,6 @@ export default function Presupuesto() {
           <p className="mt-1 text-[13px] text-ink-3">Priorizamos legumbres, cocina en casa, lo que ya tienes y recetas que comparten ingredientes. Tus alergias y restricciones se mantienen.</p>
         </ChangeSheet>
       )}
-    </main>
+    </div>
   );
 }

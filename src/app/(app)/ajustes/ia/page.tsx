@@ -63,7 +63,7 @@ export default function ConsumoIA() {
     m.costo_por_usuario_mes_clp > m.meta_usuario_mes_clp;
 
   return (
-    <main>
+    <div>
       <PageHeader
         title="Consumo de IA"
         subtitle="Panel de administración · solo en desarrollo"
@@ -273,6 +273,6 @@ export default function ConsumoIA() {
         tokens, tiempos, costo estimado, errores y un identificador anónimo por
         usuario.
       </p>
-    </main>
+    </div>
   );
 }

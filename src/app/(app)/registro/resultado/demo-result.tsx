@@ -60,18 +60,18 @@ export function DemoResult({ demo }: { demo: boolean }) {
 
   if (origin === "no-disponible") {
     return (
-      <main>
+      <div>
         <PageHeader title="Registrar comida" back="/registro" />
         <Card className="text-[15px] leading-snug text-ink-2">
           Esta forma de registro todavía no está disponible. Escribe lo que comiste en «Texto» o envía la foto al asistente.
         </Card>
-      </main>
+      </div>
     );
   }
 
   if (confirmed) {
     return (
-      <main className="flex min-h-[70dvh] flex-col items-center justify-center text-center">
+      <div className="flex min-h-[70dvh] flex-col items-center justify-center text-center">
         <span className="rise grid size-20 place-items-center rounded-full bg-accent text-accent-ink">
           <Check className="size-10 stroke-[3]" />
         </span>
@@ -80,12 +80,12 @@ export function DemoResult({ demo }: { demo: boolean }) {
         <Link href="/hoy" className="mt-8 inline-flex h-12 items-center rounded-2xl bg-accent px-8 text-[15px] font-semibold text-accent-ink">
           Volver a Hoy
         </Link>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main>
+    <div>
       <PageHeader title="Revisa tu almuerzo" subtitle={origin === "foto" ? "Desde la foto" : origin === "voz" ? "Desde tu voz" : "Desde tu texto"} back="/registro" right={demo ? <DemoBadge label="IA simulada" /> : undefined} />
 
       {origin === "foto" && (
@@ -214,6 +214,6 @@ export function DemoResult({ demo }: { demo: boolean }) {
           </Card>
         </>
       )}
-    </main>
+    </div>
   );
 }

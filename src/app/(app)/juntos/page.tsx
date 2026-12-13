@@ -76,11 +76,11 @@ export default function Juntos() {
     return r.ok;
   };
 
-  if (hh === undefined) return <main><PageHeader title="Comamos juntos" back="/plan" /><p className="text-[14px] text-ink-3">Cargando…</p></main>;
+  if (hh === undefined) return <div><PageHeader title="Comamos juntos" back="/plan" /><p className="text-[14px] text-ink-3">Cargando…</p></div>;
 
   if (!hh)
     return (
-      <main>
+      <div>
         <PageHeader title="Comamos juntos" subtitle="Pareja o familia" back="/plan" />
         <Card className="space-y-2 py-4">
           <p className="text-[15px] font-semibold">Planifiquen juntos, cada uno con su porción.</p>
@@ -122,7 +122,7 @@ export default function Juntos() {
         <Link href="/juntos/unirse" data-testid="tengo-invitacion" className="mt-3 flex h-11 items-center justify-center rounded-xl border border-line text-[14px] font-semibold">
           Tengo un código de invitación
         </Link>
-      </main>
+      </div>
     );
 
   const me = hh.me;
@@ -130,7 +130,7 @@ export default function Juntos() {
   const others = hh.members.filter((m) => !m.me);
   const pending = (hh.invites ?? []).filter((i) => i.state === "vigente");
   return (
-    <main>
+    <div>
       <PageHeader title={hh.name} subtitle={`Comamos juntos · ${hh.tierLabel}`} back="/plan" />
       {hh.state !== "ok" && (
         <p className="rounded-2xl bg-amber-500/15 p-3 text-[13px]" role="alert">
@@ -314,7 +314,7 @@ export default function Juntos() {
           </>
         )}
       </Card>
-    </main>
+    </div>
   );
 }
 

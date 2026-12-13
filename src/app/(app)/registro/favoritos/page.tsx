@@ -44,7 +44,7 @@ function Favoritos() {
   const foods = (favs ?? []).filter((f) => f.kind === "alimento");
 
   return (
-    <main>
+    <div>
       <PageHeader title="Lo de siempre" subtitle="Repite con pocos toques; siempre confirmas antes de guardar" back="/registro" />
       {error && <p className="text-[13px] text-danger" role="alert">{error}</p>}
 
@@ -137,6 +137,6 @@ function Favoritos() {
           ))}
         </div>
       )}
-    </main>
+    </div>
   );
 }

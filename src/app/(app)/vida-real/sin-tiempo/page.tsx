@@ -53,7 +53,7 @@ export default function SinTiempo() {
   const plan = picked[0];
 
   return (
-    <main>
+    <div>
       <PageHeader title="No tengo tiempo" back="/vida-real" />
       <SectionTitle>¿Cuánto tiempo tienes?</SectionTitle>
       <div className="grid grid-cols-3 gap-2">
@@ -127,6 +127,6 @@ export default function SinTiempo() {
           }}
         />
       )}
-    </main>
+    </div>
   );
 }

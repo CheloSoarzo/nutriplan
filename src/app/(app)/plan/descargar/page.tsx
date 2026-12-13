@@ -34,7 +34,7 @@ function Opciones() {
   const flags = Object.entries(o).map(([k, v]) => `${k}=${v ? 1 : 0}`).join("&");
   const rangeQ = range === "semana1" && days.length > 7 ? `&desde=${days[0]}&hasta=${days[6]}` : "";
   const href = `/api/plans/${id}/pdf?formato=${format}&${flags}${rangeQ}`;
-  if (!/^[0-9a-f-]{36}$/.test(id)) return <main className="p-5 text-[14px]">Falta la minuta.</main>;
+  if (!/^[0-9a-f-]{36}$/.test(id)) return <div className="p-5 text-[14px]">Falta la minuta.</div>;
 
   const Toggle = ({ k, label, hint }: { k: keyof typeof o; label: string; hint?: string }) => (
     <label className="flex items-center justify-between gap-3 px-4 py-3">
@@ -47,7 +47,7 @@ function Opciones() {
   );
 
   return (
-    <main>
+    <div>
       <PageHeader title="Descargar mi minuta" subtitle="Incluido en tu suscripción" back="/plan" />
       <SectionTitle>Formato</SectionTitle>
       <div className="grid gap-2" role="radiogroup">
@@ -89,6 +89,6 @@ function Opciones() {
         Ver antes de descargar
       </a>
       <p className="mt-3 px-1 text-[12px] text-ink-3">El PDF es una orientación general: no es una prescripción ni cuenta con revisión profesional. Se genera con tu minuta guardada, sin IA.</p>
-    </main>
+    </div>
   );
 }

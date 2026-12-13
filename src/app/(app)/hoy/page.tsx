@@ -47,7 +47,7 @@ export default function Hoy() {
   ];
 
   return (
-    <main data-layout="wide" className="pt-[max(env(safe-area-inset-top),14px)] lg:pt-0">
+    <div data-layout="wide" className="pt-[max(env(safe-area-inset-top),14px)] lg:pt-0">
       {/* Escritorio: dos columnas (el día a la izquierda; agua, semana y accesos a la derecha). Móvil: una columna. */}
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
       <div className="min-w-0">
@@ -207,6 +207,6 @@ export default function Hoy() {
       <DesktopAside today={TODAY} />
       </aside>
       </div>
-    </main>
+    </div>
   );
 }

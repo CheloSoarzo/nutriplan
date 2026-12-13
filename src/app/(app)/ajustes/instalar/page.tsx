@@ -44,7 +44,7 @@ export default function Instalar() {
   }, []);
   const s = STEPS[device];
   return (
-    <main>
+    <div>
       <PageHeader title="Instalar eat4fun" back="/ajustes" />
       <Card>
         <p className="flex items-center gap-2 text-[15px] font-semibold">
@@ -83,6 +83,6 @@ export default function Instalar() {
       <Card className="mt-3 text-caption text-ink-3">
         Sin conexión, eat4fun muestra un aviso y no tus datos: el diario, la minuta y los documentos se cargan desde tu cuenta cuando hay internet. Al cerrar sesión se borran las cachés de la app en este equipo.
       </Card>
-    </main>
+    </div>
   );
 }

@@ -33,7 +33,7 @@ export default function Compras() {
       window.removeEventListener(PANTRY_CHANGED, on);
     };
   }, [load]);
-  if (!data || !plansReady) return <main className="p-5 text-[14px] text-ink-3">Cargando…</main>;
+  if (!data || !plansReady) return <div className="p-5 text-[14px] text-ink-3">Cargando…</div>;
   return data.plan ? <SavedList plan={data.plan} items={data.items} cost={data.cost} reload={load} setItems={(items) => setData({ ...data, items })} /> : <DemoList />;
 }
 
@@ -86,7 +86,7 @@ function SavedList({ plan, items, cost, reload, setItems }: { plan: PlanSummary;
   };
 
   return (
-    <main>
+    <div>
       <PageHeader title="Compras" subtitle={`Tu minuta del ${shortDate(plan.start)} al ${shortDate(plan.end)}`} back="/plan" />
       <div className="flex flex-wrap items-center gap-2">
         <Chip tone="accent">{pending} por comprar</Chip>
@@ -209,7 +209,7 @@ function SavedList({ plan, items, cost, reload, setItems }: { plan: PlanSummary;
       <p className="mt-4 px-1 text-[12px] text-ink-3">
         Cantidades por persona para toda la minuta, en peso comestible. Arroz, legumbres, fideos y carnes aparecen en crudo, estimado con datos USDA desde la cantidad cocida: el rendimiento real varía (±20 % aprox.). El peso comercial (con hueso, cáscara o envase) es distinto: anota qué compras. No sugerimos envases, marcas ni precios.
       </p>
-    </main>
+    </div>
   );
 }
 
@@ -242,7 +242,7 @@ function DemoList() {
     });
 
   return (
-    <main>
+    <div>
       <PageHeader title="Compras" subtitle={`Del ${shortDate(dates[0] ?? TODAY)} al ${shortDate(WEEK_DATES[6])}`} back="/plan" />
       <div className="flex items-center gap-2">
         <Chip tone="accent">{pending} por comprar</Chip>
@@ -270,6 +270,6 @@ function DemoList() {
       <p className="mt-4 px-1 text-[12px] text-ink-3">
         Lista de la minuta de ejemplo de lo que queda de la semana (legumbres, arroz y fideos en crudo). Genera tu minuta en Plan para tener una lista guardada en tu cuenta.
       </p>
-    </main>
+    </div>
   );
 }

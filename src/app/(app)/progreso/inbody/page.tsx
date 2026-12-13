@@ -121,7 +121,7 @@ export default function AgregarInbody() {
   };
 
   return (
-    <main>
+    <div>
       <PageHeader title="Bioimpedancia" subtitle="Agregar evaluación (InBody, Fitdays…)" back="/progreso" />
 
       {step === "subir" && (
@@ -263,6 +263,6 @@ export default function AgregarInbody() {
           {!evalToSave && <p className="mt-2 text-center text-[12px] text-ink-3">Para guardar faltan peso, grasa, músculo esquelético o visceral.</p>}
         </>
       )}
-    </main>
+    </div>
   );
 }

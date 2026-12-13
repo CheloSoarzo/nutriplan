@@ -50,7 +50,7 @@ export default function Unirse() {
   const blocked = preview && (preview.state !== "vigente" || preview.alreadyInGroup);
 
   return (
-    <main>
+    <div>
       <PageHeader title="Unirme a un grupo" back="/juntos" />
       {!token && !preview && (
         <Card className="space-y-2 py-3">
@@ -115,6 +115,6 @@ export default function Unirse() {
       <p className="mt-4 px-1 text-[12px] text-ink-3">
         ¿Quieres crear tu propio grupo? <Link href="/juntos" className="font-semibold text-accent-strong">Comamos juntos</Link>
       </p>
-    </main>
+    </div>
   );
 }

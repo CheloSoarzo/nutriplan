@@ -82,7 +82,7 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
   const sel = "h-11 rounded-xl border border-line bg-surface px-2 text-[14px]";
 
   return (
-    <main>
+    <div>
       <PageHeader title="Cuentas" subtitle="Administración" back="/ajustes" right={<Link href="/ajustes/cuentas/comercial" className="rounded-xl bg-surface-2 px-3 py-2 text-[13px] font-semibold">Modalidades</Link>} />
       <div className="grid grid-cols-3 gap-2 text-center" data-testid="admin-totales">
         {[
@@ -195,7 +195,7 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
           <p className="mt-1 px-1 text-[11px] text-ink-3">Eventos sin datos de salud, con identificadores cifrados. No incluye conversiones: aún no hay cobros.</p>
         </>
       )}
-    </main>
+    </div>
   );
 }
 

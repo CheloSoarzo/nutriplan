@@ -29,17 +29,17 @@ export function MealDetail({ refId: ref, embedded = false, onSaved }: { refId: s
   const [done, setDone] = useState<number[]>([]);
   const back = date === TODAY ? "/hoy" : `/plan?dia=${date}`;
 
-  if (!meal && ref.startsWith("pl-") && !plansReady) return <main className="p-5 text-[14px] text-ink-3">Cargando tu minuta…</main>;
+  if (!meal && ref.startsWith("pl-") && !plansReady) return <div className="p-5 text-[14px] text-ink-3">Cargando tu minuta…</div>;
   if (!meal) {
     return (
-      <main>
+      <div>
         {!embedded && <PageHeader title="Comida no encontrada" back={back} />}
         <Card className="text-[14px] text-ink-3">
           {ref.startsWith("pl-")
             ? "Esta versión de la comida ya no es la vigente (la minuta cambió). Vuelve al plan para ver la actual."
             : "El día cambió de tipo y esta comida ya no está en la minuta. Vuelve al plan para ver la nueva."}
         </Card>
-      </main>
+      </div>
     );
   }
 
@@ -52,7 +52,7 @@ export function MealDetail({ refId: ref, embedded = false, onSaved }: { refId: s
     : recipeFor(meal);
 
   return (
-    <main>
+    <div>
       {embedded ? (
         <p className="mb-1 px-1 text-caption text-ink-3">{`${pm?.label ?? meal.slot} · ${day.weekday} · ${meal.time}${pm ? ` · minuta v${pm.version}` : ""}`}</p>
       ) : (
@@ -180,7 +180,7 @@ export function MealDetail({ refId: ref, embedded = false, onSaved }: { refId: s
           </button>
         )}
       </div>
-    </main>
+    </div>
   );
 }
 

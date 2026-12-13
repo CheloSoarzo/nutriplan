@@ -15,11 +15,11 @@ export default function Progreso() {
   const weights = weightLog(bodyEvals, measurements, body?.weightKg, body?.updatedAt);
   if (bodyEvals.length === 0)
     return (
-      <main data-layout="wide">
+      <div data-layout="wide">
         <PageHeader title="Progreso" />
         <ProgressCenter />
         <Empty weights={weights} hasMeasures={measurements.length > 0} />
-      </main>
+      </div>
     );
   const first = bodyEvals[0];
   const last = bodyEvals[bodyEvals.length - 1];
@@ -37,7 +37,7 @@ export default function Progreso() {
   ];
 
   return (
-    <main data-layout="wide">
+    <div data-layout="wide">
       <PageHeader title="Progreso" subtitle={`Desde el ${shortDate(first.date)}`} />
       <ProgressCenter />
 
@@ -115,7 +115,7 @@ export default function Progreso() {
         </Card>
       </Link>
 
-    </main>
+    </div>
   );
 }
 

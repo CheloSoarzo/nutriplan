@@ -65,10 +65,10 @@ export default function MinutaGrupo({ params }: { params: Promise<{ id: string }
 
   if (!plan)
     return (
-      <main>
+      <div>
         <PageHeader title="Minuta del grupo" back="/juntos/minuta" />
         {error ? <ErrorNote>{error}</ErrorNote> : <p className="text-[14px] text-ink-3">Cargando…</p>}
-      </main>
+      </div>
     );
 
   const d = plan.days[Math.min(day, plan.days.length - 1)];
@@ -132,7 +132,7 @@ export default function MinutaGrupo({ params }: { params: Promise<{ id: string }
   const pdf = (f: string, extra = "") => `/api/household/plans/${id}/pdf?formato=${f}${extra}`;
 
   return (
-    <main>
+    <div>
       <PageHeader title="Minuta del grupo" subtitle={`${plan.start} → ${plan.end} · versión ${plan.shownVersion}`} back="/juntos/minuta" />
       {plan.versionStatus === "invalidada" && (
         <Card className="space-y-2 border-amber-500/40 py-3" data-testid="minuta-invalidada">
@@ -368,7 +368,7 @@ export default function MinutaGrupo({ params }: { params: Promise<{ id: string }
           </button>
         </BottomSheet>
       )}
-    </main>
+    </div>
   );
 }
 

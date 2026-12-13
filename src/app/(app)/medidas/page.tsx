@@ -33,7 +33,7 @@ export default function Medidas() {
   const indicators = anthropometricIndicators(filled ? withHeight : (last ?? { date }));
 
   return (
-    <main>
+    <div>
       <PageHeader title="Medidas" subtitle="Perfil · antropometría" back="/ajustes" />
 
       <SectionTitle>Indicadores {filled ? "con lo que estás escribiendo" : last ? `al ${shortDate(last.date)}` : ""}</SectionTitle>
@@ -154,6 +154,6 @@ export default function Medidas() {
           )}
         </>
       )}
-    </main>
+    </div>
   );
 }
