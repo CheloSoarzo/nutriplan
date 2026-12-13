@@ -3,34 +3,13 @@
 // por la prueba (nombre «Cuenta demo»), con datos explícitos de la prueba: no son usuarios reales.
 import { mkdirSync } from "node:fs";
 import { expect, test, type Page, type BrowserContextOptions } from "@playwright/test";
-import { E2E_BODY, completeOnboarding, seed, signIn } from "./fixtures";
-import { addDays, localDate } from "../../src/core/dates";
+import { DEMO_BODY, completeOnboarding, demoAccount, signIn } from "./fixtures";
+import { localDate } from "../../src/core/dates";
 
 const TODAY = localDate();
 const OUT = "test-results/fase-d";
 mkdirSync(OUT, { recursive: true });
-const DEMO_BODY = { ...E2E_BODY, name: "Cuenta demo" };
 const DESKTOP: BrowserContextOptions = { viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, deviceScaleFactor: 2, userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36" };
-
-async function demoAccount(page: Page) {
-  await signIn(page);
-  await completeOnboarding(page, DEMO_BODY);
-  const plan = await page.request.post("/api/plans", { data: { period: "semana", start: TODAY, idempotencyKey: `d-${Date.now()}-${Math.random()}` } });
-  expect(plan.status()).toBe(201);
-  for (const [slot, items] of [
-    ["desayuno", [{ ref: "catalog:avena", quantity: 60, unit: "g" }, { ref: "catalog:leche", quantity: 250, unit: "ml" }]],
-    ["almuerzo", [{ ref: "catalog:arroz", quantity: 150, unit: "g" }, { ref: "catalog:pollo", quantity: 140, unit: "g" }]],
-  ] as const) {
-    const r = await page.request.post("/api/meals", { data: { date: TODAY, slot, origin: "manual", items } });
-    expect(r.ok()).toBe(true);
-  }
-  for (const d of [-2, -1]) {
-    const r = await page.request.post("/api/meals", { data: { date: addDays(TODAY, d), slot: "almuerzo", origin: "manual", items: [{ ref: "catalog:lentejas_cocidas", quantity: 250, unit: "g" }] } });
-    expect(r.ok()).toBe(true);
-  }
-  expect((await page.request.post("/api/water", { data: { date: TODAY, ml: 500 } })).ok()).toBe(true);
-  await seed(page, { measurements: [{ date: addDays(TODAY, -28), weightKg: 82.4 }, { date: addDays(TODAY, -14), weightKg: 81.9 }, { date: addDays(TODAY, -1), weightKg: 81.2 }] });
-}
 
 /** Sin desplazamiento horizontal de la página (nada se sale de la pantalla). */
 async function noHorizontalScroll(page: Page) {

@@ -3,6 +3,7 @@ import path from "node:path";
 import { test as base, expect, type Page } from "@playwright/test";
 import { computeTargets, type BodyProfile } from "../../src/core/targets";
 import { todayIso } from "../../src/mocks/plan";
+import { addDays, localDate } from "../../src/core/dates";
 
 let n = 0;
 
@@ -100,3 +101,27 @@ export async function ask(page: Page, text: string) {
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Enviar", exact: true }).click();
 }
+
+/** Cuenta de DEMOSTRACIÓN (fase D) para capturas: nombre «Cuenta demo», minuta de una semana, comidas de hoy y de
+ *  dos días previos, agua y tres pesos. Datos explícitos de la prueba, no de personas reales. */
+export const DEMO_BODY: BodyProfile = { ...E2E_BODY, name: "Cuenta demo" };
+export async function demoAccount(page: Page) {
+  await signIn(page);
+  await completeOnboarding(page, DEMO_BODY);
+  const plan = await page.request.post("/api/plans", { data: { period: "semana", start: localDate(), idempotencyKey: `d-${Date.now()}-${Math.random()}` } });
+  expect(plan.status()).toBe(201);
+  for (const [slot, items] of [
+    ["desayuno", [{ ref: "catalog:avena", quantity: 60, unit: "g" }, { ref: "catalog:leche", quantity: 250, unit: "ml" }]],
+    ["almuerzo", [{ ref: "catalog:arroz", quantity: 150, unit: "g" }, { ref: "catalog:pollo", quantity: 140, unit: "g" }]],
+  ] as const) {
+    const r = await page.request.post("/api/meals", { data: { date: localDate(), slot, origin: "manual", items } });
+    expect(r.ok()).toBe(true);
+  }
+  for (const d of [-2, -1]) {
+    const r = await page.request.post("/api/meals", { data: { date: addDays(localDate(), d), slot: "almuerzo", origin: "manual", items: [{ ref: "catalog:lentejas_cocidas", quantity: 250, unit: "g" }] } });
+    expect(r.ok()).toBe(true);
+  }
+  expect((await page.request.post("/api/water", { data: { date: localDate(), ml: 500 } })).ok()).toBe(true);
+  await seed(page, { measurements: [{ date: addDays(localDate(), -28), weightKg: 82.4 }, { date: addDays(localDate(), -14), weightKg: 81.9 }, { date: addDays(localDate(), -1), weightKg: 81.2 }] });
+}
+
