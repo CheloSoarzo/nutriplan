@@ -171,4 +171,37 @@ suite("cobro y activación con PostgreSQL (Mercado Pago simulado)", () => {
     Object.assign(orders.get("ORD2")!, { status: "processed", total_amount: "10" });
     expect(await syncOrder("ORD2", env, fakeFetch)).not.toBe("paid");
   });
+
+  // A2 (13/12/2026): recuperación de un pago aprobado cuando se pierden la vuelta y el aviso; nunca activa a otra persona.
+  it("al abrir /cuenta se recupera un pago aprobado propio; nunca se activa la cuenta de otra persona", async () => {
+    const { createCheckout, syncOrder, reconcileUserPayments } = await import("./mercadopago");
+    const { getAccess } = await import("./access");
+    const { db } = await import("./db");
+    const A = `${U}_a`, B = `${U}_b`;
+    for (const id of [A, B])
+      await db().query(`insert into "user" (id, name, email, "emailVerified", "createdAt") values ($1, $1, $1 || '@ejemplo.cl', true, now() - interval '30 days')`, [id]);
+    try {
+      const last = () => [...orders.keys()].pop()!;
+      await createCheckout({ id: A, email: `${A}@ejemplo.cl` }, env, fakeFetch);
+      const oa = last();
+      await createCheckout({ id: B, email: `${B}@ejemplo.cl` }, env, fakeFetch);
+      const ob = last();
+      orders.get(oa)!.status = "processed";
+      orders.get(ob)!.status = "processed";
+      // Sin vuelta ni aviso: ambas siguen bloqueadas.
+      expect((await getAccess({ id: A, email: "", name: A })).allowed).toBe(false);
+      // A abre /cuenta: solo se concilian SUS órdenes.
+      expect(await reconcileUserPayments(A, env, fakeFetch)).toBe(1);
+      expect((await getAccess({ id: A, email: "", name: A })).kind).toBe("paid");
+      expect((await getAccess({ id: B, email: "", name: B })).allowed).toBe(false);
+      // Volver con el order_id de otra persona en la URL no activa a quien vuelve: activa al que pagó.
+      expect(await syncOrder(ob, env, fakeFetch)).toBe("paid");
+      expect((await getAccess({ id: B, email: "", name: B })).kind).toBe("paid");
+      // Sin token no consulta nada.
+      expect(await reconcileUserPayments(A, {}, fakeFetch)).toBe(0);
+    } finally {
+      await db().query(`delete from app.payment where user_id = any($1)`, [[A, B]]);
+      await db().query(`delete from "user" where id = any($1)`, [[A, B]]);
+    }
+  });
 });

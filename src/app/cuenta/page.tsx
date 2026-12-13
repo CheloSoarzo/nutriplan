@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { currentUser } from "@/server/auth";
 import { getAccess } from "@/server/access";
-import { checkoutPermitted, paymentConfig, userPayments } from "@/server/mercadopago";
+import { checkoutPermitted, paymentConfig, reconcileUserPayments, userPayments } from "@/server/mercadopago";
 import { commercialConfig } from "@/server/commercial";
 import { PayButton } from "./pay-button";
 import { SignOutButton } from "./sign-out";
@@ -25,6 +25,8 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
   const { pago } = await searchParams;
   const consents = hasDatabase() ? await getConsents(user.id).catch(() => null) : null;
   const sinConsentimiento = consents ? !consents.datos_salud.current : false;
+  // Recupera un pago aprobado cuya vuelta y aviso se perdieron (consulta a Mercado Pago; nunca confía en la URL).
+  if (hasDatabase()) await reconcileUserPayments(user.id).catch(() => 0);
   const a = await getAccess(user);
   const ventas = hasDatabase() ? await commercialConfig().then((c) => c.config.salesEnabled).catch(() => false) : false;
   const pagos = await userPayments(user.id).catch(() => []);

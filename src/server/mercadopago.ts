@@ -173,6 +173,29 @@ export async function syncOrder(
 }
 
 /**
+ * A2 (13/12/2026): si la vuelta desde Mercado Pago falla Y el aviso no llega, el pago aprobado quedaba «created» para
+ * siempre. Al abrir /cuenta se consultan a Mercado Pago las órdenes propias pendientes de los últimos 7 días (máx. 3)
+ * y se activan si están pagadas por el monto esperado. Solo órdenes de ESTA persona; nunca confía en el navegador.
+ */
+export async function reconcileUserPayments(userId: string, env: Env = process.env, fetchImpl: Fetch = fetch): Promise<number> {
+  if (!env.MP_ACCESS_TOKEN) return 0;
+  const r = await db().query<{ provider_order_id: string }>(
+    `select provider_order_id from app.payment where user_id = $1 and status = 'created' and provider_order_id is not null
+      and created_at > now() - interval '7 days' order by created_at desc limit 3`,
+    [userId],
+  );
+  let paid = 0;
+  for (const { provider_order_id } of r.rows) {
+    try {
+      if ((await syncOrder(provider_order_id, env, fetchImpl)) === "paid") paid++;
+    } catch (e) {
+      console.error("[pagos] conciliación:", (e as Error).message);
+    }
+  }
+  return paid;
+}
+
+/**
  * Firma del webhook (cabecera x-signature "ts=...,v1=..."): HMAC-SHA256 con MP_WEBHOOK_SECRET sobre
  * "id:{data.id};request-id:{x-request-id};ts:{ts};". Sin secreto configurado, se rechaza.
  */
