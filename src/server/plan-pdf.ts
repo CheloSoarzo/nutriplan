@@ -10,9 +10,9 @@ import path from "node:path";
 import PDFDocument from "pdfkit";
 import QRCode from "qrcode";
 import type { PlanDayOut, PlanMeal, RecipeBook, Catalog } from "@/core/planner";
-import { consolidate, SHOP_CATEGORIES } from "@/core/plan-shopping";
+import { agree, consolidate, cookingAmount, nameWithState, SHOP_CATEGORIES } from "@/core/plan-shopping";
 import { SAFETY_SOURCES } from "@/core/food-safety";
-import type { PrepPlan, PrepOptions } from "@/core/meal-prep";
+import { prepItemText, type PrepPlan, type PrepOptions } from "@/core/meal-prep";
 import type { PlanView, ShoppingItem } from "./plans";
 
 export type PdfFormat = "a" | "b" | "c" | "d";
@@ -44,6 +44,13 @@ export function amountsBasis(o: Pick<PdfOptions, "family">): string {
     : "Cantidades para una persona, en peso comestible";
 }
 
+/** Fase E1: tres cantidades distintas, cada una en su lugar. */
+export const THREE_AMOUNTS =
+  "La tabla de cada comida es la cantidad para comer (peso comestible, cocido si dice cocido); bajo ella va el peso crudo estimado para cocinar; la lista de supermercado trae lo que hay que comprar, redondeado.";
+
+/** Versión de catálogo o recetas solo si tiene el formato real (fecha-huella); nunca «Catálogo x». */
+export const versionText = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}-[0-9a-z]{2,}$/i.test(v) ? v : "sin versión registrada");
+
 const qrUrl = (o: PdfOptions, planId: string) => `${o.appUrl.replace(/\/$/, "")}${o.family ? o.family.qrPath : `/plan?minuta=${planId}`}`;
 
 const FONT_DIR = path.join(process.cwd(), "assets/fonts");
@@ -74,7 +81,6 @@ const shortDay = (iso: string) => {
   return { wd: WEEKDAYS[new Date(`${iso}T12:00:00Z`).getUTCDay()], d: `${d} ${MONTHS[m - 1].slice(0, 3)}` };
 };
 const n0 = (n: number) => Math.round(n).toLocaleString("es-CL");
-const STATE: Record<string, string> = { crudo: "crudo", cocido: "cocido", procesado: "", preparacion: "preparado" };
 
 // Colores de marca: verde eléctrico (#C4F235) solo en barras y fondos; el texto de acento usa el verde oscuro de la
 // app (#3F6B0A, contraste AA sobre blanco y sobre los fondos claros). En blanco y negro todo es negro y grises.
@@ -218,7 +224,7 @@ function summaryBox(doc: Doc, plan: PlanView, days: PlanDayOut[], o: PdfOptions,
   doc.y += 8;
 }
 
-function ingredientTable(doc: Doc, meal: PlanMeal, o: PdfOptions, c: Palette, left: number, width: number) {
+function ingredientTable(doc: Doc, meal: PlanMeal, o: PdfOptions, c: Palette, left: number, width: number, ctx: PdfContext) {
   const cols = o.macros || o.kcal ? [0.5, 0.16, 0.22, 0.12] : [0.56, 0.18, 0.26, 0];
   const xs = cols.reduce<number[]>((a, w, i) => [...a, i ? a[i - 1] + cols[i - 1] * width : left], []);
   const row = (texts: string[], font: string, color: string, size = 8.5) => {
@@ -235,19 +241,34 @@ function ingredientTable(doc: Doc, meal: PlanMeal, o: PdfOptions, c: Palette, le
   };
   row(["Ingrediente", o.family ? "Total grupo" : "Cantidad", "Medida casera", o.kcal ? "kcal" : o.macros ? "Proteína" : ""], "s", c.muted, 7.5);
   for (const it of meal.items) {
-    const st = /plancha|asad|horno|cocid|guisad|frit|revuelt|duro|preparad/i.test(it.name) ? "" : STATE[it.state];
+    // Fase E1: el estado se escribe solo donde cambia la cantidad (carnes, pescados, huevos, cereales, legumbres,
+    // papa) y concuerda en género y número; las preparaciones no llevan «(preparado)».
+    const f = ctx.foods.get(it.foodId);
     row(
-      [`${it.name}${st && !it.name.toLowerCase().includes(st) ? ` (${st})` : ""}`, `${n0(it.grams)} ${it.basis}`, it.measure ? `≈ ${it.measure}` : "—", o.kcal ? n0(it.kcal) : o.macros ? `${n0(it.protein)} g` : ""],
+      [f ? nameWithState({ ...f, name: it.name }) : it.name, `${n0(it.grams)} ${it.basis}`, it.measure ? `≈ ${it.measure}` : "—", o.kcal ? n0(it.kcal) : o.macros ? `${n0(it.protein)} g` : ""],
       "r",
       c.ink,
     );
   }
 }
 
-function mealBlock(doc: Doc, meal: PlanMeal, alts: string[], o: PdfOptions, c: Palette) {
+/** «Para cocinar (peso crudo estimado): arroz blanco grano largo crudo ≈ 160 g · …» o null. */
+export function cookingLine(meal: PlanMeal, ctx: Pick<PdfContext, "book" | "foods">): string | null {
+  const parts = meal.items.flatMap((it) => {
+    const r = cookingAmount(it.foodId, it.grams, ctx.book, ctx.foods);
+    if (!r) return [];
+    const adj = agree(r.raw.name, "crudo");
+    // Si el nombre crudo no lo dice, se agrega el adjetivo concordado antes de un paréntesis final.
+    const name = /crud|sec[oa]s?\b/i.test(r.raw.name) ? r.raw.name : r.raw.name.replace(/^(.*?)(\s*\(.*\))?$/, (_m, a: string, b?: string) => `${a} ${adj}${b ?? ""}`);
+    return [`${name.charAt(0).toLowerCase()}${name.slice(1)} ≈ ${r.grams.toLocaleString("es-CL")} ${r.raw.basis}`];
+  });
+  return parts.length ? `Para cocinar (peso crudo estimado, varía según corte y cocción): ${parts.join(" · ")}.` : null;
+}
+
+function mealBlock(doc: Doc, meal: PlanMeal, alts: string[], o: PdfOptions, c: Palette, ctx: PdfContext) {
   const left = doc.page.margins.left;
   const width = doc.page.width - left - doc.page.margins.right;
-  ensure(doc, mealHeight(doc, meal, alts, o, width));
+  ensure(doc, mealHeight(doc, meal, alts, o, width, ctx));
   const y = doc.y;
   const label = `${o.times ? `${meal.time} · ` : ""}${meal.label}`;
   doc.font("s").fontSize(8.5).fillColor(c.accent).text(label.toUpperCase(), left, y, { characterSpacing: 0.3 });
@@ -259,8 +280,10 @@ function mealBlock(doc: Doc, meal: PlanMeal, alts: string[], o: PdfOptions, c: P
   if (meal.minutes) facts.push(`${meal.minutes} min${meal.activeMinutes && meal.activeMinutes !== meal.minutes ? ` (${meal.activeMinutes} activos)` : ""}`);
   doc.font("r").fontSize(8).fillColor(c.muted).text(facts.join("   "), left + width - 260, y, { width: 260, align: "right" });
   doc.y = Math.max(after, doc.y) + 3;
-  ingredientTable(doc, meal, o, c, left, width);
+  ingredientTable(doc, meal, o, c, left, width, ctx);
   doc.y += 3;
+  const cook = cookingLine(meal, ctx);
+  if (cook) doc.font("r").fontSize(8).fillColor(c.muted).text(cook, left, doc.y, { width }), (doc.y += 2);
   if (meal.instructions.length) {
     const text = meal.instructions.map((s, i) => `${i + 1}. ${s}`).join("\n");
     ensure(doc, doc.font("r").fontSize(8.5).heightOfString(text, { width }) + 4);
@@ -276,17 +299,22 @@ async function formatA(plan: PlanView, days: PlanDayOut[], o: PdfOptions, ctx: P
   const doc = newDoc(false, "Mi minuta eat4fun");
   await header(doc, plan, days, o, c, o.family ? "Minuta del grupo" : "Mi minuta");
   summaryBox(doc, plan, days, o, c);
-  doc.font("r").fontSize(8).fillColor(c.muted).text(`${amountsBasis(o)}${o.family ? ". Las instrucciones son para la preparación completa; cada porción individual se ve en la cuenta de cada integrante" : ""}.`, doc.page.margins.left, doc.y, { width: doc.page.width - doc.page.margins.left - doc.page.margins.right });
+  doc.font("r").fontSize(8).fillColor(c.muted).text(`${amountsBasis(o)}${o.family ? ". Las instrucciones son para la preparación completa; cada porción individual se ve en la cuenta de cada integrante" : ""}. ${THREE_AMOUNTS}`, doc.page.margins.left, doc.y, { width: doc.page.width - doc.page.margins.left - doc.page.margins.right });
   doc.y += 6;
   const left = doc.page.margins.left;
   const width = doc.page.width - left - doc.page.margins.right;
   const usable = doc.page.height - doc.page.margins.top - doc.page.margins.bottom;
   days.forEach((d, i) => {
-    // Paginación: un día que cabe en lo que queda sigue en la misma página; si no cabe pero sí en una página nueva,
-    // empieza en una nueva. Así no quedan páginas con una sola comida ni días cortados sin necesidad.
-    const dayH = 36 + d.meals.reduce((a, m) => a + mealHeight(doc, m, ctx.alternatives(m), o, width), 0);
+    // Paginación (fase E1): un día empieza en la misma página si caben su título y su primera comida; las comidas
+    // nunca se cortan (mealBlock) y las dos últimas de un día van juntas. Antes se movía el día completo a una
+    // página nueva y quedaban medias páginas en blanco.
+    const hs = d.meals.map((m) => mealHeight(doc, m, ctx.alternatives(m), o, width, ctx));
+    // En el último día las dos últimas comidas van juntas (no queda una comida sola en la última página): si el día
+    // tiene dos comidas, el título se mide con ambas para que no quede solo al pie.
+    const last = i === days.length - 1;
+    const firstH = 36 + (last && hs.length === 2 && hs[0] + hs[1] <= usable ? hs[0] + hs[1] : (hs[0] ?? 0));
     const room = doc.page.height - doc.page.margins.bottom - doc.y;
-    if (i > 0 && (dayH > room || room < 140)) {
+    if (i > 0 && firstH > room) {
       doc.addPage();
       doc.y = doc.page.margins.top;
     } else if (i > 0) doc.y += 8;
@@ -303,12 +331,12 @@ async function formatA(plan: PlanView, days: PlanDayOut[], o: PdfOptions, ctx: P
     doc.y = y + 32;
     if (d.notices.length && (o.kcal || o.macros)) doc.font("r").fontSize(8).fillColor(c.muted).text(d.notices.join(" "), left, doc.y, { width }), (doc.y += 4);
     d.meals.forEach((m, k) => {
-      // Las dos últimas comidas de un día largo van juntas: nunca queda una sola comida en la página siguiente.
-      if (k === d.meals.length - 2) {
-        const pair = mealHeight(doc, m, ctx.alternatives(m), o, width) + mealHeight(doc, d.meals[k + 1], ctx.alternatives(d.meals[k + 1]), o, width);
+      // Las dos últimas comidas del documento van juntas: nunca queda una sola comida en la última página.
+      if (last && k === d.meals.length - 2) {
+        const pair = mealHeight(doc, m, ctx.alternatives(m), o, width, ctx) + mealHeight(doc, d.meals[k + 1], ctx.alternatives(d.meals[k + 1]), o, width, ctx);
         if (pair <= usable) ensure(doc, pair);
       }
-      mealBlock(doc, m, ctx.alternatives(m), o, c);
+      mealBlock(doc, m, ctx.alternatives(m), o, c, ctx);
     });
   });
   complementary(doc, plan, days, o, c, ctx);
@@ -321,8 +349,10 @@ async function formatA(plan: PlanView, days: PlanDayOut[], o: PdfOptions, ctx: P
 }
 
 /** Alto estimado de una comida en el formato detallado (para no cortarla entre páginas). */
-function mealHeight(doc: Doc, meal: PlanMeal, alts: string[], o: PdfOptions, width: number) {
+function mealHeight(doc: Doc, meal: PlanMeal, alts: string[], o: PdfOptions, width: number, ctx: PdfContext) {
   let h = 34 + 14; // rótulo, título y encabezado de la tabla
+  const cook = cookingLine(meal, ctx);
+  if (cook) h += doc.font("r").fontSize(8).heightOfString(cook, { width }) + 2;
   for (const it of meal.items) h += Math.max(doc.font("r").fontSize(8.5).heightOfString(it.name, { width: width * 0.5 - 6 }), 10) + 4;
   if (meal.instructions.length) h += doc.font("r").fontSize(8.5).heightOfString(meal.instructions.map((s, i) => `${i + 1}. ${s}`).join("\n"), { width }) + 6;
   if (meal.note) h += doc.font("r").fontSize(8).heightOfString(meal.note, { width }) + 2;
@@ -409,7 +439,7 @@ function complementary(doc: Doc, plan: PlanView, days: PlanDayOut[], o: PdfOptio
     }
   }
   section(doc, "Fuentes y alcance", c);
-  para(`Valores nutricionales: USDA FoodData Central (SR Legacy, dominio público CC0) y recetas de referencia eat4fun calculadas con esos datos. Catálogo ${plan.catalogVersion}; recetas ${plan.recipesVersion}. Las medidas caseras vienen de las porciones de la fuente (taza de medir de 240 ml, cucharada de 15 ml).`, 8.5);
+  para(`Valores nutricionales: USDA FoodData Central (SR Legacy, dominio público CC0) y recetas de referencia eat4fun calculadas con esos datos. Catálogo ${versionText(plan.catalogVersion)}; recetas ${versionText(plan.recipesVersion)}. Las medidas caseras vienen de las porciones de la fuente (taza de medir de 240 ml, cucharada de 15 ml).`, 8.5);
   para("Los valores son estimaciones: varían según la marca, la variedad, la cocción y el tamaño real de cada pieza. Los pesos son de la parte comestible; los alimentos cocidos se indican cocidos.", 8.5);
   para(`Inocuidad: ${SAFETY_SOURCES.map((x) => x.title).join("; ")}.`, 8);
   para("Esta minuta es una orientación general generada automáticamente a partir de lo que registraste. No es una prescripción, no reemplaza la evaluación de un nutricionista o médico y no ha sido revisada por un profesional. Si tienes una condición de salud, embarazo o un trastorno de la conducta alimentaria, consulta antes con un profesional.", 8.5);
@@ -702,7 +732,7 @@ export async function renderPrepPdf(prep: PrepPlan, o: PrepPdfOptions): Promise<
     doc.font("r").fontSize(9).fillColor(c.muted).text(`≈ ${s.minutes} min activos`, left + 200, y + 8, { width: width - 208, align: "right" });
     doc.y = y + 32;
     s.tasks.forEach((t, i) => {
-      const body = [t.items.length ? t.items.map((x) => `${x.name} ${x.grams} g`).join(" · ") : "", t.note].filter(Boolean).join("\n");
+      const body = [t.items.length ? t.items.map(prepItemText).join(" · ") : "", t.note].filter(Boolean).join("\n");
       const h = doc.font("s").fontSize(10).heightOfString(t.label, { width }) + doc.font("r").fontSize(8.5).heightOfString(body, { width: width - 22 }) + 8;
       ensure(doc, h);
       const ty = doc.y;

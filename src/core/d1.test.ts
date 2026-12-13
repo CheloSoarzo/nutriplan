@@ -3,6 +3,7 @@
 // preparaciones compuestas, porciones del meal prep, instrucciones sin cantidades fijas y nombres chilenos ↔ USDA.
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -17,7 +18,7 @@ import { amountsBasis, newDoc, renderPlanPdf, renderPrepPdf, type PdfOptions } f
 import type { PlanView } from "@/server/plans";
 
 const root = process.cwd();
-const raw = JSON.parse(readFileSync(path.join(root, "db/catalog/catalogo.json"), "utf8")) as { foods: (PlanFood & { hidden?: boolean; planningOk: boolean; sourceName?: string | null })[] };
+const raw = JSON.parse(readFileSync(path.join(root, "db/catalog/catalogo.json"), "utf8")) as { version: string; foods: (PlanFood & { hidden?: boolean; planningOk: boolean; sourceName?: string | null })[] };
 const book = JSON.parse(readFileSync(path.join(root, "db/catalog/recetas-minuta.json"), "utf8")) as RecipeBook;
 const byId = new Map(raw.foods.map((f) => [f.id, { ...f, usable: !f.hidden && f.planningOk && f.per100.protein != null && f.per100.carbs != null && f.per100.fat != null } as PlanFood]));
 const foods: Catalog = { get: (id) => byId.get(id) };
@@ -164,7 +165,7 @@ describe("D1 · documentos", () => {
   for (const members of [[ANA, BETO], [ANA, BETO, CAMI, DANI]])
     it.skipIf(!hasPdftotext)(`${members.length} integrantes: PDF del grupo sin «por persona» y sin páginas casi vacías`, async () => {
       const { days } = group(members);
-      const plan = { id: "00000000-0000-4000-8000-000000000001", period: "semana", start: WEEK[0], end: WEEK[6], version: 1, status: "activa", createdAt: "", updatedAt: "", shownVersion: 1, days: days.map((d) => ({ ...d, refs: [] })), totals: { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: null, days: 7, okDays: 7 }, inputs: {}, catalogVersion: "x", recipesVersion: book.version, versions: [] } as unknown as PlanView;
+      const plan = { id: randomUUID(), period: "semana", start: WEEK[0], end: WEEK[6], version: 1, status: "activa", createdAt: "", updatedAt: "", shownVersion: 1, days: days.map((d) => ({ ...d, refs: [] })), totals: { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: null, days: 7, okDays: 7 }, inputs: {}, catalogVersion: raw.version, recipesVersion: book.version, versions: [] } as unknown as PlanView;
       const base: PdfOptions = { format: "a", bw: false, name: null, kcal: false, macros: false, times: true, equivalences: false, shopping: false, qr: false, appUrl: "https://eat4fun.cl", generatedAt: "13-12-2026 10:00", family: { group: "Casa", qrPath: "/juntos/minuta/x" } };
       const ctx = { book, foods, alternatives: () => [], shopping: null };
       for (const format of ["a", "b", "c", "d"] as const) {
@@ -174,6 +175,8 @@ describe("D1 · documentos", () => {
         const pages = text(buf);
         const all = pages.join("\n");
         expect(all, format).not.toMatch(/por persona/i);
+        // Fase E1: sin identificadores de prueba ni versiones vacías, sin «(preparado)» y con plurales correctos.
+        expect(all, format).not.toMatch(/Catálogo x|sin versión registrada|Minuta 00000000|\(preparado\)|platos hondo\b|^[A-ZÁÉÍÓÚ][a-záéíóúñ]*a \(crudo\)/m);
         expect(all, format).toMatch(/totales para todo el grupo/);
         // Ninguna página (salvo una única) queda con solo el encabezado y una nota.
         if (pages.length > 1) for (const [i, p] of pages.entries()) expect(p.split("\n").filter((l) => l.trim()).length, `${format} página ${i + 1}`).toBeGreaterThan(10);
@@ -187,7 +190,7 @@ describe("D1 · documentos", () => {
 
   it.skipIf(!hasPdftotext)("PDF: la fuente se carga una sola vez y el documento solo incrusta Inter", async () => {
     const { days } = group([ANA, BETO, CAMI, DANI]);
-    const plan = { id: "00000000-0000-4000-8000-000000000002", period: "semana", start: WEEK[0], end: WEEK[6], version: 1, status: "activa", createdAt: "", updatedAt: "", shownVersion: 1, days: days.map((d) => ({ ...d, refs: [] })), totals: { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: null, days: 7, okDays: 7 }, inputs: {}, catalogVersion: "x", recipesVersion: book.version, versions: [] } as unknown as PlanView;
+    const plan = { id: randomUUID(), period: "semana", start: WEEK[0], end: WEEK[6], version: 1, status: "activa", createdAt: "", updatedAt: "", shownVersion: 1, days: days.map((d) => ({ ...d, refs: [] })), totals: { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: null, days: 7, okDays: 7 }, inputs: {}, catalogVersion: raw.version, recipesVersion: book.version, versions: [] } as unknown as PlanView;
     // Antes de la fase D cada doc.font() volvía a abrir y decodificar el archivo (~6 s en el PDF familiar mensual).
     const doc = newDoc(false, "x") as unknown as { font: (n: string) => unknown; _fontFamilies: Record<string, unknown> };
     for (const k of ["r", "m", "s", "b"]) doc.font(k);

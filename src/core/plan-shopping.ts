@@ -67,6 +67,45 @@ export function rawFactor(cooked: PlanFood, raw: PlanFood): number {
   return Math.min(4, Math.max(0.25, a / b));
 }
 
+/** Femenino y plural del primer sustantivo, para concordar «crudo/cocido» (fase E1). */
+export function agree(name: string, word: "crudo" | "cocido") {
+  const first = (name.trim().split(/\s+/)[0] ?? "").toLowerCase();
+  const plural = /s$/.test(first);
+  const sing = plural ? first.replace(/(es|s)$/, "") : first;
+  const fem = /(a|ión|dad|umbre)$/.test(sing) || /as$/.test(first);
+  return `${word.slice(0, -1)}${fem ? "a" : "o"}${plural ? "s" : ""}`;
+}
+
+/** Ya dice cómo está (crudo, cocido, seco, asado, a la plancha…). */
+const SAYS_STATE = /crud|cocid|sec[oa]s?\b|plancha|asad|horno|guisad|frit|revuelt|duro|pochad|preparad|parrilla|tostad|al vapor/i;
+
+/** Categorías en que el estado cambia la cantidad (para el resto, crudo es lo obvio y no se escribe). */
+const STATE_MATTERS = /^(carnes|pescados_mariscos|huevos|cereales|legumbres)$/;
+
+/** Nombre con su estado cuando importa y no está dicho: «Huevo de gallina (crudo)», «Cebolla» (sin sufijo). */
+export function nameWithState(f: Pick<PlanFood, "name" | "category" | "state" | "id">): string {
+  if (SAYS_STATE.test(f.name)) return f.name;
+  if (f.state !== "crudo" && f.state !== "cocido") return f.name;
+  if (!STATE_MATTERS.test(f.category) && !/^(papa|camote|choclo)/.test(f.id)) return f.name;
+  return `${f.name} (${agree(f.name, f.state)})`;
+}
+
+/**
+ * Cantidad para cocinar (fase E1): la minuta da el peso comestible tal como se come (p. ej., arroz cocido); para
+ * cocinar se necesita el peso crudo. Se estima con la composición USDA del alimento crudo y cocido (rawFactor):
+ * es una estimación, no una equivalencia exacta. El huevo no cambia (factor 1) y no se informa.
+ */
+export function cookingAmount(foodId: string, grams: number, book: RecipeBook, foods: Catalog): { raw: PlanFood; grams: number; factor: number } | null {
+  const f = foods.get(foodId);
+  const rawId = book.crudo_de[foodId];
+  const raw = rawId ? foods.get(rawId) : undefined;
+  if (!f || !raw || f.state !== "cocido") return null;
+  const factor = rawFactor(f, raw);
+  if (Math.abs(factor - 1) < 0.05) return null;
+  const g = grams * factor;
+  return { raw, grams: g < 20 ? Math.max(1, Math.round(g)) : Math.round(g / 5) * 5, factor };
+}
+
 export function qtyText(grams: number, basis: "g" | "ml"): string {
   const unit = basis === "ml" ? ["ml", "L"] : ["g", "kg"];
   if (grams >= 1000) return `${fmt(Math.ceil(grams / 100) / 10)} ${unit[1]}`;

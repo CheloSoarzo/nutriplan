@@ -322,6 +322,31 @@ function fractionText(n: number) {
   return `${whole}${f}`;
 }
 
+/** Plural de una palabra en español (sustantivo o adjetivo de medida casera). */
+function pluralWord(w: string) {
+  if (/[aeiouáéó]$/.test(w)) return `${w}s`;
+  if (/z$/.test(w)) return `${w.slice(0, -1)}ces`;
+  const plain = w.replace(/ón$/, "on").replace(/án$/, "an").replace(/én$/, "en");
+  return `${plain}es`;
+}
+/**
+ * «plato hondo» → «platos hondos», «taza en rebanadas» → «tazas en rebanadas», «unidad mediana» → «unidades
+ * medianas». Se pasan a plural el sustantivo y sus adjetivos hasta la primera preposición o paréntesis (fase E1).
+ */
+export function pluralMeasure(unit: string) {
+  const words = unit.split(" ");
+  let stop = false;
+  return words
+    .map((w, i) => {
+      if (stop || (i > 0 && /^(de|del|en|con|para|sin|a|al|\(.*)$/.test(w)) || /^\(/.test(w)) {
+        stop = true;
+        return w;
+      }
+      return /s$/.test(w) && i > 0 ? w : pluralWord(w);
+    })
+    .join(" ");
+}
+
 /**
  * Medida casera verificable: solo con porciones de la fuente (USDA o receta de referencia). Las unidades se
  * redondean a ½ y las tazas y cucharadas a ¼. Si no calza razonablemente, null (se muestran solo gramos).
@@ -336,17 +361,12 @@ export function measureOf(f: PlanFood, grams: number): string | null {
     // La porción de la fuente puede venir en plural («2 cucharadas»): se pasa a singular antes de contar.
     const unit = amount > 1 ? m[2].replace(/^(\S+?)(es|s)\b/, (_w, a: string, b: string) => (b === "es" && /(dad|ón|l|r)$/.test(a) ? a : b === "es" ? `${a}e` : a)) : m[2];
     const isUnit = /^(unidad|rebanada|marraqueta|hallulla|pan amasado|humita|filete|trutro|diente|hoja|tortilla)/.test(unit);
-    const step = isUnit ? 0.5 : 0.25;
+    // Fase E1: redondeo según el tamaño (no «29½ hojas»): unidades enteras desde 10, medias desde 3 en tazas.
+    const step = isUnit ? (n >= 9.75 ? 1 : 0.5) : n >= 3 ? 0.5 : 0.25;
     const rounded = Math.round(n / step) * step;
     // Unidades enteras (huevos, panes) hasta 30: los totales del grupo también se leen en unidades.
     if (rounded < step || rounded > (isUnit ? 30 : 6) || Math.abs(rounded - n) / n > 0.15) continue;
-    const plural =
-      rounded > 1
-        ? unit
-            .replace(/^(\S+)/, (w) => (/[aeiou]$/.test(w) ? `${w}s` : `${w}es`))
-            .replace(/ (mediana|grande|chica|corto|largo)$/, (s) => `${s}s`)
-            .replace(/ (\(.+\))$/, " $1")
-        : unit;
+    const plural = rounded > 1 ? pluralMeasure(unit) : unit;
     return `${fractionText(rounded)} ${plural}`;
   }
   return null;

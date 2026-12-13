@@ -5,6 +5,7 @@
 import { addDays } from "./dates";
 import { FRIDGE_DAYS, STORAGE_TEXT } from "./food-safety";
 import type { Catalog, PlanDayOut, RecipeBook } from "./planner";
+import { cookingAmount } from "./plan-shopping";
 
 export type PrepOptions = {
   /** Días en que la persona puede cocinar (fechas). */
@@ -31,7 +32,11 @@ export const TASK_LABEL: Record<PrepTaskKind, string> = {
   frio: "Refrigerar o congelar",
 };
 
-export type PrepTask = { kind: PrepTaskKind; label: string; items: { foodId: string; name: string; grams: number }[]; minutes: number; note: string };
+/** `grams` es el peso cocido de la minuta; `raw` (fase E1) es el peso crudo estimado para cocinarlo, si cambia. */
+export type PrepItem = { foodId: string; name: string; grams: number; raw?: { name: string; grams: number } | null };
+export type PrepTask = { kind: PrepTaskKind; label: string; items: PrepItem[]; minutes: number; note: string };
+/** «Lentejas cocidas 540 g (≈ 220 g de lentejas secas)»: misma regla en la app y en el PDF. */
+export const prepItemText = (i: PrepItem) => `${i.name} ${i.grams} g${i.raw ? ` (≈ ${i.raw.grams} g de ${i.raw.name.charAt(0).toLowerCase()}${i.raw.name.slice(1)})` : ""}`;
 /** Un uso de la preparación: una comida de la minuta. `servings` = porciones de esa comida (en grupo, una por persona). */
 export type PrepUse = { date: string; label: string; storage: "refrigerador" | "congelador"; thawOn?: string; servings: number };
 export type Preparation = { recipeId: string; title: string; portions: number; uses: PrepUse[]; activeMinutes: number; storage: string[] };
@@ -130,7 +135,12 @@ export function planMealPrep(days: PlanDayOut[], book: RecipeBook, foods: Catalo
     .map(([date, s]) => {
       const tasks: PrepTask[] = [];
       for (const kind of ["verduras", "legumbres", "granos", "proteinas"] as PrepTaskKind[]) {
-        const items = [...s.items.values()].filter((i) => i.kind === kind).map(({ foodId, name, grams }) => ({ foodId, name, grams: Math.round(grams) }));
+        const items = [...s.items.values()]
+          .filter((i) => i.kind === kind)
+          .map(({ foodId, name, grams }) => {
+            const r = cookingAmount(foodId, grams, book, foods);
+            return { foodId, name, grams: Math.round(grams), raw: r ? { name: r.raw.name, grams: r.grams } : null };
+          });
         if (!items.length) continue;
         const grams = items.reduce((a, i) => a + i.grams, 0);
         tasks.push({ kind, label: TASK_LABEL[kind], items, minutes: TASK_MINUTES[kind](grams), note: NOTE[kind] });

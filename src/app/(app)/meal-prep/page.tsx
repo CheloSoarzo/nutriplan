@@ -10,6 +10,7 @@ import { Card, PageHeader, SectionTitle } from "@/components/ui";
 import { Choice, ErrorNote, Saved, usePlanWeek } from "@/components/real-life";
 import { mealPrep, type PrepResult } from "@/components/real-life-client";
 import { addDays } from "@/core/dates";
+import { prepItemText } from "@/core/meal-prep";
 
 const MINUTES = [60, 90, 120, 180];
 const dayLabel = (d: string, today: string) => (d === today ? "Hoy" : d === addDays(today, 1) ? "Mañana" : new Date(`${d}T12:00:00`).toLocaleDateString("es-CL", { weekday: "short", day: "numeric" }));
@@ -119,7 +120,7 @@ export default function MealPrep() {
                       <p className="font-semibold">
                         {t.label} <span className="font-normal text-ink-3">· {t.minutes} min</span>
                       </p>
-                      {t.items.length > 0 && <p className="text-ink-2">{t.items.map((i) => `${i.name} ${i.grams} g`).join(", ")}</p>}
+                      {t.items.length > 0 && <p className="text-ink-2">{t.items.map(prepItemText).join(", ")}</p>}
                       {t.note && <p className="text-[12px] text-ink-3">{t.note}</p>}
                     </li>
                   ))}
