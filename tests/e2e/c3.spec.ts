@@ -58,6 +58,9 @@ test("aceptación C3: minuta, despensa, compras, meal prep, vida real, pizza el 
 
   // 1. Hoy: una sola entrada clara al Modo vida real.
   await page.goto("/hoy");
+  // Igual que el resto de la suite: esperar la carga inicial antes de tocar un enlace (next/link puede perder un toque
+  // durante la hidratación en WebKit/Firefox; ver COMPATIBILIDAD_NAVEGADORES.md).
+  await page.waitForLoadState("networkidle");
   await expect(page.getByTestId("entrada-vida-real")).toHaveCount(1);
   await page.getByTestId("entrada-vida-real").click();
   await expect(page).toHaveURL(/\/vida-real$/);
