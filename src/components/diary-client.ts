@@ -2,7 +2,7 @@
 // Cliente del diario (fase B). El servidor es la fuente de verdad: después de cada escritura confirmada se avisa a
 // todas las pantallas abiertas (Hoy, Diario, asistente) para que muestren el balance recalculado. También se vuelve
 // a pedir al volver a la app o recuperar la conexión (cambios hechos en otro dispositivo).
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { DaySummary, MealView } from "@/server/meals";
 import type { FoodData } from "@/core/meal-log";
 import type { WaterEntry } from "@/server/water";
@@ -144,17 +144,30 @@ export function useDaySummary(date: string) {
   const [day, setDay] = useState<DaySummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  // Un pedido que falla una vez (red móvil, navegación que lo aborta) no puede dejar la pantalla sin datos para
+  // siempre: con el resumen en null, «Me la comí tal cual» quedaba deshabilitado (hallazgo de WebKit en CI, 13/12).
+  // Se reintenta 3 veces con espera creciente; un éxito o un cambio de fecha corta los reintentos.
+  const retry = useRef<{ n: number; t?: ReturnType<typeof setTimeout> }>({ n: 0 });
   const load = useCallback(async () => {
+    clearTimeout(retry.current.t);
     const r = await call<{ day: DaySummary }>(`/api/day?date=${date}`);
     if (r.ok) {
+      retry.current.n = 0;
       setDay(r.data.day);
       setError(null);
-    } else setError(r.error);
+    } else {
+      setError(r.error);
+      if (retry.current.n < 3) {
+        retry.current.n += 1;
+        retry.current.t = setTimeout(() => void load(), 1000 * retry.current.n);
+      }
+    }
     setLoading(false);
   }, [date]);
   useEffect(() => {
     setLoading(true);
     setDay((d) => (d?.date === date ? d : null));
+    retry.current.n = 0;
     void load();
     const onChange = (e: Event) => {
       const fresh = ((e as CustomEvent).detail as DaySummary[] | undefined)?.find((d) => d.date === date);
@@ -165,7 +178,10 @@ export function useDaySummary(date: string) {
     window.addEventListener(EVENT, onChange);
     window.addEventListener("online", load);
     document.addEventListener("visibilitychange", vis);
+    const r = retry.current;
     return () => {
+      clearTimeout(r.t);
+      r.n = 99;
       window.removeEventListener(EVENT, onChange);
       window.removeEventListener("online", load);
       document.removeEventListener("visibilitychange", vis);

@@ -307,7 +307,7 @@ export function WaterCard({ day, className }: { day: DaySummary | null; classNam
  * plan (no confía en el teléfono) y la clave plan:<id> evita duplicarla con un doble toque.
  */
 export function PlanMealLog({ mealId, planSlot, date, today, items }: { mealId: string; planSlot: string; date: string; today: string; items?: { foodId: string; grams: number; measure?: string | null }[] }) {
-  const { day } = useDaySummary(date);
+  const { day, error: dayError, loading: dayLoading, reload } = useDaySummary(date);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Minuta guardada (fase C2): primero se muestran los ingredientes y cantidades de esa versión y se pide confirmar.
@@ -365,6 +365,11 @@ export function PlanMealLog({ mealId, planSlot, date, today, items }: { mealId: 
         Comí algo distinto · ajustar
       </Link>
       {error && <p className="text-center text-[13px] text-danger" role="alert">{error}</p>}
+      {!day && dayError && !dayLoading && (
+        <button onClick={() => void reload()} className="h-10 text-[13px] text-danger" role="alert">
+          No pude cargar tu diario de hoy. Toca para reintentar
+        </button>
+      )}
     </>
   );
 }
