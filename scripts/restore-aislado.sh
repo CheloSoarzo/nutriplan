@@ -55,7 +55,8 @@ select 'permisos de eat4fun_web: ' || count(*) from information_schema.role_tabl
 select 'eat4fun_backup: bypassrls=' || rolbypassrls || ', lectura total=' || pg_has_role('eat4fun_backup', 'pg_read_all_data', 'member')
   from pg_roles where rolname = 'eat4fun_backup';
 SQL
-echo "   aislamiento: eat4fun_web sin persona ve $(P -d eat4fun -c "set role eat4fun_web; select count(*) from app.user_state") filas de user_state (debe ser 0)"
+# La app conecta como eat4fun_web y hace SET ROLE eat4fun_app (en producción eat4fun_web no hereda sus permisos).
+echo "   aislamiento: la app sin persona ve $(P -d eat4fun -c "set role eat4fun_web; set role eat4fun_app; select count(*) from app.user_state") filas de user_state (debe ser 0)"
 if [ -n "$bajas" ]; then
   docker cp "$here/db/ops/reaplicar-bajas.sql" "$c:/tmp/reaplicar-bajas.sql"
   echo "6/6 registro de bajas: $(docker exec -i "$c" psql -U postgres -X -q -At -d eat4fun -f /tmp/reaplicar-bajas.sql < "$bajas") cuentas eliminadas de nuevo"
