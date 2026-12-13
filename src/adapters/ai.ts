@@ -3,6 +3,8 @@
 // las mismas interfaces y se elegirán por configuración, sin tocar las pantallas.
 
 import { CATALOG } from "@/mocks/catalog";
+import { CATALOG_INDEX } from "@/lib/catalog-index.generated";
+import { scoreFood, tokens, type Searchable } from "@/core/food-search";
 
 export type VisionCandidate = {
   label: string;
@@ -27,7 +29,12 @@ export interface SpeechToText {
  * Alimento reconocido en un texto. Sin foodId = no está en el catálogo: se informa (nunca se omite ni se le
  * asignan calorías) para que la persona lo busque o lo cree. grams solo si se conoce (catálogo o «150 g»).
  */
-export type ParsedItem = { label: string; foodId?: string; grams?: number; count?: number };
+/**
+ * foodId: alimento con porción habitual conocida en el teléfono (se calcula al tiro).
+ * match: alimento del catálogo completo (fase C1) reconocido por nombre o sinónimo; la porción y los valores los
+ * entrega el servidor al revisar, por eso aquí no se suman.
+ */
+export type ParsedItem = { label: string; foodId?: string; match?: string; grams?: number; count?: number };
 
 export interface MealTextParser {
   parse(text: string): ParsedItem[];
@@ -137,11 +144,34 @@ const COMPOSITE = [/cafe con leche/, /\bte con leche/, /pan con palta/];
 /** Platos del catálogo cuyo nombre lleva «con» (no se parten). */
 const DISHES = [/porotos? con riendas/];
 
+let searchable: Searchable[] | null = null;
+/** Mejor alimento del catálogo para un trozo de texto, solo si el calce es claro (umbral alto, sin IA). */
+function bestMatch(text: string): { f: Searchable; score: number } | null {
+  searchable ??= CATALOG_INDEX.filter((r) => !r[8]).map((r) => ({ id: r[0], name: r[1], category: r[2], synonyms: r[7] }));
+  let best: Searchable | null = null;
+  let score = 0;
+  for (const f of searchable) {
+    const s = scoreFood(text, f);
+    if (s > score || (s === score && best && f.name.length < best.name.length)) {
+      best = f;
+      score = s;
+    }
+  }
+  return best && score >= 1.2 ? { f: best, score } : null;
+}
+
+/** Platos del catálogo cuyo nombre lleva «con» («mote con huesillos»): no se parten. */
+let dishes: RegExp[] | null = null;
+const catalogDishes = () =>
+  (dishes ??= [...new Set(CATALOG_INDEX.flatMap((r) => [r[1], ...r[7]]).map(plain).filter((n) => n.includes(" con ")))].map(
+    (n) => new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`),
+  ));
+
 export const localParser: MealTextParser = {
   parse(text) {
     let src = plain(text);
     // Protege los platos compuestos para no partirlos («café con leche» ≠ café + 250 ml de leche).
-    for (const re of [...COMPOSITE, ...DISHES]) src = src.replace(re, (m) => m.replace(/ con /g, " __con__ "));
+    for (const re of [...COMPOSITE, ...DISHES, ...catalogDishes()]) src = src.replace(re, (m) => m.replace(/ con /g, " __con__ "));
     const parts = src
       .split(/,|;|\n|\.| y | con /)
       .map((p) => p.replace(/ __con__ /g, " con ").trim())
@@ -149,17 +179,31 @@ export const localParser: MealTextParser = {
     const out: ParsedItem[] = [];
     for (const part of parts) {
       const composite = COMPOSITE.some((re) => re.test(part));
-      const hit = composite ? undefined : KEYWORDS.find((k) => k.re.test(part));
+      const clean = part.replace(/(\d{1,4}(?:[.,]\d+)?)\s*(?:g|gr|grs|gramos|ml)\b/, " ").replace(FILLER, " ").replace(/\d+/g, " ").replace(/\s+/g, " ").trim();
+      // Un nombre exacto del catálogo («cazuela de vacuno», «empanada de pino») gana a las palabras clave sueltas.
+      const exact = composite || clean.length < 3 ? null : bestMatch(clean);
+      const keyword = composite ? undefined : KEYWORDS.find((k) => k.re.test(part));
+      // Una palabra suelta («pollo») sigue la palabra clave de siempre; un nombre de varias palabras usa el catálogo.
+      const preferExact = !!exact && exact.score >= 1.4 && (!keyword || tokens(clean).length >= 2);
+      const hit = preferExact ? (CATALOG[exact!.f.id] ? { re: /./, foodId: exact!.f.id } : undefined) : keyword;
+      const strong = preferExact && !CATALOG[exact!.f.id] ? exact!.f : null;
       // Gramos explícitos («arroz 150 g»), por ejemplo los que estima la IA al mirar una foto.
       const g = part.match(/(\d{1,4}(?:[.,]\d+)?)\s*(?:g|gr|grs|gramos|ml)\b/);
       const grams = g ? Math.min(1500, Math.max(1, Math.round(Number(g[1].replace(",", "."))))) : null;
       const q = QUANTITIES.find((q) => q.re.test(part));
       const factor = q?.factor ?? 1;
       if (!hit) {
-        // Sin datos en el catálogo: se informa con su nombre, sin inventarle valores.
         const name = (g ? part.replace(g[0], "") : part).replace(FILLER, " ").replace(/\d+/g, " ").replace(/\s+/g, " ").trim();
         if (name.replace(/[^a-z]/g, "").length < 3) continue;
-        if (out.some((o) => !o.foodId && o.label.toLowerCase() === name)) continue;
+        // Catálogo completo: solo coincidencias claras (nombre o sinónimo casi exacto). Si no, queda sin datos.
+        const m = strong ?? bestMatch(name)?.f;
+        if (m) {
+          if (out.some((o) => o.match === m.id)) continue;
+          out.push({ label: m.name, match: m.id, ...(grams ? { grams } : {}), ...(q && !grams ? { count: factor } : {}) });
+          continue;
+        }
+        // Sin datos en el catálogo: se informa con su nombre, sin inventarle valores.
+        if (out.some((o) => !o.foodId && !o.match && o.label.toLowerCase() === name)) continue;
         out.push({ label: name[0].toUpperCase() + name.slice(1), ...(grams ? { grams } : {}), ...(q && !grams ? { count: factor } : {}) });
         continue;
       }

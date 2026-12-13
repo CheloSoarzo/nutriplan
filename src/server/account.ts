@@ -52,9 +52,13 @@ export async function exportAccount(userId: string) {
     water: (
       await c.query("select to_char(consumed_on, 'YYYY-MM-DD') as fecha, to_char(consumed_time, 'HH24:MI') as hora, ml, label, created_at from app.water_log order by consumed_on, created_at")
     ).rows,
+    // Fase C1: preferencias del selector, favoritos y búsquedas recientes.
+    preferences: (await c.query("select kind as tipo, item_type as clase, item_id as id, label as nombre, created_at from app.food_preference order by created_at")).rows,
+    favorites: (await c.query("select kind as tipo, name as nombre, food_ref as alimento, slot as momento, items as alimentos, created_at, updated_at from app.favorite order by created_at")).rows,
+    searches: (await c.query("select query as busqueda, chosen_ref as elegido, created_at from app.food_search order by created_at")).rows,
   }));
   return {
-    formato: "eat4fun-exportacion-v2",
+    formato: "eat4fun-exportacion-v3",
     generado: new Date().toISOString(),
     cuenta: user ? { id: user.id, nombre: user.name, correo: user.email, creada: user.createdAt, imagen: user.image } : null,
     accesos: logins.map((l) => ({ proveedor: l.providerId, desde: l.createdAt })),
@@ -69,6 +73,9 @@ export async function exportAccount(userId: string) {
     alimentos_propios: own.customFoods,
     objetivos_por_dia: own.dailyTargets,
     agua: own.water,
+    preferencias_alimentarias: own.preferences,
+    favoritos: own.favorites,
+    busquedas_recientes: own.searches,
   };
 }
 

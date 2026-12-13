@@ -5,29 +5,63 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { AlertCircle, Check, Loader2, Minus, Plus, Search, Trash2 } from "lucide-react";
+import { AlertCircle, AlertTriangle, Check, Heart, Loader2, Minus, Plus, Search, Star, Trash2 } from "lucide-react";
 import { useToday } from "@/components/use-today";
-import { useDay } from "@/components/prototype-provider";
+import { useDay, usePrototype } from "@/components/prototype-provider";
 import { Button, Card, Chip, MacroInline, PageHeader, cx } from "@/components/ui";
 import { localParser } from "@/adapters/ai";
 import { formatNumber } from "@/core/nutrition";
 import { gramsFor, itemNutrients, slotForTime, slotFromPlan, sumNutrients, SLOT_LABEL, SLOTS, type FoodData, type Slot, type Unit } from "@/core/meal-log";
 import { localTime } from "@/core/dates";
-import { catalogFood } from "@/lib/food-data";
-import { createFood, getMeal, newKey, saveMeal, searchFoods, updateMeal, type DaySummary, type MealView } from "@/components/diary-client";
+import {
+  addFavoriteFood,
+  addFavoriteMeal,
+  createFood,
+  foodCards,
+  getFavorite,
+  getMeal,
+  listFavorites,
+  newKey,
+  rememberSearch,
+  removeFavoriteFood,
+  saveMeal,
+  searchFoods,
+  updateMeal,
+  type DaySummary,
+  type FoodCardView,
+  type MealView,
+} from "@/components/diary-client";
+import { CATEGORY_LABEL } from "@/components/food-preferences";
 import { DemoResult } from "./demo-result";
 
-type Row = { key: string; label: string; food: FoodData | null; quantity: number; unit: Unit; grams?: number };
+/** pending: referencia que el servidor todavía no entrega (la ficha llega con /api/foods?refs=). */
+type Row = { key: string; label: string; food: FoodData | null; quantity: number; unit: Unit; grams?: number; count?: number; pending?: string; fixedUnit?: boolean };
 type Origin = "manual" | "texto" | "plan" | "asistente" | "foto";
 
 let seq = 0;
 const k = () => `r${++seq}`;
 
+/** Una porción contable («1 unidad mediana», «1 marraqueta») se registra en unidades; una medida («1 taza») en porciones. */
+const countable = (name: string | null | undefined) =>
+  !!name && (name === "unidad" || !/(taza|cuchar|vaso|porci|\bg\b|\bml\b|onza|trozo|rebanada|l[aá]mina|pizca|pu[nñ]ado|cubo|lata|frasco|plato)/i.test(name));
+const portionUnit = (f: FoodData): Unit => (countable(f.portionName) ? "unidad" : "porcion");
+
 /** Fila editable a partir de un alimento y gramos (o una porción si se contó «dos huevos»). */
 function rowFor(label: string, food: FoodData | null, grams?: number, count?: number): Row {
-  if (food && count && food.portionGrams && grams === Math.round(food.portionGrams * count))
-    return { key: k(), label, food, quantity: count, unit: food.portionName === "unidad" ? "unidad" : "porcion" };
+  // «dos sopaipillas» sin gramos: se usa la porción del alimento. Con gramos explícitos se respetan.
+  if (food && count && food.portionGrams && (grams === undefined || grams === Math.round(food.portionGrams * count)))
+    return { key: k(), label, food, quantity: count, unit: portionUnit(food) };
   return { key: k(), label, food, quantity: grams ?? food?.portionGrams ?? 100, unit: food?.basis ?? "g", grams };
+}
+
+/** Fila que espera la ficha del servidor. */
+const pendingRow = (label: string, ref: string, grams?: number, count?: number): Row => ({ key: k(), label, food: null, quantity: grams ?? 1, unit: "g", grams, count, pending: ref });
+
+/** Fila con la ficha ya resuelta. */
+function resolveRow(r: Row, card: FoodData | undefined): Row {
+  if (!card) return { ...r, pending: undefined, food: null };
+  if (r.fixedUnit) return { ...r, pending: undefined, food: card, label: card.name };
+  return { ...rowFor(card.name, card, r.grams, r.count), key: r.key };
 }
 
 function decodeProposal(b64: string) {
@@ -51,10 +85,12 @@ function MealEditor() {
   const params = useSearchParams();
   const today = useToday();
   const editId = params.get("editar");
+  const favoriteId = params.get("favorito");
+  const copyId = params.get("copiar");
   const planId = params.get("plan");
   const proposal = useMemo(() => (params.get("propuesta") ? decodeProposal(params.get("propuesta")!) : null), [params]);
   const asked = params.get("origen");
-  const origin: Origin = editId ? "manual" : planId ? "plan" : proposal ? (proposal.origin === "foto" ? "foto" : "asistente") : asked === "texto" ? "texto" : "manual";
+  const origin: Origin = editId || favoriteId || copyId ? "manual" : planId ? "plan" : proposal ? (proposal.origin === "foto" ? "foto" : "asistente") : asked === "texto" ? "texto" : "manual";
   const [date, setDate] = useState(params.get("fecha") ?? proposal?.date ?? today);
   const planDay = useDay(date);
   const plan = planId ? planDay.meals.find((m) => m.id === planId) : undefined;
@@ -101,20 +137,65 @@ function MealEditor() {
     if (planId) {
       if (!plan) return; // espera a que cargue el plan
       loaded.current = true;
-      setRows(plan.items.map((i) => rowFor(catalogFood(i.foodId)?.name ?? i.foodId, catalogFood(i.foodId), i.grams)));
+      setRows(plan.items.map((i) => pendingRow(i.foodId, `catalog:${i.foodId}`, i.grams)));
       return;
     }
     loaded.current = true;
+    if (favoriteId) {
+      // Comida habitual: se cargan sus alimentos y cantidades; la persona confirma fecha, momento y cantidades.
+      void getFavorite(favoriteId).then((r) => {
+        if (!r.ok || !r.data.favorite.items) return setError(r.ok ? "Ese favorito no es una comida." : r.error), setRows([]);
+        const f = r.data.favorite;
+        if (f.slot && !params.get("momento")) setSlot(f.slot as Slot);
+        setRows(f.items!.map((i) => ({ key: k(), label: "", food: null, quantity: i.quantity, unit: i.unit, pending: i.ref, fixedUnit: true })));
+      });
+      return;
+    }
+    if (copyId) {
+      // Copiar una comida anterior (por ejemplo, la de ayer): es una comida nueva, con la fecha de hoy por defecto.
+      void getMeal(copyId).then((r) => {
+        if (!r.ok) return setError(r.error), setRows([]);
+        const m = r.data.meal;
+        if (!params.get("momento")) setSlot(m.slot);
+        setRows(m.items.map((i) => ({ key: k(), label: i.name, food: null, quantity: i.quantity ?? i.grams, unit: i.unit, pending: i.ref, fixedUnit: true })));
+      });
+      return;
+    }
     if (proposal?.items) {
-      setRows(proposal.items.map((i) => rowFor(i.label, i.ref?.startsWith("catalog:") ? catalogFood(i.ref.slice(8)) : null, i.grams)));
+      setRows(
+        proposal.items.map((i) =>
+          i.ref?.startsWith("catalog:") || i.ref?.startsWith("custom:") ? pendingRow(i.label, i.ref, i.grams, (i as { count?: number }).count) : rowFor(i.label, null, i.grams),
+        ),
+      );
       return;
     }
     if (origin === "texto") {
-      setRows(localParser.parse(params.get("texto") ?? "").map((p) => rowFor(p.label, p.foodId ? catalogFood(p.foodId) : null, p.grams, p.count)));
+      setRows(
+        localParser
+          .parse(params.get("texto") ?? "")
+          // Con «dos huevos» (sin gramos) se usa la porción del alimento que entrega el servidor.
+          .map((p) => (p.foodId || p.match ? pendingRow(p.label, `catalog:${p.foodId ?? p.match}`, p.count ? undefined : p.grams, p.count) : rowFor(p.label, null, p.grams, p.count))),
+      );
       return;
     }
     setRows([]);
-  }, [editId, planId, plan, proposal, origin, params]);
+  }, [editId, planId, plan, proposal, origin, params, favoriteId, copyId]);
+
+  // Fichas de los alimentos pendientes: las entrega el servidor (catálogo en PostgreSQL y alimentos propios).
+  const waiting = (rows ?? []).filter((r) => r.pending).map((r) => r.pending!).join(",");
+  useEffect(() => {
+    if (!waiting) return;
+    let alive = true;
+    void foodCards(waiting.split(",")).then((r) => {
+      if (!alive) return;
+      if (!r.ok) return setError(r.error);
+      const byRef = new Map(r.data.foods.filter((f) => f.usable !== false).map((f) => [f.ref, f as FoodData]));
+      setRows((rs) => (rs ?? []).map((x) => (x.pending ? resolveRow(x, byRef.get(x.pending)) : x)));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [waiting]);
 
   const preview = useMemo(() => {
     const known = (rows ?? []).flatMap((r) => {
@@ -124,13 +205,24 @@ function MealEditor() {
     });
     return sumNutrients(known);
   }, [rows]);
-  const unresolved = (rows ?? []).filter((r) => !r.food);
+  const unresolved = (rows ?? []).filter((r) => !r.food && !r.pending);
+  const loadingCards = (rows ?? []).some((r) => r.pending);
+  const { rules } = usePrototype();
+  const [favRefs, setFavRefs] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    void listFavorites().then((r) => r.ok && setFavRefs(new Set(r.data.favorites.filter((f) => f.kind === "alimento").map((f) => f.foodRef!))));
+  }, []);
+  const toggleFav = async (ref: string) => {
+    const on = favRefs.has(ref);
+    const r = on ? await removeFavoriteFood(ref) : await addFavoriteFood(ref);
+    if (r.ok || (on && r.status === 404)) setFavRefs((s) => { const n = new Set(s); if (on) n.delete(ref); else n.add(ref); return n; });
+  };
 
   const setRow = (key: string, patch: Partial<Row>) => setRows((rs) => rs!.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const remove = (key: string) => setRows((rs) => rs!.filter((r) => r.key !== key));
 
   const submit = async (forceVersion?: number) => {
-    if (!rows?.length || unresolved.length) return;
+    if (!rows?.length || unresolved.length || loadingCards) return;
     setSaving(true);
     setError(null);
     const items = rows.map((r) => ({ ref: r.food!.ref, quantity: r.quantity, unit: r.unit }));
@@ -174,7 +266,8 @@ function MealEditor() {
             {d.balance.exceeded ? `${formatNumber(-d.balance.remaining.kcal)} kcal sobre tu objetivo del día` : `Te quedan ${formatNumber(d.balance.remaining.kcal)} kcal en el día`}
           </p>
         )}
-        <div className="mt-8 flex gap-2">
+        <SaveHabitual meal={saved.meal} />
+        <div className="mt-6 flex gap-2">
           <Link href={`/diario?fecha=${saved.meal.date}`} className="inline-flex h-12 items-center rounded-2xl border border-line px-5 text-[15px] font-semibold">
             Ver diario
           </Link>
@@ -220,7 +313,16 @@ function MealEditor() {
           {origin === "texto" && <p className="mt-4 px-1 text-[13px] text-ink-3">Interpretamos tu texto aquí mismo, sin IA. Revisa cantidades y completa lo que no reconocimos.</p>}
           <div className="mt-3 space-y-2">
             {rows.map((r) => (
-              <RowEditor key={r.key} row={r} onChange={(p) => setRow(r.key, p)} onRemove={() => remove(r.key)} />
+              <RowEditor
+                key={r.key}
+                row={r}
+                onChange={(p) => setRow(r.key, p)}
+                onRemove={() => remove(r.key)}
+                warning={r.food?.ref.startsWith("catalog:") ? (rules.blocked[r.food.ref.slice(8)] ?? null) : null}
+                caution={r.food?.ref.startsWith("catalog:") ? (rules.warnings[r.food.ref.slice(8)] ?? null) : null}
+                favorite={!!r.food && favRefs.has(r.food.ref)}
+                onFavorite={r.food ? () => void toggleFav(r.food!.ref) : undefined}
+              />
             ))}
           </div>
           <AddFood onAdd={(f) => setRows((rs) => [...(rs ?? []), rowFor(f.name, f)])} />
@@ -256,7 +358,7 @@ function MealEditor() {
                 </div>
               </div>
             )}
-            <Button className="mt-3 w-full" disabled={saving || !rows.length || unresolved.length > 0} onClick={() => void submit()}>
+            <Button className="mt-3 w-full" disabled={saving || !rows.length || unresolved.length > 0 || loadingCards} onClick={() => void submit()}>
               {saving ? <Loader2 className="size-4 animate-spin" /> : null}
               {editing ? "Guardar cambios" : "Guardar en mi diario"}
             </Button>
@@ -267,8 +369,32 @@ function MealEditor() {
   );
 }
 
-function RowEditor({ row, onChange, onRemove }: { row: Row; onChange: (p: Partial<Row>) => void; onRemove: () => void }) {
+function RowEditor({
+  row,
+  onChange,
+  onRemove,
+  warning,
+  caution,
+  favorite,
+  onFavorite,
+}: {
+  row: Row;
+  onChange: (p: Partial<Row>) => void;
+  onRemove: () => void;
+  warning?: string | null;
+  caution?: string | null;
+  favorite?: boolean;
+  onFavorite?: () => void;
+}) {
   const f = row.food;
+  if (row.pending)
+    return (
+      <Card className="py-3" data-testid="fila-alimento">
+        <p className="flex items-center gap-2 text-[14px] text-ink-3" role="status">
+          <Loader2 className="size-4 animate-spin" /> {row.label || "Cargando alimento…"}
+        </p>
+      </Card>
+    );
   const grams = f ? gramsFor(f, row.quantity, row.unit) : null;
   const n = f && grams ? itemNutrients(f, grams) : null;
   const step = row.unit === "g" || row.unit === "ml" ? 10 : 0.5;
@@ -284,14 +410,33 @@ function RowEditor({ row, onChange, onRemove }: { row: Row; onChange: (p: Partia
             </p>
           )}
         </div>
-        <button aria-label={`Quitar ${f?.name ?? row.label}`} onClick={onRemove} className="-mr-2 grid size-11 shrink-0 place-items-center rounded-full text-ink-3">
-          <Trash2 className="size-4" />
-        </button>
+        <div className="-mr-2 flex shrink-0">
+          {f && onFavorite && (
+            <button aria-label={favorite ? `Quitar ${f.name} de favoritos` : `Marcar ${f.name} como favorito`} aria-pressed={favorite} onClick={onFavorite} className="grid size-11 place-items-center rounded-full text-ink-3">
+              <Star className={cx("size-4", favorite && "fill-current text-accent-strong")} />
+            </button>
+          )}
+          <button aria-label={`Quitar ${f?.name ?? row.label}`} onClick={onRemove} className="grid size-11 place-items-center rounded-full text-ink-3">
+            <Trash2 className="size-4" />
+          </button>
+        </div>
       </div>
+      {warning && (
+        <p className="mt-2 flex gap-1.5 rounded-xl bg-amber-500/15 p-2 text-[12px] leading-snug text-amber-800 dark:text-amber-200" data-testid="aviso-restriccion" role="alert">
+          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+          Ojo: {warning}. Si lo comiste, regístralo igual; el plan no te lo propondrá.
+        </p>
+      )}
+      {!warning && caution && (
+        <p className="mt-2 flex gap-1.5 text-[12px] leading-snug text-ink-3">
+          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+          {caution}
+        </p>
+      )}
       {f ? (
         <>
           <div className="mt-2 flex items-center gap-2">
-            <button aria-label="Menos" onClick={() => onChange({ quantity: Math.max(step, Math.round((row.quantity - step) * 10) / 10) })} className="grid size-11 place-items-center rounded-xl bg-surface-2">
+            <button aria-label="Menos" onClick={() => onChange({ quantity: Math.max(step, Math.round((row.quantity - step) * 10) / 10) })} className="grid size-11 shrink-0 place-items-center rounded-xl bg-surface-2">
               <Minus className="size-4" />
             </button>
             <input
@@ -302,13 +447,17 @@ function RowEditor({ row, onChange, onRemove }: { row: Row; onChange: (p: Partia
                 if (Number.isFinite(v)) onChange({ quantity: v });
               }}
               aria-label={`Cantidad de ${f.name}`}
-              className="tabular h-11 w-20 rounded-lg bg-surface-2 px-2 text-center text-[15px] font-semibold"
+              className="tabular h-11 w-16 shrink-0 rounded-lg bg-surface-2 px-2 text-center text-[15px] font-semibold"
             />
-            <select value={row.unit} onChange={(e) => onChange({ unit: e.target.value as Unit, quantity: e.target.value === "g" || e.target.value === "ml" ? Math.round(grams ?? 100) : 1 })} aria-label="Unidad" className="h-11 rounded-lg bg-surface-2 px-2 text-[14px]">
+            <select value={row.unit} onChange={(e) => onChange({ unit: e.target.value as Unit, quantity: e.target.value === "g" || e.target.value === "ml" ? Math.round(grams ?? 100) : 1 })} aria-label="Unidad" className="h-11 min-w-0 flex-1 truncate rounded-lg bg-surface-2 px-2 text-[14px]">
               <option value={f.basis}>{f.basis}</option>
-              {f.portionGrams && <option value={f.portionName === "unidad" ? "unidad" : "porcion"}>{f.portionName === "unidad" ? "unidades" : `porción (${formatNumber(f.portionGrams)} ${f.basis})`}</option>}
+              {f.portionGrams && (
+                <option value={portionUnit(f)}>
+                  {f.portionName === "unidad" ? "unidades" : `${(f.portionName ?? "porción").replace(/^1 /, "")} (${formatNumber(f.portionGrams)} ${f.basis})`}
+                </option>
+              )}
             </select>
-            <button aria-label="Más" onClick={() => onChange({ quantity: Math.round((row.quantity + step) * 10) / 10 })} className="grid size-11 place-items-center rounded-xl bg-surface-2">
+            <button aria-label="Más" onClick={() => onChange({ quantity: Math.round((row.quantity + step) * 10) / 10 })} className="grid size-11 shrink-0 place-items-center rounded-xl bg-surface-2">
               <Plus className="size-4" />
             </button>
           </div>
@@ -332,43 +481,97 @@ function ResolveFood({ row, onResolve }: { row: Row; onResolve: (f: FoodData) =>
       <p className="flex items-center gap-1.5 text-[13px] text-ink-3">
         <AlertCircle className="size-4" /> Sin datos: no suma hasta que elijas qué es o ingreses sus valores.
       </p>
-      {creating ? <CreateFood name={row.label} onCreated={onResolve} onCancel={() => setCreating(false)} /> : <FoodSearch initial={row.label} onPick={onResolve} onCreate={() => setCreating(true)} />}
+      {creating ? <CreateFood name={row.label} onCreated={onResolve} onCancel={() => setCreating(false)} /> : <FoodSearch initial={row.label} onPick={onResolve} onCreate={() => setCreating(true)} categories={false} />}
     </div>
   );
 }
 
-function FoodSearch({ initial = "", onPick, onCreate }: { initial?: string; onPick: (f: FoodData) => void; onCreate: () => void }) {
+function FoodSearch({ initial = "", onPick, onCreate, categories = true }: { initial?: string; onPick: (f: FoodData) => void; onCreate: () => void; categories?: boolean }) {
   const [q, setQ] = useState(initial);
-  const [results, setResults] = useState<FoodData[] | null>(null);
+  const [category, setCategory] = useState<string | null>(null);
+  const [data, setData] = useState<{ foods: FoodCardView[]; favorites: FoodCardView[]; frequent: FoodCardView[]; recent: string[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     const t = setTimeout(async () => {
-      const r = await searchFoods(q);
-      if (r.ok) setResults(r.data.foods.slice(0, 8));
-      else setError(r.error);
-    }, 250);
+      const r = await searchFoods(q, category);
+      if (r.ok) {
+        setData(r.data);
+        setError(null);
+      } else setError(r.error);
+    }, 200);
     return () => clearTimeout(t);
-  }, [q]);
+  }, [q, category]);
+  const pick = (f: FoodCardView) => {
+    if (q.trim()) void rememberSearch(q.trim(), f.ref);
+    onPick(f);
+  };
+  const results = (data?.foods ?? []).filter((f) => f.usable !== false).slice(0, q.trim() ? 12 : 60);
+  const empty = !q.trim() && !category;
+  const list = (title: string, items: FoodCardView[]) =>
+    items.length > 0 && (
+      <div className="mt-2">
+        <p className="px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-3">{title}</p>
+        <div className="mt-1 flex flex-wrap gap-2">
+          {items.slice(0, 8).map((f) => (
+            <FoodButton key={f.ref} f={f} onClick={() => pick(f)} />
+          ))}
+        </div>
+      </div>
+    );
   return (
-    <div className="mt-2">
+    <div className="mt-2" data-testid="buscador-alimentos">
       <div className="flex items-center gap-2 rounded-xl bg-surface-2 px-3">
         <Search className="size-4 text-ink-3" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar alimento" aria-label="Buscar alimento" className="h-11 min-w-0 flex-1 bg-transparent text-[14px] outline-none" />
       </div>
-      {error && <p className="mt-1 text-[12px] text-danger">{error}</p>}
-      <div className="mt-2 flex flex-wrap gap-2">
-        {results?.map((f) => (
-          <button key={f.ref} onClick={() => onPick(f)} className="min-h-11 rounded-xl border border-line px-3 text-left text-[13px] font-medium">
-            {f.name}
+      {categories && (
+      <div className="-mx-1 mt-2 flex gap-1.5 overflow-x-auto px-1 pb-1">
+        {[["propios", "Mis alimentos"] as const, ...Object.entries(CATEGORY_LABEL)].map(([id, label]) => (
+          <button key={id} onClick={() => setCategory(category === id ? null : id)} className={cx("h-9 shrink-0 rounded-full border px-3 text-[12px] font-semibold", category === id ? "border-accent-strong bg-accent text-accent-ink" : "border-line bg-surface")}>
+            {label}
           </button>
         ))}
-        {results && results.length === 0 && <span className="text-[13px] text-ink-3">No está en el catálogo.</span>}
-        <button onClick={onCreate} className="min-h-11 rounded-xl bg-surface-2 px-3 text-[13px] font-semibold">
-          <Plus className="mr-1 inline size-3.5" />
-          Crear alimento con sus valores
-        </button>
       </div>
+      )}
+      {error && <p className="mt-1 text-[12px] text-danger">{error}</p>}
+      {empty && data && (
+        <>
+          {list("Favoritos", data.favorites)}
+          {list("Los que más usas", data.frequent)}
+          {data.recent.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {data.recent.map((r) => (
+                <button key={r} onClick={() => setQ(r)} className="h-9 rounded-full bg-surface-2 px-3 text-[12px] text-ink-2">
+                  {r}
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+      {!empty && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {results.map((f) => (
+            <FoodButton key={f.ref} f={f} onClick={() => pick(f)} />
+          ))}
+          {data && results.length === 0 && <span className="text-[13px] text-ink-3">No está en el catálogo.</span>}
+        </div>
+      )}
+      <button onClick={onCreate} className="mt-2 min-h-11 rounded-xl bg-surface-2 px-3 text-[13px] font-semibold">
+        <Plus className="mr-1 inline size-3.5" />
+        Crear alimento con sus valores
+      </button>
     </div>
+  );
+}
+
+function FoodButton({ f, onClick }: { f: FoodCardView; onClick: () => void }) {
+  const kcal = f.per100.kcal ?? null;
+  return (
+    <button onClick={onClick} className="min-h-11 rounded-xl border border-line px-3 py-1.5 text-left text-[13px] font-medium">
+      {f.name}
+      {kcal !== null && <span className="tabular ml-1 text-[11px] font-normal text-ink-3">{Math.round(kcal)} kcal/100 {f.basis}</span>}
+    </button>
   );
 }
 
@@ -473,5 +676,46 @@ function AddFood({ onAdd }: { onAdd: (f: FoodData) => void }) {
         <FoodSearch onPick={(f) => { onAdd(f); setOpen(false); }} onCreate={() => setCreating(true)} />
       )}
     </Card>
+  );
+}
+
+/** Después de guardar: ofrecer guardar la comida como habitual para repetirla con pocos toques. */
+function SaveHabitual({ meal }: { meal: MealView }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState(meal.title ?? `${SLOT_LABEL[meal.slot]} habitual`);
+  const [state, setState] = useState<"idle" | "saving" | "done">("idle");
+  const [error, setError] = useState<string | null>(null);
+  if (state === "done")
+    return (
+      <p className="mt-5 flex items-center gap-1.5 text-[14px] text-ink-2" role="status" data-testid="habitual-guardada">
+        <Heart className="size-4 fill-current text-accent-strong" /> Guardada como comida habitual
+      </p>
+    );
+  if (!open)
+    return (
+      <button onClick={() => setOpen(true)} className="mt-5 inline-flex h-11 items-center gap-1.5 rounded-2xl px-3 text-[14px] font-semibold text-accent-strong">
+        <Heart className="size-4" /> Guardar como comida habitual
+      </button>
+    );
+  const save = async () => {
+    setState("saving");
+    setError(null);
+    const r = await addFavoriteMeal(name.trim(), meal.slot, meal.items.map((i) => ({ ref: i.ref, quantity: i.quantity ?? i.grams, unit: i.unit })));
+    if (r.ok) return setState("done");
+    setState("idle");
+    setError(r.error);
+  };
+  return (
+    <div className="mt-5 w-full max-w-xs text-left">
+      <label className="text-[12px] text-ink-3">
+        Nombre de la comida habitual
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className="mt-1 h-11 w-full rounded-lg bg-surface-2 px-2 text-[14px] text-ink" />
+      </label>
+      {error && <p className="mt-1 text-[12px] text-danger" role="alert">{error}</p>}
+      <Button className="mt-2 w-full" disabled={!name.trim() || state === "saving"} onClick={() => void save()}>
+        {state === "saving" && <Loader2 className="size-4 animate-spin" />}
+        Guardar comida habitual
+      </Button>
+    </div>
   );
 }

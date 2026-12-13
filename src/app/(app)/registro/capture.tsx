@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, Search, Camera, Check, ImageIcon, Mic, ScanBarcode, ShieldCheck, Type, X, Zap } from "lucide-react";
+import { AlertTriangle, Search, Camera, Check, ImageIcon, Mic, ScanBarcode, ShieldCheck, Type, X, Zap, Heart } from "lucide-react";
 import { PlateArt } from "@/components/plate-art";
 import { Button, Card, Chip, DemoBadge, MacroInline, Toggle, cx } from "@/components/ui";
 import { localParser, mockSpeech } from "@/adapters/ai";
@@ -64,6 +64,12 @@ export function Capture({ demo }: { demo: boolean }) {
         className="mt-3 flex h-11 items-center justify-center gap-1.5 rounded-2xl border border-line text-[14px] font-semibold"
       >
         <Search className="size-4" /> Buscar alimentos y registrar a mano
+      </Link>
+      <Link
+        href={`/registro/favoritos${extra ? `?${extra.slice(1)}` : ""}`}
+        className="mt-2 flex h-11 items-center justify-center gap-1.5 rounded-2xl border border-line text-[14px] font-semibold"
+      >
+        <Heart className="size-4" /> Lo de siempre: favoritos y comidas de ayer
       </Link>
 
       {mode === "camara" && (demo ? <CameraMode kind={kind} /> : <PhotoToAssistant />)}
@@ -391,9 +397,9 @@ function TextMode({ extra }: { extra: string }) {
       <p className="mt-2 px-1 text-[12px] text-ink-3">Se entiende en el teléfono, sin enviar el texto a una IA.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {items.map((i) => (
-          <Chip key={i.label} tone={i.foodId ? "accent" : "warn"}>
+          <Chip key={i.label} tone={i.foodId || i.match ? "accent" : "warn"}>
             {i.label}
-            {i.foodId ? ` · ${i.grams} g` : " · sin datos"}
+            {i.foodId ? ` · ${i.grams} g` : i.match ? (i.grams ? ` · ${i.grams} g` : " · confirma la porción") : " · sin datos"}
           </Chip>
         ))}
         {items.length === 0 && <span className="text-[13px] text-ink-3">Aún no reconozco alimentos en el texto.</span>}

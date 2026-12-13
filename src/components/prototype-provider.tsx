@@ -8,7 +8,8 @@ const NEW_PROFILE: CommunicationProfile = { ...DEFAULT_PROFILE, name: "", nickna
 import type { Training } from "@/core/day-type";
 import type { DayType, Macros } from "@/core/nutrition";
 import { safetyFor, targetsFor, type BodyProfile, type Safety } from "@/core/targets";
-import { rulesFor, type FoodRules } from "@/core/restrictions";
+import { rulesFor, type FoodPreference, type FoodRules } from "@/core/restrictions";
+import type { Lifestyle } from "@/core/lifestyle";
 import { TARGETS, buildDay, type PlanDay, type PlannedMeal } from "@/mocks/plan";
 import { useToday } from "./use-today";
 import { diaryChanged } from "./diary-client";
@@ -68,6 +69,17 @@ type Ctx = {
   setHydrationUnits: (u: { name: string; ml: number }[]) => void;
   /** Otro dispositivo guardó antes: claves en conflicto, lo guardado y lo que esta pantalla intentó guardar. */
   conflict: { keys: string[]; mine: Record<string, unknown> } | null;
+  /** Preferencias del selector (alergias, intolerancias, gustos, patrones) guardadas en la cuenta. */
+  foodPrefs: FoodPreference[];
+  /** Versión de las preferencias según el servidor (0 = nunca guardadas). */
+  prefsVersion: number;
+  /** true cuando ya se leyeron las preferencias del servidor. */
+  prefsReady: boolean;
+  /** Guarda la lista completa y espera la confirmación: null si quedó guardada, o el problema en palabras. */
+  saveFoodPrefs: (items: FoodPreference[]) => Promise<string | null>;
+  /** Estilo de vida (opcional y progresivo). */
+  lifestyle: Lifestyle | null;
+  setLifestyle: (l: Lifestyle) => Promise<boolean>;
   /** Resuelve el conflicto: "mio" vuelve a guardar lo de esta pantalla; "guardado" se queda con lo del servidor. */
   resolveConflict: (keep: "mio" | "guardado") => void;
 };
@@ -94,6 +106,10 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
   const [healthConsent, setHealthConsentState] = useState(false);
   const [hydrationUnits, setHydrationUnitsState] = useState<{ name: string; ml: number }[]>([]);
   const [conflict, setConflict] = useState<Ctx["conflict"]>(null);
+  const [foodPrefs, setFoodPrefs] = useState<FoodPreference[]>([]);
+  const [prefsVersion, setPrefsVersion] = useState(0);
+  const [prefsReady, setPrefsReady] = useState(false);
+  const [lifestyle, setLifestyleState] = useState<Lifestyle | null>(null);
   /** Versión de cada clave según el servidor: se manda con cada cambio para no pisar otro dispositivo. */
   const versions = useRef<Record<string, number>>({});
   const TODAY = useToday();
@@ -113,6 +129,7 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
     if (Array.isArray(st.measurements)) setMeasurements(st.measurements as Measurement[]);
     if ("overrides" in st && st.overrides) setMealOverrides(st.overrides as Record<string, PlannedMeal>);
     if ("hydration" in st && (st.hydration as { units?: unknown })?.units) setHydrationUnitsState((st.hydration as { units: { name: string; ml: number }[] }).units);
+    if ("lifestyle" in st && st.lifestyle) setLifestyleState(st.lifestyle as Lifestyle);
   };
 
   useEffect(() => {
@@ -145,9 +162,19 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
         if (Array.isArray(st.bodyEvals)) setBodyEvals(st.bodyEvals);
         if (Array.isArray(st.measurements)) setMeasurements(st.measurements);
         if (st.overrides) setMealOverrides(st.overrides);
+        if (st.lifestyle) setLifestyleState(st.lifestyle);
       })
       .catch(() => {});
-    Promise.all([consent, state]).finally(() => alive && setReady(true));
+    const prefs = fetch("/api/preferences", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!alive || !j) return;
+        setFoodPrefs(Array.isArray(j.items) ? j.items : []);
+        setPrefsVersion(j.version ?? 0);
+        setPrefsReady(true);
+      })
+      .catch(() => {});
+    Promise.all([consent, state, prefs]).finally(() => alive && setReady(true));
     return () => {
       alive = false;
     };
@@ -407,7 +434,34 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
       void send();
     } else setSaveState("saved");
   };
-  const rules = useMemo(() => rulesFor(body), [body]);
+  const saveFoodPrefs = async (items: FoodPreference[]): Promise<string | null> => {
+    try {
+      const r = await fetch("/api/preferences", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items, version: prefsVersion }),
+      });
+      const j = await r.json().catch(() => null);
+      if (r.status === 409 && j?.current) {
+        // Otro dispositivo guardó antes: se muestra lo guardado y la persona decide de nuevo.
+        setFoodPrefs(j.current.items);
+        setPrefsVersion(j.current.version);
+        return j.error ?? "Otro dispositivo guardó antes. Revisa y vuelve a guardar.";
+      }
+      if (!r.ok) return j?.error ?? "No pudimos guardar. Inténtalo de nuevo.";
+      setFoodPrefs(j.items);
+      setPrefsVersion(j.version);
+      diaryChanged();
+      return null;
+    } catch {
+      return "Sin conexión. Revisa tu internet e inténtalo de nuevo.";
+    }
+  };
+  const setLifestyle = (l: Lifestyle) => {
+    setLifestyleState(l);
+    return save("lifestyle", l);
+  };
+  const rules = useMemo(() => rulesFor(body, foodPrefs), [body, foodPrefs]);
   const safety = useMemo(() => (body ? safetyFor(body) : null), [body]);
 
   return (
@@ -419,6 +473,12 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
         setBody,
         rules,
         safety,
+        foodPrefs,
+        prefsVersion,
+        prefsReady,
+        saveFoodPrefs,
+        lifestyle,
+        setLifestyle,
         saveState,
         flush: send,
         targets,

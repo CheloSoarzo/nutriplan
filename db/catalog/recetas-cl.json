@@ -1,0 +1,240 @@
+{
+  "_nota": "Recetas de referencia eat4fun (13/12/2026). Cantidades caseras típicas, no medidas de laboratorio: cada hogar las prepara distinto. Los nutrientes se calculan sumando los ingredientes del catálogo (USDA FoodData Central) y dividiendo por el rendimiento. 'rendimiento_g' es el peso final estimado tras cocción u horneado; si falta, es la suma de los ingredientes. 'supuestos' explica cada estimación. Se pueden editar al registrar.",
+  "recetas": [
+    {
+      "id": "marraqueta", "nombre": "Marraqueta", "sinonimos": ["pan batido", "pan frances", "marraquetas", "pan"],
+      "subcategoria": "panes chilenos", "categoria": "panes",
+      "porcion": { "nombre": "1 marraqueta (2 panes unidos)", "g": 100 },
+      "ingredientes": [ { "id": "harina_trigo", "g": 1000 }, { "id": "agua", "g": 600 }, { "id": "sal", "g": 20 }, { "id": "levadura", "g": 10 } ],
+      "rendimiento_g": 1385,
+      "supuestos": "Masa magra de harina, agua, sal y levadura. Pérdida de agua en el horneado estimada en 15 %."
+    },
+    {
+      "id": "hallulla", "nombre": "Hallulla", "sinonimos": ["hallullas", "pan hallulla"],
+      "subcategoria": "panes chilenos", "categoria": "panes",
+      "porcion": { "nombre": "1 hallulla", "g": 90 },
+      "ingredientes": [ { "id": "harina_trigo", "g": 1000 }, { "id": "agua", "g": 520 }, { "id": "manteca", "g": 80 }, { "id": "sal", "g": 20 }, { "id": "levadura", "g": 10 }, { "id": "azucar", "g": 10 } ],
+      "rendimiento_g": 1395,
+      "supuestos": "Masa con manteca (algunas panaderías usan margarina o aceite). Pérdida de agua en el horneado estimada en 15 %."
+    },
+    {
+      "id": "pan_amasado", "nombre": "Pan amasado", "sinonimos": ["amasado", "pan amasado casero"],
+      "subcategoria": "panes chilenos", "categoria": "panes",
+      "porcion": { "nombre": "1 pan amasado", "g": 100 },
+      "ingredientes": [ { "id": "harina_trigo", "g": 1000 }, { "id": "agua", "g": 500 }, { "id": "manteca", "g": 120 }, { "id": "sal", "g": 20 }, { "id": "levadura", "g": 15 } ],
+      "rendimiento_g": 1405,
+      "supuestos": "Receta casera con manteca. Pérdida de agua en el horneado estimada en 15 %."
+    },
+    {
+      "id": "ensalada", "nombre": "Ensalada chilena", "sinonimos": ["ensalada chilena", "tomate con cebolla", "ensalada de tomate"],
+      "subcategoria": "ensaladas",
+      "porcion": { "nombre": "1 plato de ensalada", "g": 150 },
+      "ingredientes": [ { "id": "tomate", "g": 300 }, { "id": "cebolla", "g": 100 }, { "id": "aceite", "g": 10 }, { "id": "cilantro", "g": 4 }, { "id": "sal", "g": 2 } ],
+      "supuestos": "Tomate y cebolla en pluma con aceite, cilantro y sal. Sin pérdida de peso."
+    },
+    {
+      "id": "pebre", "nombre": "Pebre", "sinonimos": ["pebre chileno", "chancho en piedra"],
+      "subcategoria": "salsas", "categoria": "condimentos",
+      "porcion": { "nombre": "2 cucharadas", "g": 30 },
+      "ingredientes": [ { "id": "tomate", "g": 200 }, { "id": "cebolla", "g": 80 }, { "id": "cilantro", "g": 15 }, { "id": "aji_verde", "g": 15 }, { "id": "aceite", "g": 20 }, { "id": "vinagre", "g": 10 }, { "id": "ajo", "g": 4 }, { "id": "sal", "g": 3 } ],
+      "supuestos": "Picado crudo; sin pérdida de peso."
+    },
+    {
+      "id": "porotos", "nombre": "Porotos con riendas", "sinonimos": ["porotos con riendas", "porotos con tallarines", "porotos"],
+      "subcategoria": "legumbres guisadas",
+      "porcion": { "nombre": "1 plato hondo", "g": 350 },
+      "ingredientes": [ { "id": "porotos_cocidos", "g": 450 }, { "id": "fideos", "g": 180 }, { "id": "zapallo_cocido", "g": 180 }, { "id": "cebolla", "g": 80 }, { "id": "aceite", "g": 15 }, { "id": "aji_color", "g": 3 }, { "id": "agua", "g": 150 }, { "id": "sal", "g": 4 } ],
+      "supuestos": "Porotos y tallarines ya cocidos, zapallo y sofrito de cebolla con ají de color; el agua corresponde al caldo que queda."
+    },
+    {
+      "id": "lentejas", "nombre": "Lentejas guisadas", "sinonimos": ["lentejas guisadas", "lentejas con arroz", "guiso de lentejas"],
+      "subcategoria": "legumbres guisadas",
+      "porcion": { "nombre": "1 plato hondo", "g": 300 },
+      "ingredientes": [ { "id": "lentejas_cocidas", "g": 600 }, { "id": "arroz", "g": 120 }, { "id": "zanahoria_cocida", "g": 80 }, { "id": "cebolla", "g": 80 }, { "id": "pimenton_rojo", "g": 60 }, { "id": "aceite", "g": 15 }, { "id": "agua", "g": 150 }, { "id": "sal", "g": 4 } ],
+      "supuestos": "Lentejas cocidas con arroz, zanahoria y sofrito."
+    },
+    {
+      "id": "garbanzos_guisados", "nombre": "Garbanzos guisados", "sinonimos": ["guiso de garbanzos", "garbanzos con arroz"],
+      "subcategoria": "legumbres guisadas",
+      "porcion": { "nombre": "1 plato hondo", "g": 300 },
+      "ingredientes": [ { "id": "garbanzos_cocidos", "g": 500 }, { "id": "zapallo_cocido", "g": 120 }, { "id": "cebolla", "g": 80 }, { "id": "pimenton_rojo", "g": 50 }, { "id": "aceite", "g": 15 }, { "id": "aji_color", "g": 3 }, { "id": "agua", "g": 150 }, { "id": "sal", "g": 4 } ],
+      "supuestos": "Garbanzos cocidos con sofrito y zapallo."
+    },
+    {
+      "id": "cazuela_vacuno", "nombre": "Cazuela de vacuno", "sinonimos": ["cazuela", "cazuela de carne"],
+      "subcategoria": "sopas y cazuelas",
+      "porcion": { "nombre": "1 plato hondo con presa", "g": 550 },
+      "ingredientes": [ { "id": "asado_carnicero", "g": 120 }, { "id": "papa", "g": 150 }, { "id": "zapallo_cocido", "g": 80 }, { "id": "choclo_cocido", "g": 70 }, { "id": "arroz", "g": 30 }, { "id": "poroto_verde_cocido", "g": 30 }, { "id": "zanahoria_cocida", "g": 30 }, { "id": "cebolla", "g": 20 }, { "id": "cilantro", "g": 3 }, { "id": "agua", "g": 250 }, { "id": "sal", "g": 3 } ],
+      "supuestos": "Carne de olla, papa, zapallo, choclo, arroz y verduras ya cocidos; 250 g de caldo. La grasa que suelta la carne queda en el caldo y no se descuenta."
+    },
+    {
+      "id": "cazuela_pollo", "nombre": "Cazuela de ave", "sinonimos": ["cazuela de pollo", "cazuela de ave"],
+      "subcategoria": "sopas y cazuelas",
+      "porcion": { "nombre": "1 plato hondo con presa", "g": 550 },
+      "ingredientes": [ { "id": "trutro_entero_asado", "g": 120 }, { "id": "papa", "g": 150 }, { "id": "zapallo_cocido", "g": 80 }, { "id": "choclo_cocido", "g": 70 }, { "id": "arroz", "g": 30 }, { "id": "poroto_verde_cocido", "g": 30 }, { "id": "zanahoria_cocida", "g": 30 }, { "id": "cebolla", "g": 20 }, { "id": "cilantro", "g": 3 }, { "id": "agua", "g": 250 }, { "id": "sal", "g": 3 } ],
+      "supuestos": "Trutro de pollo sin piel; la presa con piel suma más grasa."
+    },
+    {
+      "id": "carbonada", "nombre": "Carbonada", "sinonimos": ["carbonada de carne", "sopa de carne con verduras"],
+      "subcategoria": "sopas y cazuelas",
+      "porcion": { "nombre": "1 plato hondo", "g": 400 },
+      "ingredientes": [ { "id": "carne_molida_10_cocida", "g": 100 }, { "id": "papa", "g": 180 }, { "id": "zapallo_cocido", "g": 80 }, { "id": "zanahoria_cocida", "g": 50 }, { "id": "arveja_cocida", "g": 40 }, { "id": "poroto_verde_cocido", "g": 40 }, { "id": "arroz", "g": 30 }, { "id": "cebolla", "g": 40 }, { "id": "aceite", "g": 8 }, { "id": "agua", "g": 250 }, { "id": "sal", "g": 3 } ],
+      "supuestos": "Versión con carne picada; otras usan posta en cubos."
+    },
+    {
+      "id": "charquican", "nombre": "Charquicán", "sinonimos": ["charquican", "charquican de carne"],
+      "subcategoria": "guisos",
+      "porcion": { "nombre": "1 plato", "g": 350 },
+      "ingredientes": [ { "id": "carne_molida_10_cocida", "g": 150 }, { "id": "papa", "g": 400 }, { "id": "zapallo_cocido", "g": 250 }, { "id": "choclo_cocido", "g": 80 }, { "id": "arveja_cocida", "g": 60 }, { "id": "cebolla", "g": 80 }, { "id": "aceite", "g": 15 }, { "id": "aji_color", "g": 3 }, { "id": "sal", "g": 4 } ],
+      "supuestos": "Con carne molida (la receta tradicional usa charqui). Sin huevo frito encima: regístralo aparte si lo lleva."
+    },
+    {
+      "id": "pino", "nombre": "Pino de carne", "sinonimos": ["pino", "relleno de empanada"],
+      "subcategoria": "bases",
+      "porcion": { "nombre": "media taza", "g": 120 },
+      "ingredientes": [ { "id": "carne_molida_10_cocida", "g": 500 }, { "id": "cebolla", "g": 500 }, { "id": "aceite", "g": 30 }, { "id": "aji_color", "g": 5 }, { "id": "comino", "g": 2 }, { "id": "sal", "g": 6 } ],
+      "rendimiento_g": 850,
+      "supuestos": "Cebolla sofrita con carne; la cebolla pierde agua al cocinarse (pérdida total estimada 18 %). Huevo, aceituna y pasas se suman en cada plato."
+    },
+    {
+      "id": "empanada_pino", "nombre": "Empanada de pino al horno", "sinonimos": ["empanada", "empanada de pino", "empanadas"],
+      "subcategoria": "empanadas",
+      "porcion": { "nombre": "1 empanada", "g": 250 },
+      "ingredientes": [ { "id": "harina_trigo", "g": 110 }, { "id": "manteca", "g": 20 }, { "id": "leche_entera", "g": 50 }, { "id": "sal", "g": 2 }, { "id": "pino", "g": 110 }, { "id": "huevo_duro", "g": 15 }, { "id": "aceituna_negra", "g": 8 }, { "id": "pasas", "g": 4 } ],
+      "rendimiento_g": 290,
+      "supuestos": "Masa de harina, manteca y leche; relleno con pino, un trozo de huevo, una aceituna y pasas. Pérdida de agua al hornear estimada en 9 %. El tamaño varía mucho entre panaderías."
+    },
+    {
+      "id": "empanada_queso_frita", "nombre": "Empanada de queso frita", "sinonimos": ["empanada de queso", "empanada frita"],
+      "subcategoria": "empanadas",
+      "porcion": { "nombre": "1 empanada", "g": 110 },
+      "ingredientes": [ { "id": "harina_trigo", "g": 55 }, { "id": "manteca", "g": 6 }, { "id": "agua", "g": 25 }, { "id": "sal", "g": 1 }, { "id": "queso_gouda", "g": 35 }, { "id": "aceite_maravilla", "g": 10 } ],
+      "rendimiento_g": 120,
+      "supuestos": "El aceite absorbido al freír (10 g por empanada) es una estimación; depende de la temperatura y el tiempo."
+    },
+    {
+      "id": "pastel_choclo", "nombre": "Pastel de choclo", "sinonimos": ["pastel de choclo", "pastel"],
+      "subcategoria": "guisos",
+      "porcion": { "nombre": "1 pocillo de greda", "g": 450 },
+      "ingredientes": [ { "id": "pino", "g": 150 }, { "id": "pollo_asado_sin_piel", "g": 60 }, { "id": "huevo_duro", "g": 25 }, { "id": "aceituna_negra", "g": 10 }, { "id": "pasas", "g": 5 }, { "id": "choclo", "g": 220 }, { "id": "leche_entera", "g": 40 }, { "id": "mantequilla", "g": 8 }, { "id": "albahaca", "g": 2 }, { "id": "azucar", "g": 5 }, { "id": "sal", "g": 1 } ],
+      "rendimiento_g": 470,
+      "supuestos": "Pastelera de choclo rallado con leche, mantequilla y albahaca; pérdida de agua al hornear estimada en 7 %. Azúcar encima opcional."
+    },
+    {
+      "id": "humitas", "nombre": "Humitas", "sinonimos": ["humita", "humitas"],
+      "subcategoria": "guisos",
+      "porcion": { "nombre": "1 humita", "g": 180 },
+      "ingredientes": [ { "id": "choclo", "g": 1000 }, { "id": "cebolla", "g": 120 }, { "id": "manteca", "g": 25 }, { "id": "mantequilla", "g": 10 }, { "id": "albahaca", "g": 10 }, { "id": "leche_entera", "g": 80 }, { "id": "sal", "g": 8 } ],
+      "supuestos": "Choclo rallado con cebolla sofrita, albahaca y grasa; cocidas envueltas en hojas, sin pérdida de peso relevante."
+    },
+    {
+      "id": "sopaipilla", "nombre": "Sopaipilla", "sinonimos": ["sopaipillas", "sopaipilla con zapallo"],
+      "subcategoria": "masas fritas",
+      "porcion": { "nombre": "1 sopaipilla", "g": 50 },
+      "ingredientes": [ { "id": "harina_trigo", "g": 500 }, { "id": "zapallo_cocido", "g": 250 }, { "id": "manteca", "g": 60 }, { "id": "sal", "g": 8 }, { "id": "polvos_hornear", "g": 5 }, { "id": "aceite_maravilla", "g": 90 } ],
+      "rendimiento_g": 850,
+      "supuestos": "Masa con zapallo y manteca frita en aceite. Aceite absorbido estimado (90 g por tanda de 17) y pérdida de agua al freír; son valores aproximados."
+    },
+    {
+      "id": "completo_italiano", "nombre": "Completo italiano", "sinonimos": ["completo", "italiano", "hot dog italiano"],
+      "subcategoria": "sándwiches",
+      "porcion": { "nombre": "1 completo", "g": 225 },
+      "ingredientes": [ { "id": "pan_completo", "g": 70 }, { "id": "vienesa", "g": 45 }, { "id": "tomate", "g": 45 }, { "id": "palta", "g": 45 }, { "id": "mayonesa", "g": 20 } ],
+      "supuestos": "Tamaño normal; un completo grande o con más palta y mayo suma bastante más."
+    },
+    {
+      "id": "churrasco_italiano", "nombre": "Churrasco italiano", "sinonimos": ["churrasco", "churrasco italiano"],
+      "subcategoria": "sándwiches",
+      "porcion": { "nombre": "1 sándwich", "g": 300 },
+      "ingredientes": [ { "id": "pan_completo", "g": 90 }, { "id": "lomo_liso_plancha", "g": 100 }, { "id": "tomate", "g": 45 }, { "id": "palta", "g": 45 }, { "id": "mayonesa", "g": 20 } ],
+      "supuestos": "Pan frica o de hamburguesa; carne de vacuno a la plancha."
+    },
+    {
+      "id": "chacarero", "nombre": "Chacarero", "sinonimos": ["churrasco chacarero", "chacarero"],
+      "subcategoria": "sándwiches",
+      "porcion": { "nombre": "1 sándwich", "g": 290 },
+      "ingredientes": [ { "id": "pan_completo", "g": 90 }, { "id": "lomo_liso_plancha", "g": 100 }, { "id": "poroto_verde_cocido", "g": 45 }, { "id": "tomate", "g": 45 }, { "id": "aji_verde", "g": 5 }, { "id": "mayonesa", "g": 10 } ],
+      "supuestos": "Con porotos verdes, tomate y ají verde; la mayonesa es opcional."
+    },
+    {
+      "id": "lomito_italiano", "nombre": "Lomito italiano", "sinonimos": ["lomito", "lomito italiano"],
+      "subcategoria": "sándwiches",
+      "porcion": { "nombre": "1 sándwich", "g": 300 },
+      "ingredientes": [ { "id": "pan_completo", "g": 90 }, { "id": "paleta_cerdo_asada", "g": 100 }, { "id": "tomate", "g": 45 }, { "id": "palta", "g": 45 }, { "id": "mayonesa", "g": 20 } ],
+      "supuestos": "Lomo de cerdo cocido en su jugo; valores de paleta de cerdo asada."
+    },
+    {
+      "id": "barros_luco", "nombre": "Barros Luco", "sinonimos": ["barros luco", "churrasco con queso"],
+      "subcategoria": "sándwiches",
+      "porcion": { "nombre": "1 sándwich", "g": 230 },
+      "ingredientes": [ { "id": "pan_completo", "g": 90 }, { "id": "lomo_liso_plancha", "g": 100 }, { "id": "queso_gouda", "g": 40 } ],
+      "supuestos": "Carne a la plancha con queso derretido."
+    },
+    {
+      "id": "mote_con_huesillos", "nombre": "Mote con huesillos", "sinonimos": ["mote con huesillo", "mote huesillo"],
+      "subcategoria": "postres y bebidas",
+      "porcion": { "nombre": "1 vaso grande", "g": 350 },
+      "ingredientes": [ { "id": "huesillo", "g": 50 }, { "id": "trigo", "g": 30 }, { "id": "azucar", "g": 30 }, { "id": "agua", "g": 300 }, { "id": "canela", "g": 1 } ],
+      "rendimiento_g": 350,
+      "supuestos": "Dos huesillos con mote de trigo y jugo endulzado. El mote se cuece y absorbe agua (rendimiento estimado). El dulzor varía mucho."
+    },
+    {
+      "id": "pollo_arvejado", "nombre": "Pollo arvejado", "sinonimos": ["pollo con arvejas"],
+      "subcategoria": "guisos",
+      "porcion": { "nombre": "1 plato", "g": 350 },
+      "ingredientes": [ { "id": "trutro_entero_asado", "g": 150 }, { "id": "arveja_cocida", "g": 100 }, { "id": "zanahoria_cocida", "g": 60 }, { "id": "cebolla", "g": 50 }, { "id": "aceite", "g": 8 }, { "id": "agua", "g": 50 }, { "id": "sal", "g": 2 } ],
+      "supuestos": "Presa sin piel; acompañamiento aparte."
+    },
+    {
+      "id": "tomatican", "nombre": "Tomaticán", "sinonimos": ["tomatican"],
+      "subcategoria": "guisos",
+      "porcion": { "nombre": "1 plato", "g": 300 },
+      "ingredientes": [ { "id": "tomate", "g": 300 }, { "id": "choclo_cocido", "g": 150 }, { "id": "carne_molida_10_cocida", "g": 120 }, { "id": "cebolla", "g": 80 }, { "id": "aceite", "g": 15 }, { "id": "aji_color", "g": 2 }, { "id": "sal", "g": 3 } ],
+      "rendimiento_g": 600,
+      "supuestos": "El tomate suelta agua al cocinarse (pérdida estimada 9 %)."
+    },
+    {
+      "id": "ensalada_porotos_verdes", "nombre": "Ensalada de porotos verdes", "sinonimos": ["porotos verdes con cebolla"],
+      "subcategoria": "ensaladas",
+      "porcion": { "nombre": "1 plato de ensalada", "g": 150 },
+      "ingredientes": [ { "id": "poroto_verde_cocido", "g": 250 }, { "id": "cebolla", "g": 40 }, { "id": "aceite", "g": 8 }, { "id": "sal", "g": 2 } ],
+      "supuestos": "Porotos verdes cocidos con cebolla en pluma."
+    },
+    {
+      "id": "salsa_tomate_casera", "nombre": "Salsa de tomate casera", "sinonimos": ["salsa casera", "salsa para fideos"],
+      "subcategoria": "salsas", "categoria": "condimentos",
+      "porcion": { "nombre": "media taza", "g": 100 },
+      "ingredientes": [ { "id": "tomate_conserva", "g": 400 }, { "id": "cebolla", "g": 60 }, { "id": "ajo", "g": 5 }, { "id": "aceite", "g": 15 }, { "id": "oregano", "g": 1 }, { "id": "sal", "g": 3 } ],
+      "rendimiento_g": 390,
+      "supuestos": "Reducida a fuego lento; pérdida de agua estimada en 18 %."
+    },
+    {
+      "id": "pantrucas", "nombre": "Pantrucas", "sinonimos": ["pancutras", "sopa de pantrucas"],
+      "subcategoria": "sopas y cazuelas",
+      "porcion": { "nombre": "1 plato hondo", "g": 400 },
+      "ingredientes": [ { "id": "harina_trigo", "g": 60 }, { "id": "huevo", "g": 25 }, { "id": "carne_molida_10_cocida", "g": 60 }, { "id": "papa", "g": 80 }, { "id": "cebolla", "g": 30 }, { "id": "aceite", "g": 5 }, { "id": "agua", "g": 260 }, { "id": "sal", "g": 3 } ],
+      "supuestos": "Masa de harina con huevo cocida en caldo con carne y papa."
+    },
+    {
+      "id": "sopa_verduras", "nombre": "Sopa de verduras casera", "sinonimos": ["sopa de verduras", "crema de verduras"],
+      "subcategoria": "sopas y cazuelas",
+      "porcion": { "nombre": "1 plato hondo", "g": 350 },
+      "ingredientes": [ { "id": "zapallo_cocido", "g": 120 }, { "id": "zanahoria_cocida", "g": 80 }, { "id": "zapallo_italiano_cocido", "g": 80 }, { "id": "papa", "g": 80 }, { "id": "cebolla", "g": 30 }, { "id": "aceite", "g": 5 }, { "id": "agua", "g": 200 }, { "id": "sal", "g": 3 } ],
+      "supuestos": "Verduras cocidas en agua; si se licúa con crema, regístrala aparte."
+    },
+    {
+      "id": "sanguche_ave_palta", "nombre": "Sándwich ave palta", "sinonimos": ["ave palta", "sandwich de pollo con palta", "sanguche ave palta"],
+      "subcategoria": "sándwiches",
+      "porcion": { "nombre": "1 sándwich", "g": 230 },
+      "ingredientes": [ { "id": "marraqueta", "g": 100 }, { "id": "pollo", "g": 70 }, { "id": "palta", "g": 50 }, { "id": "mayonesa", "g": 10 } ],
+      "supuestos": "Pollo desmenuzado con mayonesa en marraqueta."
+    },
+    {
+      "id": "sopa_mariscos", "nombre": "Paila marina", "sinonimos": ["paila marina", "sopa de mariscos"],
+      "subcategoria": "sopas y cazuelas",
+      "porcion": { "nombre": "1 paila", "g": 500 },
+      "ingredientes": [ { "id": "choritos_cocidos", "g": 60 }, { "id": "almejas_cocidas", "g": 50 }, { "id": "salmon", "g": 60 }, { "id": "camarones_cocidos", "g": 30 }, { "id": "cebolla", "g": 40 }, { "id": "pimenton_rojo", "g": 20 }, { "id": "ajo", "g": 4 }, { "id": "aceite", "g": 8 }, { "id": "vino_blanco", "g": 30 }, { "id": "agua", "g": 200 }, { "id": "cilantro", "g": 3 } ],
+      "supuestos": "Mezcla de mariscos y pescado variable; el pescado tradicional (congrio) no está en el catálogo y se usa salmón como ingrediente de referencia."
+    }
+  ]
+}

@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import path from "node:path";
 import pg from "pg";
+import { importCatalog } from "./catalog-import.mjs";
 
 function loadEnv(file) {
   if (!existsSync(file)) return;
@@ -38,6 +39,11 @@ try {
     }
   }
   console.log("Base de datos al día.");
+  // Catálogo nutricional (fase C): importación incremental, solo si la tabla existe.
+  if ((await client.query("select to_regclass('app.food') as t")).rows[0].t) {
+    const r = await importCatalog(client);
+    if (r) console.log(`Catálogo ${r.version}: ${r.inserted} nuevos, ${r.updated} actualizados, ${r.deactivated} desactivados, ${r.unchanged} sin cambios.`);
+  }
 } finally {
   await client.end();
 }

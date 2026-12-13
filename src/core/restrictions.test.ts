@@ -35,7 +35,9 @@ describe("motor de restricciones", () => {
   });
 
   it("lo que no reconoce queda marcado: no se afirma que el plan lo excluya", () => {
-    expect(rulesFor({ allergies: "kiwi" }).unrecognized).toEqual(["kiwi"]);
+    // El kiwi entró al catálogo en la fase C1; la lúcuma todavía no.
+    expect(rulesFor({ allergies: "lúcuma" }).unrecognized).toEqual(["lucuma"]);
+    expect(rulesFor({ allergies: "kiwi" }).blocked.kiwi).toMatch(/alergia/);
   });
 
   it("celíaco: ningún día, entrenamiento ni compra lleva gluten", () => {

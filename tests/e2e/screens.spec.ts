@@ -350,6 +350,8 @@ publicTest("onboarding obligatorio: cuenta nueva no ve Hoy sin perfil, consentim
   await page.getByLabel("Sexo para los cálculos").selectOption("femenino");
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
+  // Fase C1: el texto libre sigue disponible detrás del selector (compatibilidad con perfiles anteriores).
+  await page.getByRole("button", { name: "Prefiero escribirlo en texto libre" }).click();
   await page.getByLabel("Alergias e intolerancias").fill("maní");
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
@@ -386,13 +388,14 @@ publicTest("el servidor rechaza un perfil de menor de edad aunque el teléfono l
 
 publicTest("alergias y restricciones: el plan, las alternativas y las compras las respetan", async ({ page }) => {
   await signIn(page);
-  await completeOnboarding(page, { ...E2E_BODY, restrictions: ["Vegano"], allergies: "maní, kiwi" });
+  // Fase C1: el kiwi entró al catálogo; para probar el aviso se usa un alimento que todavía no está (lúcuma).
+  await completeOnboarding(page, { ...E2E_BODY, restrictions: ["Vegano"], allergies: "maní, lúcuma" });
   await page.goto("/plan");
   await page.waitForLoadState("networkidle");
   const plan = await page.locator("main").innerText();
   for (const word of ["Pollo", "Salmón", "Huevo", "Yogur", "Quesillo", "Posta", "pavo"]) expect(plan, word).not.toContain(word);
   // Lo que no reconocemos se avisa en vez de afirmar que está excluido.
-  await expect(page.getByText(/No reconocemos «kiwi»/)).toBeVisible();
+  await expect(page.getByText(/No reconocemos «lucuma»/)).toBeVisible();
   await page.goto("/compras");
   await page.waitForLoadState("networkidle");
   const shop = await page.locator("main").innerText();
@@ -429,7 +432,7 @@ test("exportar los datos y eliminar la cuenta", async ({ page }) => {
   const exp = await page.request.get("/api/account/export");
   expect(exp.ok()).toBe(true);
   const data = await exp.json();
-  expect(data.formato).toBe("eat4fun-exportacion-v2");
+  expect(data.formato).toBe("eat4fun-exportacion-v3");
   expect(Array.isArray(data.diario_de_comidas)).toBe(true);
   expect(data.perfil_y_datos.data.body.weightKg).toBe(E2E_BODY.weightKg);
   expect(data.consentimientos.length).toBeGreaterThan(0);

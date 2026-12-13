@@ -1,5 +1,33 @@
 # Registro de cambios
 
+## 0.9.0-c1 — 13/12/2026 · Fase C, bloque C1: catálogo y preferencias
+
+Rama `claude/project-thread-rnp1ff` (PR 9); no desplegado. La versión 0.9.0 queda para cuando estén C2, C3 y C4.
+
+- **Catálogo verificable en PostgreSQL** (migración 015, `app.food`): 616 alimentos, 583 de USDA FoodData Central
+  SR Legacy (CC0, con FDC id, fecha y fuente) adaptados al español de Chile, y 32 recetas chilenas de referencia con
+  ingredientes trazables. Lo desconocido queda desconocido (nunca 0); energía declarada por la fuente, aparte de
+  Atwater; densidad para líquidos; porciones caseras. Importación incremental (`npm run db:migrate`). Detalle en
+  `db/catalog/FUENTES.md`.
+- **Buscador sin IA**: tildes, plural, errores de tipeo, sinónimos chilenos, autocompletado, categorías, alimentos
+  propios, favoritos y frecuentes primero, historial de las últimas 30 búsquedas.
+- **Texto libre** reconoce el catálogo completo («cazuela de vacuno», «mote con huesillos», «dos sopaipillas»).
+- **Selector de preferencias** (migración 016) en el registro y en Perfil → Preferencias alimentarias: alergias
+  (estrictas), no tolero, no consumo, no me gusta (blando), me encantan, quiero mantener y patrones, por alimento,
+  alérgeno, categoría o texto; declaraciones «Como de todo», «No tengo alergias conocidas», etc. El servidor rechaza
+  contradicciones y datos fuera del catálogo; versión para no pisar otro dispositivo. Las cuentas existentes
+  conservan su texto anterior.
+- **Restricciones ampliadas**: las recetas heredan lo bloqueado de sus ingredientes; con alergias, lo elaborado sin
+  ficha completa se advierte. Registrar algo restringido se permite con un aviso.
+- **Favoritos y comidas habituales** (`/api/favorites`, `/registro/favoritos`): estrella en cada alimento, «Guardar
+  como comida habitual», «Registrar» con confirmación de fecha, momento y cantidades, y «Repetir» las comidas de ayer.
+  Idempotentes y con versión.
+- **Tu rutina (opcional)**: horarios, comidas al día, tiempo y experiencia de cocina, equipamiento, trabajo y turnos,
+  comidas fuera, presupuesto, cocina por lotes, personas, variedad y despensa.
+- Exportación v3 con preferencias, favoritos y búsquedas; todo se borra con la cuenta.
+- El asistente usa la cifra «te quedan» del servidor (antes podía diferir en 1 kcal por redondeo).
+- Pruebas: 270 unitarias (36 contra PostgreSQL 16 y 17) y 86 de navegador. Gemini real no se probó.
+
 ## 0.8.0 — 13/12/2026 · Fase B: núcleo nutricional real
 
 Rama `claude/project-thread-rnp1ff` (PR 9); no desplegado.

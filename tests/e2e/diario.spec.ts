@@ -32,19 +32,20 @@ test("registro manual: buscar, ajustar, guardar; Hoy y el diario lo descuentan a
   await page.getByRole("button", { name: "Arroz blanco cocido" }).click();
   await page.getByLabel("Momento").selectOption("almuerzo");
   await page.getByLabel("Cantidad de Arroz blanco cocido").fill("200");
-  await expect(page.getByTestId("total-previo")).toContainText("253");
+  // Fase C1: energía declarada por USDA FDC (130 kcal/100 g), no 4/4/9 (antes 126,3).
+  await expect(page.getByTestId("total-previo")).toContainText("260");
   await shot(page, "03-registro-manual");
   await page.getByRole("button", { name: "Guardar en mi diario" }).click();
   await expect(page.getByTestId("registro-confirmado")).toContainText("Guardado en tu diario");
-  await expect(page.getByTestId("registro-confirmado")).toContainText("Almuerzo: 253 kcal");
+  await expect(page.getByTestId("registro-confirmado")).toContainText("Almuerzo: 260 kcal");
   const after = await day(page);
-  expect(after.balance.consumed.kcal).toBeCloseTo(252.6, 1);
+  expect(after.balance.consumed.kcal).toBeCloseTo(260, 1);
   expect(after.balance.remaining!.kcal).toBe(Math.round(after.balance.target!.kcal - after.balance.consumed.kcal));
   await page.getByRole("link", { name: "Volver a Hoy" }).click();
-  await expect(page.getByTestId("consumido")).toContainText("253");
+  await expect(page.getByTestId("consumido")).toContainText("260");
   // Recarga inmediata: viene del servidor, no del teléfono.
   await page.reload();
-  await expect(page.getByTestId("consumido")).toContainText("253");
+  await expect(page.getByTestId("consumido")).toContainText("260");
   await shot(page, "01-hoy-con-registro");
 });
 
@@ -72,11 +73,11 @@ test("texto: «dos huevos con una marraqueta y un café con leche» pide complet
   await expect(page.getByTestId("registro-confirmado")).toBeVisible();
   const d = await day(page);
   expect(d.meals).toHaveLength(1);
-  // Huevo 110 g + marraqueta 100 g + café con leche 100 ml (valores propios, sin inventar).
+  // Fase C1: 2 huevos con la porción de USDA (unidad mediana 44 g) + marraqueta 100 g + café con leche 100 ml (valores propios).
   const r = await page.request.get(`/api/meals/${d.meals[0].id}`);
   const meal = (await r.json()).meal;
   expect(meal.origin).toBe("texto");
-  expect(meal.items.map((i: { name: string }) => i.name)).toEqual(["Huevo", "Marraqueta", "Cafe con leche"]);
+  expect(meal.items.map((i: { name: string }) => i.name)).toEqual(["Huevo de gallina", "Marraqueta", "Cafe con leche"]);
   expect(meal.items[2].source).toBe("Etiqueta del producto");
 });
 
@@ -266,7 +267,8 @@ test("aislamiento: otra cuenta no ve ni toca el diario ajeno", async ({ page, br
 
 test("el servidor calcula: valores nutricionales del navegador se ignoran y lo desconocido se rechaza", async ({ page }) => {
   const r = await postMeal(page, { items: [{ ref: "catalog:arroz", quantity: 100, unit: "g", kcal: 5 }], kcal: 1 });
-  expect((await r.json()).meal.totals.kcal).toBeCloseTo(126.3, 0);
+  // Energía declarada por la fuente (USDA: 130 kcal/100 g de arroz blanco cocido), no 4/4/9.
+  expect((await r.json()).meal.totals.kcal).toBeCloseTo(130, 0);
   expect((await postMeal(page, { items: [{ label: "café", quantity: 100, unit: "g" }] })).status()).toBe(422);
   expect((await postMeal(page, { date: addDays(TODAY, 1) })).status()).toBe(422);
   expect((await page.request.post("/api/meals", { data: { date: TODAY }, headers: { origin: "https://otro-sitio.example" } })).status()).toBe(403);

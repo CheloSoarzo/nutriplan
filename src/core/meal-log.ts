@@ -42,8 +42,15 @@ export type Nutrients = Macros & { fiber: number | null };
 export type FoodData = {
   ref: string;
   name: string;
-  per100: { protein: number; carbs: number; fat: number; fiber: number | null };
+  /**
+   * Por 100 g. `kcal` es la energía declarada por la fuente (USDA, etiqueta o receta). Si falta, se calcula con
+   * 4/4/9 desde los macros. No se reemplaza la declarada por el cálculo: la diferencia puede venir de fibra,
+   * alcohol o redondeos de la etiqueta.
+   */
+  per100: { kcal?: number | null; protein: number; carbs: number; fat: number; fiber: number | null };
   basis: "g" | "ml";
+  /** Gramos por ml (solo líquidos con medida de volumen en la fuente). Sin dato, 1 ml se cuenta como 1 g. */
+  density?: number | null;
   /** Gramos de una porción o unidad habitual, si se conoce. */
   portionGrams: number | null;
   portionName: string | null;
@@ -53,14 +60,15 @@ export type FoodData = {
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-/** Nutrientes de una cantidad. Energía con 4/4/9 desde los macros (ADR-007). */
+/** Nutrientes de una cantidad. Energía declarada por la fuente; si no hay, 4/4/9 desde los macros (ADR-007). */
 export function itemNutrients(food: FoodData, grams: number): Nutrients {
   const f = grams / 100;
   const protein = food.per100.protein * f;
   const carbs = food.per100.carbs * f;
   const fat = food.per100.fat * f;
+  const declared = food.per100.kcal;
   return {
-    kcal: r1(energyFromMacros({ protein, carbs, fat })),
+    kcal: r1(typeof declared === "number" && Number.isFinite(declared) ? declared * f : energyFromMacros({ protein, carbs, fat })),
     protein: r1(protein),
     carbs: r1(carbs),
     fat: r1(fat),
@@ -96,7 +104,8 @@ export function sumNutrients(list: Nutrients[]): Nutrients & { fiberComplete: bo
 /** Gramos a partir de cantidad y unidad. null si la unidad no se puede convertir para ese alimento. */
 export function gramsFor(food: FoodData, quantity: number, unit: Unit): number | null {
   if (!(quantity > 0) || !Number.isFinite(quantity)) return null;
-  if (unit === "g" || unit === "ml") return quantity;
+  if (unit === "g") return quantity;
+  if (unit === "ml") return food.density ? Math.round(quantity * food.density * 10) / 10 : quantity;
   return food.portionGrams ? quantity * food.portionGrams : null;
 }
 

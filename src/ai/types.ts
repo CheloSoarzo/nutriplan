@@ -96,12 +96,14 @@ export type UserSnapshot = {
 export type DiaryDay = {
   consumed: Macros;
   target: Macros | null;
+  /** Calorías que quedan según el servidor (la misma cifra que Hoy y el diario). */
+  remainingKcal?: number | null;
   meals: { slot: string; title: string | null; kcal: number; foods: string[] }[];
   waterMl: number;
 };
 
 /** Ítem propuesto para registrar: referencia del catálogo y gramos (o un alimento sin datos que hay que resolver). */
-export type LogItemProposal = { ref?: string; label: string; grams?: number };
+export type LogItemProposal = { ref?: string; label: string; grams?: number; count?: number };
 
 /** Algo que el asistente recuerda de la persona. Nunca datos clínicos: esos van en la anamnesis. */
 export type MemoryKind = "preferencia" | "evita" | "objetivo" | "contexto";

@@ -20,6 +20,7 @@ const diaryOf = (d: DaySummary): DiaryDay => ({
     fat: Math.round(d.balance.consumed.fat),
   },
   target: d.balance.target,
+  remainingKcal: d.balance.remaining?.kcal ?? null,
   meals: d.meals.map((m) => ({ slot: SLOT_LABEL[m.slot], title: m.title, kcal: Math.round(m.totals.kcal), foods: m.items.map((i) => i.name) })),
   waterMl: d.water.totalMl,
 });

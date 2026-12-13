@@ -225,7 +225,7 @@ suite("diario de comidas (PostgreSQL)", () => {
     const { addWater } = await import("./water");
     await addWater(A, { date: TODAY, time: null, ml: 500, label: null, idempotencyKey: null });
     const e = await exportAccount(A);
-    expect(e.formato).toBe("eat4fun-exportacion-v2");
+    expect(e.formato).toBe("eat4fun-exportacion-v3");
     expect(e.diario_de_comidas.length).toBeGreaterThan(0);
     expect(e.diario_de_comidas[0].alimentos.length).toBeGreaterThan(0);
     expect(e.alimentos_propios.length).toBeGreaterThan(0);

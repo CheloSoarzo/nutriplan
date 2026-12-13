@@ -8,9 +8,10 @@ import { privateJson } from "@/server/session";
 import { cleanBase, cleanState, getStateWithVersions, patchState, type StateKey } from "@/server/user-state";
 import { sanitizeBody } from "@/core/targets";
 import { localDate } from "@/core/dates";
+import { sanitizeLifestyle } from "@/core/lifestyle";
 
-/** Claves que no son datos de salud: el trato del asistente. */
-const NON_HEALTH: StateKey[] = ["profile"];
+/** Claves que no son datos de salud: el trato del asistente y el estilo de vida (horarios, cocina, presupuesto). */
+const NON_HEALTH: StateKey[] = ["profile", "lifestyle"];
 
 export async function GET(request: Request) {
   const g = await guard(request);
@@ -52,6 +53,7 @@ export async function PATCH(request: Request) {
     patch.body = checked.body;
   }
   if (patch.hydration !== undefined) patch.hydration = cleanHydration(patch.hydration);
+  if (patch.lifestyle !== undefined) patch.lifestyle = sanitizeLifestyle(patch.lifestyle);
   const r = await patchState(g.user.id, patch, base);
   if (!r.ok)
     return privateJson(

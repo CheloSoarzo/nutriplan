@@ -1,7 +1,7 @@
 // Estado de la app por persona en PostgreSQL (RLS). Solo claves conocidas y con tamaño acotado.
 import { asUser } from "./db";
 
-export const STATE_KEYS = ["body", "trainings", "bodyEvals", "measurements", "overrides", "profile", "hydration"] as const;
+export const STATE_KEYS = ["body", "trainings", "bodyEvals", "measurements", "overrides", "profile", "hydration", "lifestyle"] as const;
 export type StateKey = (typeof STATE_KEYS)[number];
 export type UserState = Partial<Record<StateKey, unknown>>;
 export const MAX_STATE_BYTES = 256_000;

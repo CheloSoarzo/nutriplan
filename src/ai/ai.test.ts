@@ -1518,10 +1518,10 @@ describe("cuarta prueba con Gemini real (10/12)", () => {
       snap,
     );
     const rec = (r.data as { reconocidos: string[] }).reconocidos.join(" | ");
-    expect(rec).toMatch(/Brócoli al vapor 100 g/);
-    expect(rec).toMatch(/Posta negra a la plancha 150 g/);
+    expect(rec).toMatch(/Brócoli cocido 100 g/);
+    expect(rec).toMatch(/Posta negra a la plancha \(corte top round\) 150 g/);
     expect(rec).toMatch(/pollo.*120 g/i);
-    expect(rec).toMatch(/Salmón al horno 90 g/);
+    expect(rec).toMatch(/Salmón del Atlántico de cultivo al horno 90 g/);
     expect((r.data as { no_reconocidos: string[] }).no_reconocidos).toEqual([]);
   });
   it("1) «otra idea para la cena, sin carne roja»: si la IA responde vacío, se reintenta una vez y no cae al respaldo", async () => {

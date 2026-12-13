@@ -25,7 +25,8 @@ import type { Training } from "@/core/day-type";
 import { buildDay, type PlannedMeal } from "@/mocks/plan";
 import { asUser } from "./db";
 import { privateJson } from "./session";
-import { catalogFood, resolveFoods } from "./foods";
+import { catalogFoodData, resolveFoods } from "./foods";
+import { readPreferences } from "./preferences";
 import { baseForDay, dayTarget } from "./day-target";
 import { listWater, type WaterEntry } from "./water";
 import type { UserState } from "./user-state";
@@ -230,7 +231,8 @@ export async function loadPlanContext(c: PoolClient, today: string) {
     body,
     trainings: (Array.isArray(state.trainings) ? state.trainings : []) as Training[],
     overrides: (state.overrides && typeof state.overrides === "object" ? state.overrides : {}) as Record<string, PlannedMeal>,
-    rules: rulesFor(body),
+    // Preferencias del selector (fase C1): alergias, intolerancias, patrones y gustos, además del perfil.
+    rules: rulesFor(body, (await readPreferences(c)).items),
   };
 }
 
@@ -272,7 +274,10 @@ async function createIn(c: PoolClient, userId: string, input: MealInput, today: 
     if (!input.plannedMealId) throw new MealError(422, "Falta la comida del plan.");
     const meal = await plannedMeal(c, userId, input.date, input.plannedMealId, today);
     // «Me la comí tal cual»: los ítems salen del plan del servidor. Si la persona ajustó cantidades, se usan las suyas.
-    items = items?.length ? items : meal.items.map((i) => ({ ref: `catalog:${i.foodId}`, quantity: i.grams, unit: catalogFood(i.foodId)?.basis ?? "g" }));
+    if (!items?.length) {
+      items = [];
+      for (const i of meal.items) items.push({ ref: `catalog:${i.foodId}`, quantity: i.grams, unit: (await catalogFoodData(i.foodId))?.basis ?? "g" });
+    }
     title = title ?? meal.title;
     slot = slot ?? slotFromPlan(meal.slot);
   }

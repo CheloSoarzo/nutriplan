@@ -75,7 +75,49 @@ export async function deleteMeal(id: string, version?: number) {
 
 export const getMeal = (id: string) => call<{ meal: MealView }>(`/api/meals/${id}`);
 
-export const searchFoods = (q: string) => call<{ foods: FoodData[] }>(`/api/foods?q=${encodeURIComponent(q)}`);
+/** Ficha de un alimento como la entrega el servidor (catálogo o propio). */
+export type FoodCardView = FoodData & {
+  id: string;
+  category: string;
+  subcategory?: string;
+  portions?: { name: string; g: number }[];
+  allergens?: { contains: string[]; mayContain: string[]; info: "completa" | "incompleta" };
+  verification?: string;
+  usable?: boolean;
+  custom?: boolean;
+};
+export type FoodSearchView = { foods: FoodCardView[]; favorites: FoodCardView[]; frequent: FoodCardView[]; recent: string[] };
+
+export const searchFoods = (q: string, category?: string | null) =>
+  call<FoodSearchView>(`/api/foods?q=${encodeURIComponent(q)}${category ? `&categoria=${encodeURIComponent(category)}` : ""}`);
+
+/** Fichas por referencia (catalog:… / custom:…) para mostrar y calcular la vista previa. */
+export const foodCards = (refs: string[]) => call<{ foods: FoodCardView[] }>(`/api/foods?refs=${encodeURIComponent(refs.join(","))}`);
+
+/** Guarda la búsqueda en el historial de la persona (no bloquea nada si falla). */
+export const rememberSearch = (busqueda: string, ref: string | null) =>
+  call<{ ok: true }>("/api/foods", { method: "POST", body: JSON.stringify({ busqueda, ref }) });
+export const clearSearchHistory = () => call<{ ok: true }>("/api/foods?historial=1", { method: "DELETE" });
+
+export type FavoriteView = {
+  id: string;
+  kind: "alimento" | "comida";
+  name: string;
+  foodRef: string | null;
+  slot: string | null;
+  items: MealItemDraft[] | null;
+  version: number;
+  updatedAt: string;
+};
+export const listFavorites = () => call<{ favorites: FavoriteView[] }>("/api/favorites");
+export const getFavorite = (id: string) => call<{ favorite: FavoriteView }>(`/api/favorites/${id}`);
+export const addFavoriteFood = (ref: string) => call<{ favorite: FavoriteView; duplicate: boolean }>("/api/favorites", { method: "POST", body: JSON.stringify({ kind: "alimento", ref }) });
+export const removeFavoriteFood = (ref: string) => call<{ ok: true }>(`/api/favorites?ref=${encodeURIComponent(ref)}`, { method: "DELETE" });
+export const addFavoriteMeal = (name: string, slot: string | null, items: MealItemDraft[]) =>
+  call<{ favorite: FavoriteView; duplicate: boolean }>("/api/favorites", { method: "POST", body: JSON.stringify({ kind: "comida", name, slot, items }) });
+export const updateFavoriteMeal = (id: string, version: number, patch: { name?: string; slot?: string | null; items?: MealItemDraft[] }) =>
+  call<{ favorite: FavoriteView }>(`/api/favorites/${id}`, { method: "PATCH", body: JSON.stringify({ ...patch, version }) });
+export const removeFavorite = (id: string) => call<{ ok: true }>(`/api/favorites/${id}`, { method: "DELETE" });
 
 export const createFood = (input: Record<string, unknown>) => call<{ food: FoodData }>("/api/foods", { method: "POST", body: JSON.stringify(input) });
 

@@ -9,7 +9,8 @@ import { Button, Card, Chip, Toggle, cx } from "@/components/ui";
 
 import { formatNumber } from "@/core/nutrition";
 import { PLAN_BLOCKED_TEXT, profileProblem, safetyFor, targetsFor, type BodyProfile, type Goal, type Sex } from "@/core/targets";
-import { rulesFor } from "@/core/restrictions";
+import { rulesFor, type FoodPreference } from "@/core/restrictions";
+import { FoodPreferencesEditor } from "@/components/food-preferences";
 import { usePrototype } from "@/components/prototype-provider";
 
 // Pantalla 2 — Anamnesis progresiva: lo mínimo para partir hoy; lo clínico se puede completar después.
@@ -42,7 +43,9 @@ export default function Anamnesis() {
   const TODAY = useToday();
   const router = useRouter();
   const params = useSearchParams();
-  const { body, setBody, ready } = usePrototype();
+  const { body, setBody, ready, foodPrefs, prefsReady, saveFoodPrefs } = usePrototype();
+  const [prefs, setPrefs] = useState<FoodPreference[] | null>(null);
+  const [showText, setShowText] = useState(false);
   const [step, setStep] = useState(0);
   const [goal, setGoal] = useState<Goal>("Bajar grasa");
   const [sports, setSports] = useState<string[]>([]);
@@ -78,6 +81,11 @@ export default function Anamnesis() {
       .catch(() => {});
   }, []);
 
+  // Preferencias del selector: se parte de lo guardado (una cuenta existente no repite nada).
+  useEffect(() => {
+    if (prefsReady && prefs === null) setPrefs(foodPrefs);
+  }, [prefsReady, foodPrefs, prefs]);
+
   // Si ya tiene perfil, se edita lo guardado.
   useEffect(() => {
     if (!ready || loaded) return;
@@ -96,6 +104,7 @@ export default function Anamnesis() {
     setSex(body.sex);
     setAllergies(body.allergies);
     setDislikes(body.dislikes);
+    if (body.allergies || body.dislikes) setShowText(true);
     setMealsPerDay(body.mealsPerDay);
     if (body.competition) {
       setCompetition(true);
@@ -132,7 +141,7 @@ export default function Anamnesis() {
     set(list.includes(v) ? list.filter((x) => x !== v) : [...list.filter((x) => x !== "Ninguna"), v]);
 
   const safety = problem ? null : safetyFor(draft);
-  const foodRules = rulesFor(draft);
+  const foodRules = rulesFor(draft, prefs ?? []);
 
   /** Registra un consentimiento en la cuenta y espera la confirmación. */
   const postConsent = async (kind: "datos_salud" | "ia_nube", granted: boolean) => {
@@ -158,8 +167,19 @@ export default function Anamnesis() {
     if (step < STEPS.length - 1) return setStep(step + 1);
     setSaving(true);
     const failed = await setBody(draft);
+    if (failed) {
+      setSaving(false);
+      return setError(failed);
+    }
+    // Las preferencias se guardan después del consentimiento (son datos de salud) y solo si cambiaron.
+    if (prefs && JSON.stringify(prefs) !== JSON.stringify(foodPrefs)) {
+      const p = await saveFoodPrefs(prefs);
+      if (p) {
+        setSaving(false);
+        return setError(`Tu perfil quedó guardado, pero no tus preferencias alimentarias: ${p} Puedes revisarlas en Perfil.`);
+      }
+    }
     setSaving(false);
-    if (failed) return setError(failed);
     // Solo después de que el servidor confirmó: la siguiente pantalla la decide el servidor según lo que falte.
     router.push(body ? "/hoy" : "/personalidad");
   };
@@ -293,8 +313,12 @@ export default function Anamnesis() {
                 </button>
               ))}
             </div>
+            <p className="mt-6 text-[14px] font-medium text-ink-2">Tus alimentos</p>
+            <p className="mt-1 text-[12px] leading-snug text-ink-3">Marca lo que aplique. Puedes cambiarlo después en Perfil.</p>
+            <div className="mt-3">
+              {prefs ? <FoodPreferencesEditor value={prefs} onChange={setPrefs} /> : <p className="text-[13px] text-ink-3">Cargando…</p>}
+            </div>
             <div className="mt-5 grid gap-3">
-              <Field label="Alergias e intolerancias" value={allergies} onChange={setAllergies} placeholder="Ej. maní, mariscos (o deja vacío)" />
               {foodRules.unrecognized.length > 0 && (
                 <p className="rounded-2xl bg-amber-500/15 p-3 text-[13px] leading-snug text-amber-800 dark:text-amber-200">
                   No reconocemos «{foodRules.unrecognized.join("», «")}» en nuestro catálogo, así que no podemos asegurar que el plan lo
@@ -305,7 +329,16 @@ export default function Anamnesis() {
                 Las alergias y restricciones se aplican al plan, a las alternativas y a la lista de compras. No garantizamos la ausencia de
                 trazas ni de contaminación cruzada.
               </p>
-              <Field label="No me gusta" value={dislikes} onChange={setDislikes} placeholder="Ej. betarraga, hígado" />
+              {showText ? (
+                <>
+                  <Field label="Alergias e intolerancias" value={allergies} onChange={setAllergies} placeholder="Ej. maní, mariscos (o deja vacío)" />
+                  <Field label="No me gusta" value={dislikes} onChange={setDislikes} placeholder="Ej. betarraga, hígado" />
+                </>
+              ) : (
+                <button onClick={() => setShowText(true)} className="h-11 text-left text-[13px] font-semibold text-accent-strong">
+                  Prefiero escribirlo en texto libre
+                </button>
+              )}
               <Field label="Comidas al día" inputMode="numeric" value={mealsPerDay} onChange={setMealsPerDay} placeholder="4" />
             </div>
           </>

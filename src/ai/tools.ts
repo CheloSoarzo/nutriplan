@@ -222,7 +222,8 @@ export function runTool(
       const real = consumedFor(s, date, day);
       const consumed = real ?? { kcal: 0, protein: 0, carbs: 0, fat: 0 };
       const diary = s.diary?.[date];
-      const left = day.target.kcal - consumed.kcal;
+      // Lo que queda sale del servidor cuando existe (misma cifra que Hoy y el diario, sin redondeos distintos).
+      const left = s.diary?.[date]?.remainingKcal ?? day.target.kcal - consumed.kcal;
       const pending = day.meals.filter((x) => x.status !== "registrada");
       return {
         data: {
@@ -255,7 +256,7 @@ export function runTool(
           ...(real
             ? {
                 ...figs("consumido", consumed),
-                ...restantes(day.target, consumed),
+                ...restantes(day.target, consumed, s.diary?.[date]?.remainingKcal),
               }
             : {}),
           ...figs("descanso", tg(s).descanso),
@@ -502,22 +503,31 @@ export function runTool(
     case "estimar_comida_texto": {
       const items = localParser.parse(String(args.texto ?? ""));
       const known = items.filter((i) => i.foodId);
-      const unknown = items.filter((i) => !i.foodId).map((i) => i.label.toLowerCase());
+      // Reconocidos en el catálogo completo: se revisan con su porción antes de sumarlos (no se adivinan gramos).
+      const toConfirm = items.filter((i) => !i.foodId && i.match).map((i) => i.label.toLowerCase());
+      const unknown = items.filter((i) => !i.foodId && !i.match).map((i) => i.label.toLowerCase());
       const total = roundMacros(
         sumMacros(known.map((i) => macrosFor(food(i.foodId!), i.grams ?? 0))),
       );
-      const logItems = items.map((i) => (i.foodId ? { ref: `catalog:${i.foodId}`, label: i.label, grams: i.grams } : { label: i.label, ...(i.grams ? { grams: i.grams } : {}) }));
+      const logItems = items.map((i) =>
+        i.foodId || i.match
+          ? { ref: `catalog:${i.foodId ?? i.match}`, label: i.label, ...(i.grams ? { grams: i.grams } : {}), ...(i.count ? { count: i.count } : {}) }
+          : { label: i.label, ...(i.grams ? { grams: i.grams } : {}) },
+      );
       return {
         data: {
           reconocidos: known.map((i) => `${i.label} ${i.grams} g`),
+          ...(toConfirm.length ? { por_confirmar_porcion: toConfirm } : {}),
           no_reconocidos: unknown,
           total: m(total),
           registro: "aún no registrado: la persona revisa y confirma con el botón",
         },
         figures: known.length ? figs("estimado", total) : {},
         summary: known.length
-          ? `Calculo ${formatNumber(total.kcal)} kcal: ${known.map((i) => `${i.label.toLowerCase()} ${i.grams} g`).join(", ")}.${unknown.length ? ` No tengo datos de ${unknown.join(", ")}, así que no lo sumé: complétalo al revisar.` : ""} Revisa y guarda en tu diario con el botón.`
-          : "No reconocí alimentos en ese texto. Prueba con nombres simples, por ejemplo «arroz con pollo».",
+          ? `Calculo ${formatNumber(total.kcal)} kcal: ${known.map((i) => `${i.label.toLowerCase()} ${i.grams} g`).join(", ")}.${toConfirm.length ? ` ${toConfirm.join(", ")}: confirma la porción al revisar y ahí se suma.` : ""}${unknown.length ? ` No tengo datos de ${unknown.join(", ")}, así que no lo sumé: complétalo al revisar.` : ""} Revisa y guarda en tu diario con el botón.`
+          : toConfirm.length
+            ? `Reconocí ${toConfirm.join(", ")}: confirma la porción al revisar y ahí se calcula.${unknown.length ? ` No tengo datos de ${unknown.join(", ")}.` : ""}`
+            : "No reconocí alimentos en ese texto. Prueba con nombres simples, por ejemplo «arroz con pollo».",
         actions: items.length
           ? [{ kind: "logMeal", label: "Revisar y guardar en mi diario", date: s.today, slot: slotForTime(localTime()), origin: "asistente", items: logItems }]
           : [],
@@ -715,7 +725,7 @@ export function contextFigures(s: UserSnapshot): Record<string, string> {
   return {
     ...figs("objetivo", day.target),
     ...figs("consumido", c),
-    ...restantes(day.target, c),
+    ...restantes(day.target, c, s.diary?.[s.today]?.remainingKcal),
     ...figs("descanso", tg(s).descanso),
     tipo_dia: DAY_TYPE_LABEL[day.type].toLowerCase(),
     // Solo la causa (sin "es día de X porque"): la IA escribe «Hoy es {tipo_dia} porque {razon_tipo_dia}».
@@ -728,9 +738,10 @@ export function contextFigures(s: UserSnapshot): Record<string, string> {
 function restantes(
   t: { kcal: number; protein: number; carbs: number; fat: number },
   c: { kcal: number; protein: number; carbs: number; fat: number },
+  serverLeftKcal?: number | null,
 ) {
   return {
-    restante_kcal: kcal(t.kcal - c.kcal),
+    restante_kcal: kcal(serverLeftKcal ?? t.kcal - c.kcal),
     restante_proteina: g(Math.round(t.protein - c.protein)),
     restante_carbohidratos: g(Math.round(t.carbs - c.carbs)),
     restante_grasas: g(Math.round(t.fat - c.fat)),

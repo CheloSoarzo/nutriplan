@@ -131,6 +131,25 @@ docker compose -f /opt/eat4fun/docker-compose.yml exec -T postgres psql -U eat4f
 
 (La tabla `schema_migrations` la crea `scripts/db-migrate.mjs`.)
 
+## 6 bis. Fase C1: migraciones 015 y 016
+
+| Archivo | Qué agrega |
+|---|---|
+| `015_food_catalog.sql` | `app.food` (catálogo, solo lectura para la app) y `app.catalog_import` (registro de importaciones) |
+| `016_food_preferences.sql` | `app.food_preference`, `app.preference_version`, `app.favorite`, `app.food_search` (RLS forzada, cascada al borrar la cuenta) |
+
+`scripts/db-migrate.mjs` importa `db/catalog/catalogo.json` al final (incremental: solo inserta o actualiza lo que
+cambió). No borran ni modifican filas existentes de personas. Verificación de solo lectura después de migrar:
+
+```sh
+docker compose -f /opt/eat4fun/docker-compose.yml exec -T postgres psql -U eat4fun -Atc \
+  "select count(*) filter (where active), max(catalog_version) from app.food;
+   select has_table_privilege('eat4fun_app','app.food','update'),
+          has_table_privilege('eat4fun_app','app.favorite','insert')"
+```
+
+(Lo esperado: 616 activos; `false` para escribir el catálogo y `true` para favoritos.)
+
 ## 7. Tokens de Google guardados (opcional, con respaldo previo)
 
 eat4fun solo usa Google para entrar; no llama a APIs de Google en nombre de la persona. Desde la 0.8.0 los
