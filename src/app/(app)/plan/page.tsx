@@ -66,6 +66,7 @@ function Minuta() {
         items={[
           { href: "/plan", label: "Minuta" },
           { href: "/plan/calendario", label: "Calendario" },
+          { href: "/plan/semana", label: "Semana" },
         ]}
       />
       {planBlocked ? (

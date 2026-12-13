@@ -21,6 +21,7 @@ import { useDaySummary } from "@/components/diary-client";
 import { DayBalanceCard, PlanBlockedCard, WaterCard } from "@/components/diary-ui";
 import { longDate, weekdayDate } from "@/lib/format";
 import { currentWeight } from "@/lib/body-now";
+import { DesktopAside } from "@/components/dashboard-aside";
 
 // Pantalla 4 — Dashboard diario
 export default function Hoy() {
@@ -46,7 +47,10 @@ export default function Hoy() {
   ];
 
   return (
-    <main className="pt-[max(env(safe-area-inset-top),14px)]">
+    <main data-layout="wide" className="pt-[max(env(safe-area-inset-top),14px)] lg:pt-0">
+      {/* Escritorio: dos columnas (el día a la izquierda; agua, semana y accesos a la derecha). Móvil: una columna. */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
+      <div className="min-w-0">
       <div className="flex items-center justify-between">
         <p className="text-[13px] font-medium text-ink-3">{weekdayDate(TODAY)}</p>
       </div>
@@ -55,6 +59,8 @@ export default function Hoy() {
       <PendingInviteBanner />
       <ProfileNotice extra={day.notices} />
 
+      {/* En escritorio el asistente se abre en el panel lateral (barra superior). */}
+      <div className="lg:hidden">
       <AssistantCard
         intro={
           planBlocked
@@ -63,6 +69,7 @@ export default function Hoy() {
         }
         suggestions={suggestions}
       />
+      </div>
 
       {planBlocked && <PlanBlockedCard />}
 
@@ -168,8 +175,10 @@ export default function Hoy() {
         </>
       )}
 
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <WaterCard day={summary} className="col-span-2" />
+      </div>
+      <aside aria-label="Resumen complementario" className="lg:sticky lg:top-[calc(var(--topbar-h)+24px)]">
+      <div className="mt-3 grid grid-cols-2 gap-3 lg:mt-0 lg:grid-cols-1">
+        <WaterCard day={summary} className="col-span-2 lg:col-span-1" />
         {race ? (
           <Card>
             <p className="flex items-center gap-1.5 text-[13px] text-ink-3">
@@ -194,6 +203,9 @@ export default function Hoy() {
             </Link>
           </Card>
         )}
+      </div>
+      <DesktopAside today={TODAY} />
+      </aside>
       </div>
     </main>
   );

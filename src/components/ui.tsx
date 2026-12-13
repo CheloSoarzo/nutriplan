@@ -12,7 +12,7 @@ export function Card({ children, className, ...rest }: { children: React.ReactNo
   const c = className ?? "";
   const p = /(^|\s)p-/.test(c);
   return (
-    <div {...rest} className={cx("rounded-3xl border border-line bg-surface", !p && !/(^|\s)px-/.test(c) && "px-4", !p && !/(^|\s)py-/.test(c) && "py-4", className)}>
+    <div {...rest} className={cx("rounded-card border border-line bg-surface", !p && !/(^|\s)px-/.test(c) && "px-4", !p && !/(^|\s)py-/.test(c) && "py-4", className)}>
       {children}
     </div>
   );
@@ -39,7 +39,8 @@ export function PageHeader({
   right?: React.ReactNode;
 }) {
   return (
-    <header className="sticky top-0 z-20 -mx-5 mb-2 bg-bg/85 px-5 pb-3 pt-[max(env(safe-area-inset-top),14px)] backdrop-blur-xl">
+    // Móvil y tablet: encabezado fijo arriba. Escritorio: la barra superior de la app ya es fija; el título va en el flujo.
+    <header className="sticky top-0 z-20 -mx-5 mb-2 bg-bg/85 px-5 pb-3 pt-[max(env(safe-area-inset-top),14px)] backdrop-blur-xl md:-mx-8 md:px-8 lg:static lg:mx-0 lg:mb-4 lg:bg-transparent lg:px-0 lg:pt-0 lg:backdrop-blur-none">
       <div className="flex items-center gap-2">
         {back && (
           <Link
@@ -52,7 +53,7 @@ export function PageHeader({
         )}
         <div className="min-w-0 flex-1">
           {subtitle && <p className="text-[13px] font-medium text-ink-3">{subtitle}</p>}
-          <h1 className="truncate text-[26px] font-semibold leading-tight tracking-tight">{title}</h1>
+          <h1 className="truncate text-[26px] font-semibold leading-tight tracking-tight lg:text-title">{title}</h1>
         </div>
         {right}
       </div>
@@ -70,7 +71,7 @@ export function Button({
     <button
       {...rest}
       className={cx(
-        "inline-flex h-12 items-center justify-center gap-2 rounded-2xl px-5 text-[15px] font-semibold transition active:scale-[0.98] disabled:opacity-40",
+        "inline-flex h-12 items-center justify-center gap-2 rounded-control px-5 text-[15px] font-semibold transition duration-[var(--dur-fast)] ease-brand active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40",
         variant === "primary" && "bg-accent text-accent-ink",
         variant === "secondary" && "border border-line bg-surface text-ink",
         variant === "ghost" && "text-ink-2 hover:bg-surface-2",
@@ -97,7 +98,7 @@ export function LinkButton({
     <Link
       href={href}
       className={cx(
-        "inline-flex h-12 items-center justify-center gap-2 rounded-2xl px-5 text-[15px] font-semibold transition active:scale-[0.98]",
+        "inline-flex h-12 items-center justify-center gap-2 rounded-control px-5 text-[15px] font-semibold transition duration-[var(--dur-fast)] ease-brand active:scale-[0.98]",
         variant === "primary" ? "bg-accent text-accent-ink" : "border border-line bg-surface text-ink",
         className,
       )}
@@ -123,7 +124,7 @@ export function Chip({
       className={cx(
         "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-medium",
         active || tone === "accent" ? "bg-accent text-accent-ink" : "bg-surface-2 text-ink-2",
-        tone === "warn" && "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+        tone === "warn" && "bg-warn-soft text-warn",
         className,
       )}
     >
@@ -192,7 +193,7 @@ export function Ring({ value, max, size = 148, stroke = 12, children }: { value:
   const pct = Math.min(1, value / max);
   return (
     <div className="relative" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90">
+      <svg width={size} height={size} className="-rotate-90" aria-hidden>
         <circle cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} className="fill-none stroke-surface-2" />
         <circle
           cx={size / 2}
@@ -217,6 +218,7 @@ export function Segmented({ items, active }: { items: { href: string; label: str
         <Link
           key={i.href}
           href={i.href}
+          aria-current={active === i.href ? "page" : undefined}
           className={cx(
             "rounded-xl py-2 text-center text-[14px] font-semibold transition",
             active === i.href ? "bg-surface text-ink shadow-sm" : "text-ink-3",
@@ -235,4 +237,52 @@ export function Toggle({ on }: { on: boolean }) {
       <span className={cx("absolute top-0.5 size-6 rounded-full bg-white shadow transition-all", on ? "left-[22px]" : "left-0.5")} />
     </span>
   );
+}
+
+// ---------- Fase D: componentes del sistema visual ----------
+
+/** Estado vacío útil: dice qué falta y ofrece la acción para empezar. Nunca muestra datos de ejemplo. */
+export function EmptyState({ icon: Icon, title, text, action }: { icon?: React.ComponentType<{ className?: string }>; title: string; text?: string; action?: React.ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-card border border-dashed border-line px-5 py-8 text-center">
+      {Icon && (
+        <span className="grid size-11 place-items-center rounded-full bg-surface-2 text-ink-2" aria-hidden>
+          <Icon className="size-5" />
+        </span>
+      )}
+      <p className="text-[15px] font-semibold">{title}</p>
+      {text && <p className="max-w-sm text-caption text-ink-3">{text}</p>}
+      {action && <div className="mt-2">{action}</div>}
+    </div>
+  );
+}
+
+/** Indicador numérico (panel de escritorio). `hint` explica de dónde sale el dato. */
+export function StatTile({ label, value, unit, hint, className }: { label: string; value: React.ReactNode; unit?: string; hint?: string; className?: string }) {
+  return (
+    <div className={cx("rounded-card border border-line bg-surface px-4 py-4", className)}>
+      <p className="text-caption text-ink-3">{label}</p>
+      <p className="tabular mt-1 text-[24px] font-semibold leading-none tracking-tight">
+        {value}
+        {unit && <span className="ml-1 text-caption font-normal text-ink-3">{unit}</span>}
+      </p>
+      {hint && <p className="mt-1.5 text-micro text-ink-3">{hint}</p>}
+    </div>
+  );
+}
+
+/** Barra de avance con texto accesible (no depende solo del color). */
+export function ProgressBar({ value, max, label, tone = "accent" }: { value: number; max: number; label: string; tone?: "accent" | "protein" | "carbs" | "fat" }) {
+  const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
+  const color = { accent: "bg-accent", protein: "bg-protein", carbs: "bg-carbs", fat: "bg-fat" }[tone];
+  return (
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={Math.round(max)} aria-valuenow={Math.round(value)} className="h-1.5 overflow-hidden rounded-full bg-surface-2">
+      <div className={cx("h-full rounded-full transition-[width] duration-[var(--dur-slow)]", color)} style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
+/** Marcador de carga (respeta «reducir movimiento» por la regla global). */
+export function Skeleton({ className }: { className?: string }) {
+  return <div aria-hidden className={cx("animate-pulse rounded-control bg-surface-2", className)} />;
 }

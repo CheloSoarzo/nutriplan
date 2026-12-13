@@ -19,7 +19,8 @@ function Avatar() {
   );
 }
 
-export function AssistantChat() {
+/** `panel`: dentro del panel lateral de escritorio (sin encabezado propio y con el campo al pie del panel). */
+export function AssistantChat({ panel = false }: { panel?: boolean }) {
   const TODAY = useToday();
   const { profile, planBlocked } = usePrototype();
   const { msgs, busy, info, send, clear } = useAssistant();
@@ -51,13 +52,19 @@ export function AssistantChat() {
   }, [msgs, busy]);
 
   return (
-    <main className="flex min-h-[calc(100dvh-140px)] flex-col">
-      <PageHeader
-        title="Asistente"
-        subtitle="Conversa contigo; los números los calcula eat4fun"
-        back="/hoy"
-        right={<Chip>{providerLabel(info?.provider)}</Chip>}
-      />
+    <div className={cx("flex flex-col", panel ? "min-h-full pt-4" : "min-h-[calc(100dvh-140px)] lg:min-h-[calc(100dvh-var(--topbar-h)-80px)]")}>
+      {panel ? (
+        <p className="mb-3 text-caption text-ink-3">
+          Los números los calcula eat4fun. {providerLabel(info?.provider)}.
+        </p>
+      ) : (
+        <PageHeader
+          title="Asistente"
+          subtitle="Conversa contigo; los números los calcula eat4fun"
+          back="/hoy"
+          right={<Chip>{providerLabel(info?.provider)}</Chip>}
+        />
+      )}
 
       <div className="flex-1 space-y-3 pb-4" aria-live="polite">
         <div className="flex gap-2">
@@ -115,7 +122,10 @@ export function AssistantChat() {
           setInput("");
           void send(t);
         }}
-        className="sticky bottom-[calc(env(safe-area-inset-bottom)+84px)] flex items-center gap-2 rounded-full border border-line bg-surface p-1.5 shadow-lg shadow-black/5"
+        className={cx(
+          "sticky flex items-center gap-2 rounded-full border border-line bg-surface p-1.5 shadow-lg shadow-black/5",
+          panel ? "bottom-4" : "bottom-[calc(env(safe-area-inset-bottom)+84px)] lg:bottom-6",
+        )}
       >
         <input
           value={input}
@@ -137,6 +147,6 @@ export function AssistantChat() {
           <ArrowUp className="size-5" />
         </button>
       </form>
-    </main>
+    </div>
   );
 }

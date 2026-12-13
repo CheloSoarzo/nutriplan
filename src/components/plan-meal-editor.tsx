@@ -18,7 +18,7 @@ type Pending = { label: string; body: Record<string, unknown> & { op: string }; 
 
 const refOf = (planId: string, version: number, date: string, idx: number) => `pl-${planId}-v${version}-${date}-${idx}`;
 
-export function PlanMealEditor({ meal, date }: { meal: PlannedMeal; date: string }) {
+export function PlanMealEditor({ meal, date, onSaved }: { meal: PlannedMeal; date: string; onSaved?: (ref: string) => void }) {
   const router = useRouter();
   const { reloadPlans } = usePrototype();
   const p = meal.persisted!;
@@ -65,7 +65,9 @@ export function PlanMealEditor({ meal, date }: { meal: PlannedMeal; date: string
     await reloadPlans();
     setPending(null);
     setPanel(null);
-    router.replace(`/comida/${refOf(p.planId, r.plan.version, date, p.idx)}?guardado=1`);
+    const next = refOf(p.planId, r.plan.version, date, p.idx);
+    if (onSaved) onSaved(next);
+    else router.replace(`/comida/${next}?guardado=1`);
   };
 
   const beforeMeal = pending?.before?.meals.find((m) => m.idx === p.idx);

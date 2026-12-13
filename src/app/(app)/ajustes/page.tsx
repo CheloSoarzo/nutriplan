@@ -118,6 +118,9 @@ export default function Ajustes() {
       <Link href="/cuenta" className="flex h-11 items-center justify-between rounded-2xl px-4 text-[13px] font-semibold text-accent-strong">
         Mi suscripción y pagos <ChevronRight className="size-4" />
       </Link>
+      <Link href="/ajustes/instalar" className="flex h-11 items-center justify-between rounded-2xl px-4 text-[13px] font-semibold text-accent-strong" data-testid="ajustes-instalar">
+        Instalar en este dispositivo <ChevronRight className="size-4" />
+      </Link>
       <Link href="/ajustes/cuentas" className="flex h-11 items-center justify-between rounded-2xl px-4 text-[13px] font-semibold text-accent-strong">
         Cuentas y pagos (administración) <ChevronRight className="size-4" />
       </Link>

@@ -60,7 +60,7 @@ export function BottomNav({ demo = false }: { demo?: boolean }) {
         <Link
           href="/asistente"
           aria-label="Abrir asistente"
-          className="fixed bottom-[calc(env(safe-area-inset-bottom)+92px)] right-[max(calc(env(safe-area-inset-right)+16px),calc(50vw-224px+16px))] z-30 grid size-12 place-items-center rounded-full border border-line bg-surface text-ink shadow-lg shadow-black/10"
+          className="fixed bottom-[calc(env(safe-area-inset-bottom)+92px)] right-[calc(env(safe-area-inset-right)+16px)] md:right-8 z-30 grid size-12 place-items-center rounded-full border border-line bg-surface text-ink shadow-lg shadow-black/10"
         >
           <Sparkles className="size-5" />
         </Link>
@@ -69,7 +69,7 @@ export function BottomNav({ demo = false }: { demo?: boolean }) {
       {open && (
         <div className="fixed inset-0 z-40" role="dialog" aria-label="Registro rápido">
           <button aria-label="Cerrar" className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setOpen(false)} />
-          <div className="rise absolute inset-x-0 bottom-0 mx-auto max-w-md rounded-t-[28px] border border-line bg-surface px-5 pb-[calc(env(safe-area-inset-bottom)+104px)] pt-3">
+          <div className="rise absolute inset-x-0 bottom-0 mx-auto max-w-md rounded-t-sheet md:max-w-xl border border-line bg-surface px-5 pb-[calc(env(safe-area-inset-bottom)+104px)] pt-3">
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line" />
             <p className="mb-3 text-[13px] font-semibold uppercase tracking-[0.08em] text-ink-3">Registro rápido</p>
             <div className="grid grid-cols-4 gap-2.5">
@@ -92,8 +92,8 @@ export function BottomNav({ demo = false }: { demo?: boolean }) {
         </div>
       )}
 
-      <nav aria-label="Navegación principal" hidden={keyboard} className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-md border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur-xl">
-        <div className="grid grid-cols-5 items-center px-2 pt-1.5">
+      <nav aria-label="Navegación principal" hidden={keyboard} className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur-xl">
+        <div className="mx-auto grid max-w-xl grid-cols-5 items-center px-2 pt-1.5">
           {left.map((t) => (
             <TabLink key={t.href} {...t} active={isActive(t.href)} />
           ))}
