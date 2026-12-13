@@ -28,6 +28,8 @@ export function SignInForm({
             authClient.signIn.social({
               provider: "google",
               callbackURL: "/hoy",
+              // Cuenta nueva: directo al perfil. Igual el servidor revisa el onboarding en cada pantalla privada.
+              newUserCallbackURL: "/anamnesis",
               errorCallbackURL: "/entrar",
             })
           }
@@ -39,7 +41,7 @@ export function SignInForm({
       <button
         disabled={!apple}
         onClick={() =>
-          authClient.signIn.social({ provider: "apple", callbackURL: "/hoy" })
+          authClient.signIn.social({ provider: "apple", callbackURL: "/hoy", newUserCallbackURL: "/anamnesis" })
         }
         className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-line bg-surface text-[15px] font-semibold disabled:opacity-40"
       >

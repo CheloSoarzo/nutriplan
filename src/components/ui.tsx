@@ -231,7 +231,7 @@ export function Segmented({ items, active }: { items: { href: string; label: str
 
 export function Toggle({ on }: { on: boolean }) {
   return (
-    <span className={cx("relative h-7 w-12 shrink-0 rounded-full transition", on ? "bg-accent" : "bg-surface-2")}>
+    <span className={cx("relative inline-block h-7 w-12 shrink-0 rounded-full align-middle transition", on ? "bg-accent" : "bg-surface-2")}>
       <span className={cx("absolute top-0.5 size-6 rounded-full bg-white shadow transition-all", on ? "left-[22px]" : "left-0.5")} />
     </span>
   );

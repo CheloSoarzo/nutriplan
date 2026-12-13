@@ -1,5 +1,24 @@
 # Registro de cambios
 
+## 0.7.0 — 13/12/2026 · Fase A: estabilización y seguridad
+
+Basado en la auditoría del 13/12/2026 (commit 7d3f807). Rama `claude/project-thread-rnp1ff`; no desplegado.
+
+- **Alergias y restricciones se aplican de verdad** (SEG-01, P0-4). Nuevo motor determinista `src/core/restrictions.ts`: etiquetas de alérgenos y “puede contener” para los 27 alimentos, interpretación de texto libre sin tildes («maní, mariscos y kiwi»), vegano, vegetariano, sin lactosa, celíaco y sin cerdo. Filtra la minuta de todos los tipos de día, las alternativas del asistente, los cambios guardados antes y la lista de compras. Si no reconoce un término o no hay alternativa, lo dice; nunca afirma que algo es seguro.
+- **Seguridad nutricional** (SEG-10): sin déficit de energía con bajo peso, embarazo o lactancia y trastorno alimentario; con enfermedad renal, proteína de referencia general (0,8 g/kg) y derivación. Con déficit, la energía no baja del gasto en reposo estimado. El servidor valida el perfil (edad mínima, rangos, objetivo y tamaños) y rechaza menores de 18 aunque el teléfono lo mande.
+- **Onboarding obligatorio en el servidor** (P0-3, SEG-09): perfil → privacidad → trato antes de entrar a la app; Google usa `newUserCallbackURL`. Las cuentas existentes completan solo lo que falta.
+- **Consentimientos en PostgreSQL** (P0-5, SEG-02): tabla `app.consent` (migración 008) con versión y fecha; nuevo paso «Privacidad» en el registro; el permiso de IA en la nube ya no vive en el teléfono, sobrevive al cierre de sesión y se puede retirar en Perfil. `/api/chat` lee el permiso de la base y calcula objetivos y restricciones con el perfil guardado, no con lo que manda el teléfono.
+- **Modo de datos seguro** (SEG-04): en producción siempre «reales» (consentimiento obligatorio y proveedor verificado).
+- **No se pierden cambios** (P0-6, SEG-07): las acciones se guardan al tiro y en orden, con reintentos; lo pendiente se envía al ocultar la página; el perfil y el trato esperan la confirmación del servidor antes de avanzar.
+- **Sin funciones simuladas en producción** (P0-2): foto, voz, código de barras y otros tipos de foto con resultados fijos quedan solo en demostración (`E4F_DEMO_FEATURES`); «Confirmar y registrar» y «Me la comí tal cual» ya no muestran un éxito falso; agua sin consumo inventado; ninguna integración aparece «conectada»; panel de organización de ejemplo solo para administración.
+- **Textos honestos** (P0-9, SEG-05): privacidad detalla qué recibe Gemini y cuánto se guardan los datos; sin «revisión profesional» ni «90 días» ni «30 días para arrepentirte» que no existían.
+- **Descargar mis datos y eliminar la cuenta** (P0-7, SEG-03): `GET /api/account/export` y `DELETE /api/account` con confirmación, también desde `/cuenta` con la cuenta pausada. Los pagos quedan anonimizados (migración 009).
+- **Presupuesto de IA sin superusuario** (SEG-08): política para el dueño de `app.usage_lines` (migración 007); la prueba que fallaba con un dueño sin privilegios ahora pasa.
+- **Seguridad web:** cabeceras propias (marcos, tipo, referer, permisos, HSTS), rechazo de solicitudes de otro origen en las rutas que cambian datos (SEG-12, SEG-19), `/dev/correos` apagado con correo real (SEG-25), confirmación de adulto explícita (SEG-24).
+- **Respaldos:** `scripts/backup-db.sh` (cifrado, copia externa opcional) y `scripts/restore-check.sh`, probados en una base local; procedimiento en `docs/operacion/respaldos.md`.
+- Corrección visual: los interruptores (`Toggle`) dentro de botones tenían ancho cero y no se podían tocar bien.
+- Pruebas: 175 unitarias (165 sin base + 10 contra PostgreSQL con dueño sin superusuario) y 63 de navegador.
+
 ## 0.5.0 — 11/12/2026 · Etapa B: cuentas y base de datos (ADR-013)
 
 - **Cuentas con Better Auth:** entrar con Google o con un enlace por correo. Apple aparece preparado, pero apagado.

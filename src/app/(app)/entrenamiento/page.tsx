@@ -14,13 +14,14 @@ import { shortDate } from "@/lib/format";
 // Pantalla 12 — Registro de entrenamiento
 const SPORTS = SPORT_LIST.map((s) => s.name);
 
+// Ninguna integración con relojes o plataformas está conectada todavía: se registra a mano (sin simular conexiones).
 const CONNECTIONS = [
-  { name: "Polar", state: "Conectado (simulado)", tone: "ok" },
-  { name: "Garmin", state: "Adaptador listo · falta autorización comercial", tone: "wait" },
-  { name: "Suunto · Wahoo", state: "Adaptadores listos · sin solicitar acceso", tone: "wait" },
-  { name: "Apple Salud · Health Connect", state: "Con la app (Capacitor)", tone: "later" },
-  { name: "Strava", state: "Postergado: importa tus archivos", tone: "later" },
-] as const;
+  { name: "Polar", state: "Próximamente · sin conexión", tone: "later" },
+  { name: "Garmin", state: "Próximamente · requiere autorización de Garmin", tone: "later" },
+  { name: "Suunto · Wahoo", state: "Próximamente · sin conexión", tone: "later" },
+  { name: "Apple Salud · Health Connect", state: "Próximamente · requiere la app instalable", tone: "later" },
+  { name: "Strava", state: "Próximamente · sin conexión", tone: "later" },
+] as { name: string; state: string; tone: "ok" | "wait" | "later" }[];
 
 export default function Entrenamiento() {
   const { profile, addTraining, removeTraining, trainings } = usePrototype();

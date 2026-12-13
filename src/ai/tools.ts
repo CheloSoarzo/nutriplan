@@ -180,7 +180,7 @@ export function runTool(
   switch (name) {
     case "resumen_del_dia": {
       const date = dateOf(args, s);
-      const day = buildDay(date, s.trainings, s.overrides, tg(s));
+      const day = buildDay(date, s.trainings, s.overrides, tg(s), s.rules);
       const consumed = dayConsumed(day);
       const left = day.target.kcal - consumed.kcal;
       const pending = day.meals.filter((x) => x.status !== "registrada");
@@ -235,7 +235,7 @@ export function runTool(
     }
     case "estrategia_entrenamiento": {
       const date = dateOf(args, s);
-      const day = buildDay(date, s.trainings, s.overrides, tg(s));
+      const day = buildDay(date, s.trainings, s.overrides, tg(s), s.rules);
       const w = weightOf(s);
       const plans = day.trainings
         .filter((t) => familyOf(t.sport) !== "bajo impacto")
@@ -325,7 +325,7 @@ export function runTool(
     }
     case "proponer_cambio_comida": {
       const date = dateOf(args, s);
-      const day = buildDay(date, s.trainings, s.overrides, tg(s));
+      const day = buildDay(date, s.trainings, s.overrides, tg(s), s.rules);
       const slot = norm(String(args.momento ?? "cena")).replace(
         /^(el|la) /,
         "",
@@ -348,7 +348,7 @@ export function runTool(
       const pref = norm(String(args.preferencia ?? ""));
       // Si la comida ya fue cambiada, la original del plan también es una opción.
       const original = meal.swapped
-        ? buildDay(date, s.trainings, {}, tg(s)).meals.find((x) => x.id === meal.id)
+        ? buildDay(date, s.trainings, {}, tg(s), s.rules).meals.find((x) => x.id === meal.id)
         : undefined;
       const options = [
         ...(original && !original.free
@@ -361,9 +361,12 @@ export function runTool(
           all.findIndex((x) => x.title === o.title) === i,
       );
       // Se evita lo que la persona pide sacar ahora («sin carne roja») y lo que la memoria dice que no le gusta.
+      // Las alergias y restricciones del perfil son duras: la IA ni la memoria pueden saltárselas (SEG-01).
       const banned = new Set([
         ...excludedFoods(pref),
         ...avoidedFoods(s.memory).flatMap((d) => excludedFoods(`sin ${d}`)),
+        ...Object.keys(s.rules?.blocked ?? {}),
+        ...Object.keys(s.rules?.avoided ?? {}),
       ]);
       const avoid = (o: (typeof options)[number]) =>
         o.items.some((it) => banned.has(it.foodId));
@@ -497,7 +500,7 @@ export function runTool(
           ? args.hora.padStart(5, "0")
           : "18:00";
       const rpe = Math.max(1, Math.min(10, Number(args.esfuerzo) || 6));
-      const before = buildDay(date, s.trainings, s.overrides, tg(s));
+      const before = buildDay(date, s.trainings, s.overrides, tg(s), s.rules);
       const training = {
         date,
         sport,
@@ -512,6 +515,7 @@ export function runTool(
         [...s.trainings, { ...training, id: "propuesto" }],
         s.overrides,
         tg(s),
+        s.rules,
       );
       return {
         data: {
@@ -654,7 +658,7 @@ function tg(s: UserSnapshot): typeof TARGETS {
 
 /** Cifras citables que van siempre en el contexto. */
 export function contextFigures(s: UserSnapshot): Record<string, string> {
-  const day = buildDay(s.today, s.trainings, s.overrides, tg(s));
+  const day = buildDay(s.today, s.trainings, s.overrides, tg(s), s.rules);
   const c = dayConsumed(day);
   return {
     ...figs("objetivo", day.target),
@@ -683,7 +687,7 @@ function restantes(
 
 /** Contexto mínimo que va siempre con la pregunta (sin nombre, correo ni anamnesis). */
 export function dayContext(s: UserSnapshot) {
-  const day = buildDay(s.today, s.trainings, s.overrides, tg(s));
+  const day = buildDay(s.today, s.trainings, s.overrides, tg(s), s.rules);
   const c = dayConsumed(day);
   return {
     hoy: s.today,
@@ -698,5 +702,7 @@ export function dayContext(s: UserSnapshot) {
     ),
     tipo_si_no_entrena: DAY_TYPE_LABEL[dayTypeFor([])],
     por_que_este_tipo_de_dia: dayTypeReason(day, tg(s)).razon,
+    // Sin diagnósticos: solo qué alimentos no recomendar.
+    ...(s.rules?.summary.length ? { restricciones_alimentarias: s.rules.summary } : {}),
   };
 }

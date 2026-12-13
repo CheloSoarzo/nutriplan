@@ -17,20 +17,20 @@ const EFFORT = [
 
 /** Hoja para agregar un entrenamiento a un día. Al guardarlo, el día deja de ser descanso y la minuta se recalcula. */
 export function AddTraining({ date, onClose }: { date: string; onClose: () => void }) {
-  const { trainings, addTraining, removeTraining, targets } = usePrototype();
+  const { trainings, addTraining, removeTraining, targets, rules } = usePrototype();
   const [sport, setSport] = useState("Pesas");
   const [time, setTime] = useState("19:00");
   const [duration, setDuration] = useState(60);
   const [rpe, setRpe] = useState(6);
   const [competition, setCompetition] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
-  const [beforeDay] = useState(() => buildDay(date, trainings, {}, targets ?? TARGETS));
+  const [beforeDay] = useState(() => buildDay(date, trainings, {}, targets ?? TARGETS, rules));
   const before = beforeDay.type;
 
   const draft = { id: "x", date, sport, time, durationMin: duration, rpe, competition, done: false };
-  const previewDay = buildDay(date, [...trainings, draft], {}, targets ?? TARGETS);
+  const previewDay = buildDay(date, [...trainings, draft], {}, targets ?? TARGETS, rules);
   const preview = previewDay.type;
-  const afterDay = savedId ? buildDay(date, trainings, {}, targets ?? TARGETS) : previewDay;
+  const afterDay = savedId ? buildDay(date, trainings, {}, targets ?? TARGETS, rules) : previewDay;
   const after = afterDay.type;
   const dKcal = afterDay.target.kcal - beforeDay.target.kcal;
   const dCarbs = afterDay.target.carbs - beforeDay.target.carbs;

@@ -1613,3 +1613,15 @@ describe("cuarta prueba con Gemini real (10/12)", () => {
     ).toBeGreaterThanOrEqual(4);
   });
 });
+
+describe("modo de datos en producción (SEG-04)", () => {
+  it("en producción siempre exige consentimiento, aunque AI_DATA_MODE diga «ficticios» o falte", async () => {
+    const { aiDataMode, externalAllowed } = await import("./orchestrator");
+    const ext = { id: "gemini", external: true, chat: async () => ({ content: "", toolCalls: [] }) } as never;
+    expect(aiDataMode({ NODE_ENV: "production" })).toBe("reales");
+    expect(aiDataMode({ NODE_ENV: "production", AI_DATA_MODE: "ficticios" })).toBe("reales");
+    expect(externalAllowed(ext, false, { NODE_ENV: "production", AI_DATA_MODE: "ficticios", AI_VERIFIED_PROVIDERS: "gemini" }).ok).toBe(false);
+    expect(externalAllowed(ext, true, { NODE_ENV: "production", AI_VERIFIED_PROVIDERS: "gemini" }).ok).toBe(true);
+    expect(externalAllowed(ext, true, { NODE_ENV: "production" }).ok).toBe(false);
+  });
+});

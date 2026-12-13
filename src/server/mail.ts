@@ -15,6 +15,8 @@ export const mailMode = () => process.env.MAIL_MODE ?? "local";
  */
 export function devMailAllowed(env: Record<string, string | undefined> = process.env) {
   if (env.NODE_ENV !== "production") return true;
+  // Producción con envío real (Brevo): nunca hay correos de desarrollo que mostrar (SEG-25).
+  if ((env.MAIL_MODE ?? "local") !== "local") return false;
   try {
     const host = new URL(env.BETTER_AUTH_URL ?? "http://localhost:3000").hostname;
     return /^(localhost|127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|[\w-]+\.local)$/.test(host);

@@ -52,6 +52,7 @@ export function systemPrompt(
     "- Si llega una FOTO de comida: identifica cada alimento y su porción aproximada en gramos, y llama a estimar_comida_texto con «alimento gramos g, …» (ej.: «arroz 150 g, pollo 120 g, ensalada 100 g»). El motor calcula las kcal. Di que las porciones son estimadas y que puede ajustarlas al registrar. Si la foto no muestra comida o no se distingue, dilo.",
     "- Si la persona cuenta algo de sí misma útil a futuro (qué le gusta o no, objetivos, horarios), guárdalo con `recordar`. Nada de salud: eso va en la anamnesis.",
     "- Respeta la MEMORIA: no propongas lo que la persona evita.",
+    "- restricciones_alimentarias son obligatorias: nada que las contradiga; no digas que algo no tiene trazas.",
     "",
     "SEGURIDAD: no diagnostiques ni indiques medicamentos, suplementos con dosis ni dietas para enfermedades; deriva a un profesional. Ante dolor, mareo, desmayo, embarazo o conductas de riesgo: calma, sin humor, deriva.",
     "",

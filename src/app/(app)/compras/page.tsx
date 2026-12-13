@@ -10,9 +10,9 @@ import { shortDate } from "@/lib/format";
 
 // Pantalla 7 — Lista de supermercado calculada desde tu minuta de lo que queda de la semana.
 export default function Compras() {
-  const { trainings, mealOverrides, targets } = usePrototype();
+  const { trainings, mealOverrides, targets, rules } = usePrototype();
   const dates = WEEK_DATES.filter((d) => d >= TODAY);
-  const items = shoppingList(dates.map((d) => buildDay(d, trainings, mealOverrides, targets ?? TARGETS)));
+  const items = shoppingList(dates.map((d) => buildDay(d, trainings, mealOverrides, targets ?? TARGETS, rules)));
   const key = `e4f-compras-${WEEK_DATES[0]}`;
   const [done, setDone] = useState<Set<string>>(new Set());
   useEffect(() => {

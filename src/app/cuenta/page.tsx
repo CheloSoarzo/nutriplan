@@ -7,6 +7,7 @@ import { getAccess } from "@/server/access";
 import { paymentConfig, userPayments } from "@/server/mercadopago";
 import { PayButton } from "./pay-button";
 import { SignOutButton } from "./sign-out";
+import { AccountData } from "@/components/account-data";
 
 export const dynamic = "force-dynamic";
 
@@ -91,6 +92,10 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
       )}
 
       <p className="mt-6 text-[13px] text-ink-3">Cuenta: {user.email}</p>
+      {/* Derechos sobre los datos: disponibles aunque la cuenta esté pausada o con la prueba vencida. */}
+      <div className="mt-4 rounded-3xl border border-line bg-surface">
+        <AccountData />
+      </div>
       <SignOutButton />
     </main>
   );

@@ -30,16 +30,17 @@ const TABS = [
 
 const QUICK = [
   { href: "/registro?modo=camara", label: "Foto del plato", icon: Camera, primary: true },
-  { href: "/registro?modo=voz", label: "Voz", icon: Mic },
+  { href: "/registro?modo=voz", label: "Voz", icon: Mic, demoOnly: true },
   { href: "/registro?modo=texto", label: "Texto", icon: Type },
-  { href: "/registro?modo=codigo", label: "Código de barras", icon: ScanBarcode },
+  { href: "/registro?modo=codigo", label: "Código de barras", icon: ScanBarcode, demoOnly: true },
   { href: "/entrenamiento", label: "Entrenamiento", icon: Dumbbell },
   { href: "/progreso/inbody", label: "Bioimpedancia", icon: Activity },
   { href: "/medidas", label: "Medidas", icon: Ruler },
   { href: "/asistente", label: "Asistente", icon: Sparkles },
 ];
 
-export function BottomNav() {
+/** `demo`: muestra también voz y código de barras, que aún son simulados (solo desarrollo o presentaciones). */
+export function BottomNav({ demo = false }: { demo?: boolean }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -71,7 +72,7 @@ export function BottomNav() {
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line" />
             <p className="mb-3 text-[13px] font-semibold uppercase tracking-[0.08em] text-ink-3">Registro rápido</p>
             <div className="grid grid-cols-4 gap-2.5">
-              {QUICK.map((q) => (
+              {QUICK.filter((q) => demo || !("demoOnly" in q)).map((q) => (
                 <Link
                   key={q.href}
                   href={q.href}

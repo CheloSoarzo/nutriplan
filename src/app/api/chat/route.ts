@@ -1,6 +1,6 @@
 // /api/chat — asistente. Corre solo en el servidor: las claves de IA nunca llegan al teléfono.
 // No se registra el contenido de la conversación en logs ni en métricas (datos de salud).
-import { respond } from "@/ai/orchestrator";
+import { aiDataMode, respond } from "@/ai/orchestrator";
 import { mockProvider } from "@/ai/mock-provider";
 import { getProvider } from "@/ai/providers";
 import type { AssistantReply, UserSnapshot } from "@/ai/types";
@@ -13,12 +13,18 @@ import { budgetLeft, checkUser, spend } from "@/server/rate-limit";
 import { recordMetric } from "@/server/metrics";
 import { addSpend, checkBudget } from "@/server/budget";
 import { once, requestKey } from "@/server/dedupe";
+import { foreignOrigin } from "@/server/session";
+import { hasDatabase } from "@/server/db";
+import { getConsents } from "@/server/consent";
+import { getState } from "@/server/user-state";
+import { computeTargets, sanitizeBody } from "@/core/targets";
+import { rulesFor } from "@/core/restrictions";
+import { todayIso } from "@/mocks/plan";
 
 type Body = {
   message: string;
   snapshot: Omit<UserSnapshot, "memory">;
   profile: CommunicationProfile;
-  consentExternal?: boolean;
   /** Foto de comida como data URL (el teléfono la achica antes). Se usa y se descarta: no se guarda. */
   image?: string;
 };
@@ -40,6 +46,8 @@ const LIMIT_TEXT = {
 };
 
 export async function POST(request: Request) {
+  const bad = foreignOrigin(request);
+  if (bad) return bad;
   const user = await currentUser(request.headers);
   if (!user) return unauthorized();
   const denied = await accessDenied(user);
@@ -106,7 +114,6 @@ export async function POST(request: Request) {
     image ?? "",
     body.snapshot,
     body.profile,
-    body.consentExternal === true,
   ]);
   try {
     const { value: reply, duplicate } = await once(key, () =>
@@ -153,6 +160,7 @@ async function answer(
     ...conversation.map(({ role, content }) => ({ role, content })),
     { role: "user" as const, content: stored },
   ];
+  const server = await serverContext(userId);
   const budget = await checkBudget(userId);
   const inBudget = budgetLeft();
   const {
@@ -162,9 +170,10 @@ async function answer(
   } = await respond(
     {
       messages: turns,
-      snapshot: { ...body.snapshot, memory },
+      snapshot: { ...body.snapshot, memory, ...server.snapshot },
       profile: body.profile,
-      consentExternal: body.consentExternal === true,
+      // El permiso sale de la base (app.consent), nunca de lo que diga el teléfono (P0-5).
+      consentExternal: server.consentExternal,
       image,
     },
     !budget.ok
@@ -195,6 +204,27 @@ async function answer(
   return reply;
 }
 
+/**
+ * Lo que el servidor sabe de la persona y no acepta del teléfono: permiso de IA en la nube, objetivos calculados
+ * con el perfil guardado y reglas de alergias y restricciones. Sin base de datos (desarrollo con archivos), el
+ * permiso queda apagado y se usan los objetivos que manda el teléfono.
+ */
+async function serverContext(userId: string) {
+  if (!hasDatabase()) return { consentExternal: false, snapshot: {} };
+  const today = todayIso();
+  const [state, consents] = await Promise.all([getState(userId), getConsents(userId)]);
+  const checked = state.body ? sanitizeBody(state.body, today) : null;
+  const profile = checked && "body" in checked ? checked.body : null;
+  return {
+    consentExternal: consents.ia_nube.granted,
+    snapshot: {
+      targets: profile ? computeTargets(profile, today) : null,
+      rules: rulesFor(profile),
+      ...(profile ? { competition: profile.competition } : {}),
+    },
+  };
+}
+
 /** Estado del asistente y conversación guardada de esta persona. */
 export async function GET(request: Request) {
   const user = await currentUser(request.headers);
@@ -212,7 +242,7 @@ export async function GET(request: Request) {
       model: p.model ?? null,
       external: p.external,
       vision: !!p.vision,
-      dataMode: env.AI_DATA_MODE ?? "ficticios",
+      dataMode: aiDataMode(env),
       history: turns.map((t) => ({
         role: t.role,
         text: t.content,
@@ -225,6 +255,8 @@ export async function GET(request: Request) {
 
 /** Marca una acción como aplicada (para que el botón siga en "Listo" al volver). */
 export async function PATCH(request: Request) {
+  const bad = foreignOrigin(request);
+  if (bad) return bad;
   const user = await currentUser(request.headers);
   if (!user) return unauthorized();
   const denied = await accessDenied(user);
@@ -248,6 +280,8 @@ export async function PATCH(request: Request) {
 
 /** Nueva conversación: borra el historial (la memoria se administra aparte). */
 export async function DELETE(request: Request) {
+  const bad = foreignOrigin(request);
+  if (bad) return bad;
   const user = await currentUser(request.headers);
   if (!user) return unauthorized();
   const denied = await accessDenied(user);

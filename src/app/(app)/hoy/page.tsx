@@ -26,7 +26,6 @@ export default function Hoy() {
   const consumed = dayConsumed(day);
   const left = day.target.kcal - consumed.kcal;
   const extraCarbs = day.target.carbs - (targets ?? TARGETS).descanso.carbs;
-  const [water, setWater] = useState(6);
   const weight = currentWeight(body, bodyEvals, measurements) ?? 70;
   const race = body?.competition && daysBetween(TODAY, body.competition.date) >= 0 ? body.competition : null;
   const daysToRace = race ? daysBetween(TODAY, race.date) : 0;
@@ -46,7 +45,7 @@ export default function Hoy() {
       </div>
       <h1 className="mt-0.5 text-[22px] font-semibold leading-tight tracking-tight">{render("saludo", profile, {}, { variant: Number(TODAY.slice(8)) })}</h1>
 
-      <ProfileNotice />
+      <ProfileNotice extra={day.notices} />
 
       <AssistantCard
         intro={render("intro_asistente", profile, { tipo: DAY_TYPE_LABEL[day.type].toLowerCase(), kcal: formatNumber(day.target.kcal) }, { variant: Number(TODAY.slice(8)) })}
@@ -73,6 +72,9 @@ export default function Hoy() {
         <div className="mt-5">
           <MacroBars value={consumed} target={day.target} />
         </div>
+        <p className="mt-3 text-[12px] leading-snug text-ink-3">
+          El diario de comidas llega en la próxima versión: por ahora ves tu objetivo del día y aún no se descuenta lo que comes.
+        </p>
       </Card>
 
       {lunchPending && (
@@ -162,21 +164,12 @@ export default function Hoy() {
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-3">
+        {/* Hidratación real (registro persistente) llega en la fase B: no se muestra un consumo inventado. */}
         <Card>
           <p className="flex items-center gap-1.5 text-[13px] text-ink-3">
             <Droplets className="size-4 text-protein" /> Agua
           </p>
-          <p className="tabular mt-1 text-[22px] font-semibold">
-            {(water * 0.25).toLocaleString("es-CL")} <span className="text-[13px] font-normal text-ink-3">/ 3 L</span>
-          </p>
-          <div className="mt-2 flex gap-1">
-            {Array.from({ length: 12 }).map((_, i) => (
-              <span key={i} className={cx("h-5 flex-1 rounded-sm", i < water ? "bg-protein" : "bg-surface-2")} />
-            ))}
-          </div>
-          <button onClick={() => setWater((w) => Math.min(12, w + 1))} className="mt-3 h-11 w-full rounded-xl bg-surface-2 text-[13px] font-semibold">
-            + 250 ml
-          </button>
+          <p className="mt-2 text-[13px] leading-snug text-ink-2">El registro de agua llega pronto. Mientras, toma agua según tu sed y tu entrenamiento.</p>
         </Card>
         {race ? (
           <Card>

@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, Info, Lock } from "lucide-react";
 import { Button, Card, Chip, Toggle, cx } from "@/components/ui";
 import { TODAY } from "@/mocks/plan";
 import { formatNumber } from "@/core/nutrition";
-import { computeTargets, profileProblem, type BodyProfile, type Goal, type Sex } from "@/core/targets";
+import { computeTargets, profileProblem, safetyFor, type BodyProfile, type Goal, type Sex } from "@/core/targets";
+import { rulesFor } from "@/core/restrictions";
 import { usePrototype } from "@/components/prototype-provider";
 
 // Pantalla 2 — Anamnesis progresiva: lo mínimo para partir hoy; lo clínico se puede completar después.
@@ -33,10 +34,12 @@ const SPORTS = [
 const RESTRICTIONS = ["Vegetariano", "Vegano", "Sin lactosa", "Celíaco", "Sin cerdo", "Ninguna"];
 const HEALTH = ["Diabetes", "Hipertensión", "Enfermedad renal", "Embarazo o lactancia", "Trastorno alimentario (actual o pasado)", "Ninguna"];
 
-const STEPS = ["Objetivo", "Sobre ti", "Actividad", "Alimentación", "Salud", "Tu plan"];
+const STEPS = ["Objetivo", "Sobre ti", "Actividad", "Alimentación", "Salud", "Privacidad", "Tu plan"];
+const PRIVACY_STEP = 5;
 
 export default function Anamnesis() {
   const router = useRouter();
+  const params = useSearchParams();
   const { body, setBody, ready } = usePrototype();
   const [step, setStep] = useState(0);
   const [goal, setGoal] = useState<Goal>("Bajar grasa");
@@ -56,12 +59,30 @@ export default function Anamnesis() {
   const [raceDate, setRaceDate] = useState("");
   const [raceMin, setRaceMin] = useState("");
   const [loaded, setLoaded] = useState(false);
+  const [healthConsent, setHealthConsent] = useState(false);
+  const [aiConsent, setAiConsent] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Consentimientos guardados en la cuenta (no en el teléfono).
+  useEffect(() => {
+    fetch("/api/consent", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!j?.consents) return;
+        setHealthConsent(!!j.consents.datos_salud?.current);
+        setAiConsent(!!j.consents.ia_nube?.granted);
+      })
+      .catch(() => {});
+  }, []);
 
   // Si ya tiene perfil, se edita lo guardado.
   useEffect(() => {
     if (!ready || loaded) return;
     setLoaded(true);
     if (!body) return;
+    // Cuenta existente a la que solo le faltan los consentimientos: se va directo a ese paso.
+    if (params.get("paso") === "privacidad") setStep(PRIVACY_STEP);
     setGoal(body.goal);
     setSports(body.sports);
     setRestr(body.restrictions.length ? body.restrictions : ["Ninguna"]);
@@ -108,11 +129,36 @@ export default function Anamnesis() {
   const toggle = (list: string[], set: (v: string[]) => void, v: string) =>
     set(list.includes(v) ? list.filter((x) => x !== v) : [...list.filter((x) => x !== "Ninguna"), v]);
 
-  const needsReview = health.some((h) => h !== "Ninguna");
-  const next = () => {
+  const safety = problem ? null : safetyFor(draft);
+  const foodRules = rulesFor(draft);
+
+  /** Registra un consentimiento en la cuenta y espera la confirmación. */
+  const postConsent = async (kind: "datos_salud" | "ia_nube", granted: boolean) => {
+    const r = await fetch("/api/consent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind, granted }),
+    }).catch(() => null);
+    return !!r?.ok;
+  };
+
+  const next = async () => {
+    setError(null);
     if (step === 1 && problem) return;
+    if (step === PRIVACY_STEP) {
+      if (!healthConsent) return setError("Para calcular tu plan necesitamos tu autorización para tratar estos datos.");
+      setSaving(true);
+      const ok = (await postConsent("datos_salud", true)) && (await postConsent("ia_nube", aiConsent));
+      setSaving(false);
+      if (!ok) return setError("No pudimos guardar tus autorizaciones. Revisa tu conexión e inténtalo de nuevo.");
+      return setStep(step + 1);
+    }
     if (step < STEPS.length - 1) return setStep(step + 1);
-    setBody(draft);
+    setSaving(true);
+    const failed = await setBody(draft);
+    setSaving(false);
+    if (failed) return setError(failed);
+    // Solo después de que el servidor confirmó: la siguiente pantalla la decide el servidor según lo que falte.
     router.push(body ? "/hoy" : "/personalidad");
   };
 
@@ -246,7 +292,17 @@ export default function Anamnesis() {
               ))}
             </div>
             <div className="mt-5 grid gap-3">
-              <Field label="Alergias" value={allergies} onChange={setAllergies} placeholder="Ninguna" />
+              <Field label="Alergias e intolerancias" value={allergies} onChange={setAllergies} placeholder="Ej. maní, mariscos (o deja vacío)" />
+              {foodRules.unrecognized.length > 0 && (
+                <p className="rounded-2xl bg-amber-500/15 p-3 text-[13px] leading-snug text-amber-800 dark:text-amber-200">
+                  No reconocemos «{foodRules.unrecognized.join("», «")}» en nuestro catálogo, así que no podemos asegurar que el plan lo
+                  excluya. Revisa los ingredientes de cada comida.
+                </p>
+              )}
+              <p className="text-[12px] leading-snug text-ink-3">
+                Las alergias y restricciones se aplican al plan, a las alternativas y a la lista de compras. No garantizamos la ausencia de
+                trazas ni de contaminación cruzada.
+              </p>
               <Field label="No me gusta" value={dislikes} onChange={setDislikes} placeholder="Ej. betarraga, hígado" />
               <Field label="Comidas al día" inputMode="numeric" value={mealsPerDay} onChange={setMealsPerDay} placeholder="4" />
             </div>
@@ -256,7 +312,10 @@ export default function Anamnesis() {
         {step === 4 && (
           <>
             <h1 className="mt-2 text-[28px] font-semibold leading-tight tracking-tight">Tu salud</h1>
-            <p className="mt-2 text-[15px] text-ink-2">Puedes completarlo ahora o más tarde. Si marcas algo, tu plan queda en revisión profesional antes de activarse.</p>
+            <p className="mt-2 text-[15px] text-ink-2">
+              Es voluntario. Lo usamos solo para no darte objetivos que no te convienen: por ejemplo, con embarazo, lactancia o un trastorno
+              alimentario no calculamos déficit de energía. No reemplaza a tu equipo de salud.
+            </p>
             <div className="mt-5 grid gap-2">
               {HEALTH.map((h) => (
                 <button
@@ -274,22 +333,61 @@ export default function Anamnesis() {
             </div>
             <p className="mt-4 flex gap-2 text-[12px] leading-snug text-ink-3">
               <Lock className="mt-0.5 size-3.5 shrink-0" />
-              Tu perfil se guarda en tu cuenta, no se envía completo a servicios de IA y el gimnasio no lo ve.
+              Tu perfil se guarda en tu cuenta. Las condiciones de salud no se envían al asistente de IA.
             </p>
           </>
         )}
 
-        {step === 5 && (
+        {step === PRIVACY_STEP && (
+          <>
+            <h1 className="mt-2 text-[28px] font-semibold leading-tight tracking-tight">Tus datos, tus permisos</h1>
+            <button
+              onClick={() => setHealthConsent(!healthConsent)}
+              role="checkbox"
+              aria-checked={healthConsent}
+              className="mt-6 flex w-full items-start gap-3 rounded-3xl border border-line bg-surface p-4 text-left"
+            >
+              <span className={cx("mt-0.5 size-5 shrink-0 rounded-md border-2", healthConsent ? "border-accent-strong bg-accent" : "border-line")} />
+              <span>
+                <span className="block text-[15px] font-semibold">Autorizo el tratamiento de mis datos de salud y cuerpo (obligatorio)</span>
+                <span className="mt-1 block text-[13px] leading-snug text-ink-2">
+                  Peso, estatura, edad, condiciones de salud, alergias, medidas y evaluaciones. Se usan solo para calcular y adaptar tu plan, se
+                  guardan en tu cuenta y puedes pedir que se borren. Detalle en la <Link href="/privacidad" className="underline">política de privacidad</Link>.
+                </span>
+              </span>
+            </button>
+            <button
+              onClick={() => setAiConsent(!aiConsent)}
+              role="switch"
+              aria-checked={aiConsent}
+              aria-label="Permitir IA en la nube"
+              className="mt-3 flex w-full items-start justify-between gap-3 rounded-3xl border border-line bg-surface p-4 text-left"
+            >
+              <span>
+                <span className="block text-[15px] font-semibold">Asistente con IA en la nube (opcional)</span>
+                <span className="mt-1 block text-[13px] leading-snug text-ink-2">
+                  Para conversar, el asistente envía a Google Gemini tu mensaje (o la foto), la conversación reciente, el resumen del día (objetivo,
+                  entrenamientos, comidas), lo que le pediste recordar, tu primer nombre y, si preguntas por tu progreso, tus mediciones. No envía tu
+                  correo ni tus condiciones de salud. Sin este permiso, el asistente responde con el motor de eat4fun, sin IA. Lo puedes cambiar en
+                  Perfil cuando quieras.
+                </span>
+              </span>
+              <Toggle on={aiConsent} />
+            </button>
+          </>
+        )}
+
+        {step === PRIVACY_STEP + 1 && (
           <>
             <h1 className="mt-2 text-[28px] font-semibold leading-tight tracking-tight">Tu plan está listo</h1>
             <p className="mt-2 text-[15px] text-ink-2">
               Objetivo: <b className="text-ink">{goal.toLowerCase()}</b>. Cada día parte como descanso y cambia cuando agregas un entrenamiento:
             </p>
-            {needsReview && (
-              <p className="mt-4 rounded-2xl bg-amber-500/15 p-3 text-[13px] text-amber-800 dark:text-amber-200">
-                Marcaste una condición de salud. Estos números son generales: revísalos con tu médico o nutricionista antes de seguirlos.
+            {safety?.notices.map((n) => (
+              <p key={n} className="mt-4 rounded-2xl bg-amber-500/15 p-3 text-[13px] text-amber-800 dark:text-amber-200">
+                {n}
               </p>
-            )}
+            ))}
             {!plan && <p className="mt-4 text-[14px] text-danger">{problem} Vuelve al paso «Sobre ti».</p>}
             <div className="mt-5 grid gap-2">
               {(plan
@@ -316,21 +414,22 @@ export default function Anamnesis() {
               ))}
             </div>
             <p className="mt-4 text-[12px] leading-snug text-ink-3">
-              Cálculo general con tus datos (fórmula Mifflin-St Jeor), en revisión profesional. No mostramos fechas de llegada: el progreso se mide con tus evaluaciones.
+              Cálculo general con tus datos (fórmula Mifflin-St Jeor). Las reglas todavía no tienen revisión de un nutricionista: úsalas como
+              referencia, no como indicación clínica. No mostramos fechas de llegada: el progreso se mide con tus evaluaciones.
             </p>
           </>
         )}
       </section>
 
       <div className="mt-8 grid gap-2">
-        <Button onClick={next} disabled={(step === 1 || step === STEPS.length - 1) && !!problem}>
-          {step === STEPS.length - 1 ? (body ? "Guardar mi perfil" : "Elegir cómo te hablamos") : "Continuar"}
-        </Button>
-        {step === 4 && (
-          <Button variant="ghost" onClick={next}>
-            Completar después
-          </Button>
+        {error && (
+          <p role="alert" className="text-[14px] text-danger">
+            {error}
+          </p>
         )}
+        <Button onClick={next} disabled={saving || ((step === 1 || step === STEPS.length - 1) && !!problem) || (step === PRIVACY_STEP && !healthConsent)}>
+          {saving ? "Guardando…" : step === STEPS.length - 1 ? (body ? "Guardar mi perfil" : "Elegir cómo te hablamos") : "Continuar"}
+        </Button>
       </div>
     </main>
   );

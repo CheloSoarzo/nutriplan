@@ -99,6 +99,16 @@ export const PHOTO_NEEDS_AI =
   "Para leer fotos necesito la IA en la nube y ahora no está disponible. Cuéntame qué comiste, por ejemplo «arroz con pollo y ensalada», y lo calculo.";
 type Env = Record<string, string | undefined>;
 
+/**
+ * Modo de datos efectivo (SEG-04). «ficticios» (sin permiso de la persona) solo existe en desarrollo y pruebas:
+ * en producción SIEMPRE se trata como «reales», aunque la variable falte o diga otra cosa, para que nunca se
+ * envíen datos reales a la nube sin el consentimiento guardado en la base.
+ */
+export function aiDataMode(env: Env): "ficticios" | "reales" {
+  if (env.NODE_ENV === "production") return "reales";
+  return env.AI_DATA_MODE === "reales" ? "reales" : "ficticios";
+}
+
 /** ¿Se puede mandar esta conversación a un proveedor externo? (D17, requisito 10 de Chelo) */
 export function externalAllowed(
   provider: ChatProvider,
@@ -106,8 +116,7 @@ export function externalAllowed(
   env: Env,
 ): { ok: boolean; reason?: string } {
   if (!provider.external) return { ok: true };
-  const mode = env.AI_DATA_MODE ?? "ficticios";
-  if (mode === "ficticios") return { ok: true };
+  if (aiDataMode(env) === "ficticios") return { ok: true };
   const verified = (env.AI_VERIFIED_PROVIDERS ?? "")
     .split(",")
     .map((s) => s.trim())

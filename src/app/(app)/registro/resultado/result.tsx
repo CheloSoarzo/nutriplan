@@ -17,17 +17,20 @@ import { getPhoto, setPhoto } from "@/lib/photo-store";
 
 type Row = VisionCandidate & { key: string };
 
-export function Result() {
+export function Result({ demo }: { demo: boolean }) {
   const params = useSearchParams();
   const { profile } = usePrototype();
-  const origin = params.get("origen") ?? "foto";
+  const asked = params.get("origen") ?? "foto";
+  // Fuera de la demostración no hay lectura simulada de fotos ni voz: solo el texto, calculado con el catálogo.
+  const origin = demo || asked === "texto" ? asked : "no-disponible";
   const [rows, setRows] = useState<Row[] | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [photo] = useState<string | null>(() => (typeof window === "undefined" ? null : getPhoto()));
 
   useEffect(() => {
     let alive = true;
-    if (origin === "foto") {
+    if (origin === "no-disponible") setRows([]);
+    else if (origin === "foto") {
       mockVision.analyzeMeal({ imageRef: "local", plateSize: (params.get("plato") as "normal") ?? "normal" }).then((c) => {
         if (alive) setRows(c.map((x, i) => ({ ...x, key: String(i) })));
       });
@@ -45,12 +48,23 @@ export function Result() {
     [rows],
   );
   const today = useDay(TODAY);
-  const planned = today.meals.find((m) => m.slot === "Almuerzo")!;
-  const plannedM = mealMacros(planned);
-  const diff = total.kcal - plannedM.kcal;
+  const planned = today.meals.find((m) => m.slot === "Almuerzo");
+  const plannedM = planned ? mealMacros(planned) : null;
+  const diff = plannedM ? total.kcal - plannedM.kcal : 0;
 
   const setGrams = (key: string, g: number) => setRows((r) => r!.map((x) => (x.key === key ? { ...x, grams: Math.max(0, g) } : x)));
   const remove = (key: string) => setRows((r) => r!.filter((x) => x.key !== key));
+
+  if (origin === "no-disponible") {
+    return (
+      <main>
+        <PageHeader title="Registrar comida" back="/registro" />
+        <Card className="text-[15px] leading-snug text-ink-2">
+          Esta forma de registro todavía no está disponible. Escribe lo que comiste en «Texto» o envía la foto al asistente.
+        </Card>
+      </main>
+    );
+  }
 
   if (confirmed) {
     return (
@@ -69,7 +83,7 @@ export function Result() {
 
   return (
     <main>
-      <PageHeader title="Revisa tu almuerzo" subtitle={origin === "foto" ? "Desde la foto" : origin === "voz" ? "Desde tu voz" : "Desde tu texto"} back="/registro" right={<DemoBadge label="IA simulada" />} />
+      <PageHeader title="Revisa tu almuerzo" subtitle={origin === "foto" ? "Desde la foto" : origin === "voz" ? "Desde tu voz" : "Desde tu texto"} back="/registro" right={demo ? <DemoBadge label="IA simulada" /> : undefined} />
 
       {origin === "foto" && (
         <div className="relative h-40 overflow-hidden rounded-3xl">
@@ -94,7 +108,9 @@ export function Result() {
       {rows && (
         <>
           <p className="mt-4 px-1 text-[13px] text-ink-3">
-            La IA solo reconoce qué hay. Las calorías salen del catálogo. Ajusta lo que no calce.
+            {origin === "texto"
+              ? "Interpretamos tu texto aquí mismo, sin IA. Las calorías salen del catálogo (valores aproximados). Ajusta lo que no calce."
+              : "La IA solo reconoce qué hay. Las calorías salen del catálogo. Ajusta lo que no calce."}
           </p>
           <div className="mt-2 space-y-2">
             {rows.map((r) => {
@@ -154,14 +170,6 @@ export function Result() {
             })}
           </div>
 
-          <button className="mt-2 flex w-full items-center justify-center gap-2 rounded-3xl border border-dashed border-line py-3 text-[14px] font-medium text-ink-2">
-            <Plus className="size-4" /> Agregar algo que faltó (aceite, salsa, bebida)
-          </button>
-          {origin === "foto" && (
-            <button className="mt-2 flex w-full items-center justify-center gap-2 rounded-3xl bg-surface-2 py-3 text-[14px] font-medium">
-              <Scale className="size-4" /> Lo pesé en balanza
-            </button>
-          )}
 
           <Card className="sticky bottom-[calc(env(safe-area-inset-bottom)+84px)] mt-4 shadow-lg shadow-black/5">
             <div className="flex items-end justify-between">
@@ -172,6 +180,7 @@ export function Result() {
                 </p>
                 <MacroInline m={total} />
               </div>
+              {plannedM && (
               <div className="text-right text-[12px] text-ink-3">
                 Planificado: {formatNumber(plannedM.kcal)} kcal
                 <p className={cx("tabular text-[13px] font-semibold", Math.abs(diff) < 80 ? "text-ok" : "text-ink-2")}>
@@ -179,16 +188,27 @@ export function Result() {
                   {formatNumber(diff)} kcal
                 </p>
               </div>
+              )}
             </div>
-            <Button
-              className="mt-3 w-full"
-              onClick={() => {
-                setPhoto(null);
-                setConfirmed(true);
-              }}
-            >
-              Confirmar y registrar
-            </Button>
+            {demo ? (
+              <Button
+                className="mt-3 w-full"
+                onClick={() => {
+                  setPhoto(null);
+                  setConfirmed(true);
+                }}
+              >
+                Confirmar (demostración, no se guarda)
+              </Button>
+            ) : (
+              // Fase A: aún no existe el diario de comidas en el servidor. No se muestra un éxito que no ocurrió.
+              <>
+                <Button className="mt-3 w-full" disabled>
+                  Guardar en mi diario · próximamente
+                </Button>
+                <p className="mt-2 text-center text-[12px] text-ink-3">Por ahora este cálculo es solo informativo: todavía no se guarda ni se descuenta de tu día.</p>
+              </>
+            )}
           </Card>
         </>
       )}

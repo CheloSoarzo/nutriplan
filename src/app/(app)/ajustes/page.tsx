@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Activity, ChevronRight, Cloud, Ruler, Download, Image as ImageIcon, MessageSquare, Monitor, Moon, Sun, Trash2 } from "lucide-react";
+import { Activity, ChevronRight, Cloud, Ruler, Image as ImageIcon, MessageSquare, Monitor, Moon, Sun } from "lucide-react";
 import { CommunicationEditor } from "@/components/communication-editor";
 import { AssistantMemory } from "@/components/assistant-memory";
+import { AccountData } from "@/components/account-data";
 import { clearUserData } from "@/lib/clear-user-data";
 import { usePrototype, type ThemePref } from "@/components/prototype-provider";
 import { Card, PageHeader, SectionTitle, Toggle, cx } from "@/components/ui";
@@ -16,8 +17,11 @@ export default function Ajustes() {
   const name = body?.name?.trim() || "Tu perfil";
   const lastM = measurements[measurements.length - 1];
   const lastE = bodyEvals[bodyEvals.length - 1];
-  const [keepPhotos, setKeepPhotos] = useState(false);
-  const [push, setPush] = useState(true);
+  const [aiState, setAiState] = useState<"idle" | "saving" | "error">("idle");
+  const toggleAi = async () => {
+    setAiState("saving");
+    setAiState((await setAiCloudConsent(!aiCloudConsent)) ? "idle" : "error");
+  };
 
   const THEMES: { id: ThemePref; label: string; icon: typeof Sun }[] = [
     { id: "system", label: "Sistema", icon: Monitor },
@@ -92,45 +96,30 @@ export default function Ajustes() {
 
       <SectionTitle>Privacidad</SectionTitle>
       <Card className="divide-y divide-line p-0">
-        <Row icon={ImageIcon} title="Guardar fotos de comida" sub={keepPhotos ? "Se guardan 30 días" : "Se eliminan al confirmar el registro"}>
-          <button onClick={() => setKeepPhotos(!keepPhotos)} aria-label="Guardar fotos">
-            <Toggle on={keepPhotos} />
-          </button>
-        </Row>
+        <Row icon={ImageIcon} title="Fotos de comida" sub="No se guardan: se usan para responderte y se descartan." />
         <Row
           icon={Cloud}
           title="Permitir IA en la nube"
           sub={
-            aiCloudConsent
-              ? "Con datos reales, tus preguntas y el resumen del día pueden ir a un proveedor verificado. Nunca tu anamnesis."
-              : "Apagado: el asistente no envía tus datos a la nube y responde con lo básico."
+            aiState === "error"
+              ? "No pudimos guardar el cambio. Revisa tu conexión e inténtalo de nuevo."
+              : aiCloudConsent
+                ? "Encendido y guardado en tu cuenta: tu mensaje, la conversación reciente y el resumen del día van a Google Gemini. Nunca tus condiciones de salud ni tu correo."
+                : "Apagado: el asistente no envía tus datos a la nube y responde con el motor de eat4fun, sin IA."
           }
         >
-          <button onClick={() => setAiCloudConsent(!aiCloudConsent)} role="switch" aria-checked={aiCloudConsent} aria-label="Permitir IA en la nube">
+          <button onClick={toggleAi} disabled={aiState === "saving"} role="switch" aria-checked={aiCloudConsent} aria-label="Permitir IA en la nube">
             <Toggle on={aiCloudConsent} />
           </button>
         </Row>
-        <Row icon={MessageSquare} title="Conversaciones con el asistente" sub="Se conservan 90 días">
-          <ChevronRight className="size-4 text-ink-3" />
-        </Row>
-        <Row icon={Download} title="Descargar mis datos" sub="JSON y PDF">
-          <ChevronRight className="size-4 text-ink-3" />
-        </Row>
-        <Row icon={Trash2} title="Eliminar mi cuenta" sub="Con 30 días para arrepentirte" danger>
-          <ChevronRight className="size-4 text-ink-3" />
-        </Row>
+        <Row
+          icon={MessageSquare}
+          title="Conversaciones con el asistente"
+          sub="Se guardan en tu cuenta hasta que empieces una conversación nueva o elimines la cuenta."
+        />
       </Card>
-
-      <SectionTitle>Notificaciones</SectionTitle>
-      <Card className="divide-y divide-line p-0">
-        <Row title="Recordatorios de comidas" sub="Sin garabatos en la pantalla bloqueada">
-          <button onClick={() => setPush(!push)} aria-label="Recordatorios">
-            <Toggle on={push} />
-          </button>
-        </Row>
-        <Row title="Horario de silencio" sub="22:00 a 07:30">
-          <ChevronRight className="size-4 text-ink-3" />
-        </Row>
+      <Card className="mt-3 p-0">
+        <AccountData />
       </Card>
 
       <button

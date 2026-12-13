@@ -1,3 +1,4 @@
+import type { FoodRules } from "@/core/restrictions";
 // Tipos del asistente. Formato de mensajes y herramientas compatible con OpenAI (Ollama, Groq, Gemini, Cloudflare lo hablan).
 import type { BodyEval, Measurement } from "@/core/body";
 import type { Training } from "@/core/day-type";
@@ -83,6 +84,8 @@ export type UserSnapshot = {
   competition?: { name: string; date: string; expectedMin: number } | null;
   /** Memoria del asistente para esta persona (la pone el servidor, no el teléfono). */
   memory?: MemoryItem[];
+  /** Alergias, restricciones y gustos (los pone el servidor desde el perfil guardado, no el teléfono). */
+  rules?: FoodRules;
 };
 
 /** Algo que el asistente recuerda de la persona. Nunca datos clínicos: esos van en la anamnesis. */

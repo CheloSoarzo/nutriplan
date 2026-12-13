@@ -28,11 +28,11 @@ export default function Plan() {
 
 function Minuta() {
   const dia = useSearchParams().get("dia");
-  const { trainings, bodyEvals, measurements, body, mealOverrides, targets } = usePrototype();
+  const { trainings, bodyEvals, measurements, body, mealOverrides, targets, rules } = usePrototype();
   const weight = currentWeight(body, bodyEvals, measurements) ?? 70;
   const [adding, setAdding] = useState(false);
   const selected = dia && /^\d{4}-\d{2}-\d{2}$/.test(dia) ? dia : TODAY;
-  const week = weekOf(selected).map((d) => buildDay(d, trainings, mealOverrides, targets ?? TARGETS));
+  const week = weekOf(selected).map((d) => buildDay(d, trainings, mealOverrides, targets ?? TARGETS, rules));
   const day = week.find((d) => d.date === selected)!;
   const planned = dayPlanned(day);
 
@@ -46,7 +46,7 @@ function Minuta() {
           { href: "/plan/calendario", label: "Calendario" },
         ]}
       />
-      <ProfileNotice />
+      <ProfileNotice extra={day.notices} />
 
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Link href="/compras" className="flex items-center gap-2 rounded-2xl border border-line bg-surface px-3 py-3 text-[14px] font-semibold">

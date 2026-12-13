@@ -100,7 +100,7 @@ export async function syncOrder(
   const ref = String(order?.external_reference ?? "");
   const pool = db();
   const row = (
-    await pool.query<{ user_id: string; amount_clp: number; days: number; status: string }>(
+    await pool.query<{ user_id: string | null; amount_clp: number; days: number; status: string }>(
       "select user_id, amount_clp, days, status from app.payment where external_reference = $1",
       [ref],
     )
@@ -114,7 +114,8 @@ export async function syncOrder(
       "update app.payment set status = 'paid', paid_at = now(), provider_status = $2, provider_order_id = coalesce(provider_order_id, $3) where external_reference = $1 and status <> 'paid' returning id",
       [ref, st, String(order.id)],
     );
-    if (upd.rowCount) await changeAccess(row.user_id, { type: "activate", days: row.days }, "mercadopago");
+    // Si la cuenta ya se eliminó, el pago queda registrado (anonimizado) y no hay acceso que activar.
+    if (upd.rowCount && row.user_id) await changeAccess(row.user_id, { type: "activate", days: row.days }, "mercadopago");
     return "paid";
   }
   const mapped = st === "refunded" ? "refunded" : ["failed", "canceled", "expired"].includes(st) ? "failed" : "created";

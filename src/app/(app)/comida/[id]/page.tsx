@@ -20,7 +20,6 @@ export default function Comida() {
   const { setMealOverride } = usePrototype();
   const meal = day.meals.find((m) => m.id === decodeURIComponent(id));
   const [done, setDone] = useState<number[]>([]);
-  const [logged, setLogged] = useState(false);
   const back = date === TODAY ? "/hoy" : `/plan?dia=${date}`;
 
   if (!meal) {
@@ -133,17 +132,7 @@ export default function Comida() {
       )}
 
       <div className="mt-5 grid gap-2">
-        {date === TODAY && meal.status !== "registrada" && !meal.free && (
-          <Button onClick={() => setLogged(true)} disabled={logged}>
-            {logged ? (
-              <>
-                <Check className="size-4" /> Registrada (simulado)
-              </>
-            ) : (
-              "Me la comí tal cual"
-            )}
-          </Button>
-        )}
+        {/* «Me la comí tal cual» vuelve cuando exista el diario de comidas en el servidor (fase B): no se simula. */}
         <Link
           href={`/asistente?q=${encodeURIComponent(`Cámbiame ${meal.slot.toLowerCase()}: ${meal.title}`)}`}
           className="flex h-12 items-center justify-center gap-2 rounded-2xl border border-line bg-surface text-[15px] font-semibold"

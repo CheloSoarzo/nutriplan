@@ -21,11 +21,14 @@ const MODES: { id: Mode; label: string; icon: typeof Camera }[] = [
   { id: "codigo", label: "Código", icon: ScanBarcode },
 ];
 
-// Pantalla 10 — Registro rápido: cámara, voz, texto y código de barras
-export function Capture() {
+// Pantalla 10 — Registro rápido. En producción solo el texto (cálculo real con el catálogo); la foto se lee en el
+// asistente (IA real, con permiso). Voz, código de barras y los otros tipos de foto solo en demostración (P0-2).
+export function Capture({ demo }: { demo: boolean }) {
   const params = useSearchParams();
   const router = useRouter();
-  const mode = (params.get("modo") as Mode) || "camara";
+  const modes = demo ? MODES : MODES.filter((m) => m.id === "texto" || m.id === "camara");
+  const asked = params.get("modo") as Mode;
+  const mode = modes.some((m) => m.id === asked) ? asked : demo ? "camara" : "texto";
   const kind = (params.get("tipo") as CamKind) || "plato";
 
   return (
@@ -35,11 +38,11 @@ export function Capture() {
           <X className="size-6" />
         </Link>
         <p className="text-[16px] font-semibold">Registrar comida</p>
-        <DemoBadge label="IA simulada" />
+        {demo ? <DemoBadge label="IA simulada" /> : <span className="w-9" />}
       </div>
 
-      <div className="mt-4 grid grid-cols-4 rounded-2xl bg-surface-2 p-1">
-        {MODES.map((m) => (
+      <div className={cx("mt-4 grid rounded-2xl bg-surface-2 p-1", modes.length === 4 ? "grid-cols-4" : "grid-cols-2")}>
+        {modes.map((m) => (
           <button
             key={m.id}
             onClick={() => router.replace(`/registro?modo=${m.id}`)}
@@ -54,11 +57,27 @@ export function Capture() {
         ))}
       </div>
 
-      {mode === "camara" && <CameraMode kind={kind} />}
+      {mode === "camara" && (demo ? <CameraMode kind={kind} /> : <PhotoToAssistant />)}
       {mode === "voz" && <VoiceMode auto={params.get("auto") === "1"} />}
       {mode === "texto" && <TextMode />}
       {mode === "codigo" && <BarcodeMode />}
     </main>
+  );
+}
+
+/** Foto real: la lee el asistente con la IA (si la persona la autorizó). Aquí no se inventa un resultado. */
+function PhotoToAssistant() {
+  return (
+    <Card className="mt-4 text-[15px] leading-snug">
+      <p className="font-semibold">Foto del plato</p>
+      <p className="mt-1 text-ink-2">
+        Envía la foto al asistente con el botón de cámara: la IA reconoce los alimentos y el motor de eat4fun calcula las calorías con el
+        catálogo. Necesita que actives «IA en la nube» en tu perfil. Las porciones son estimadas.
+      </p>
+      <Link href="/asistente" className="mt-3 inline-flex h-11 items-center rounded-2xl bg-accent px-5 text-[15px] font-semibold text-accent-ink">
+        Ir al asistente
+      </Link>
+    </Card>
   );
 }
 

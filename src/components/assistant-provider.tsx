@@ -111,7 +111,6 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
               competition: body?.competition ?? null,
             },
             profile,
-            consentExternal: aiCloudConsent,
           }),
         });
         const json = (await res.json().catch(() => null)) as {

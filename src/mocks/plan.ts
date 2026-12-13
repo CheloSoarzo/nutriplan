@@ -3,6 +3,8 @@ import { dayTypeFor, familyOf, type Training } from "@/core/day-type";
 import { carbsPerHour } from "@/core/sport-fuel";
 import { fitPortions } from "@/core/fit";
 import { food } from "@/mocks/catalog";
+import { compatibleMeal, itemsProblem, NO_RULES, type FoodRules } from "@/core/restrictions";
+import { SWAPS } from "@/ai/swaps";
 
 // Minutas base y armado del día. Los objetivos se calculan con los datos de la persona (core/targets.ts);
 // TARGETS queda como valor de referencia cuando aún no completa su perfil.
@@ -33,6 +35,8 @@ export type PlanDay = {
   target: Macros;
   trainings: Training[];
   meals: PlannedMeal[];
+  /** Avisos del motor de restricciones (comida sin alternativa compatible, etc.). */
+  notices?: string[];
 };
 
 // Objetivos por tipo de día. La suma 4P+4C+9G cuadra con la energía dentro de ±2 % (ver core/nutrition.test.ts).
@@ -321,20 +325,57 @@ export function buildDay(
   all: Training[],
   overrides: Record<string, PlannedMeal> = {},
   targets: Record<DayType, Macros> = TARGETS,
+  rules: FoodRules = NO_RULES,
 ): PlanDay {
   const trainings = all.filter((t) => t.date === date).sort((a, b) => a.time.localeCompare(b.time));
   const type = dayTypeFor(trainings);
   const d = new Date(`${date}T12:00:00Z`);
   const weekday = WEEKDAYS[d.getUTCDay()];
   const target = targetFor(type, trainings, targets);
-  const menu = fitMenu(timeAround(menuFor(type, d.getUTCDate()), trainings), target);
+  const { meals: safe, notices } = applyRules(timeAround(menuFor(type, d.getUTCDate()), trainings), rules);
+  const menu = fitMenu(safe, target);
+  // Con restricciones, la minuta de demostración puede no alcanzar la proteína: se dice en vez de esconderlo.
+  if (safe !== undefined && notices.length + Object.keys(rules.blocked).length > 0) {
+    const protein = menu.flatMap((m) => m.items).reduce((a, it) => a + (food(it.foodId).per100.protein * it.grams) / 100, 0);
+    if (protein < target.protein * 0.8)
+      notices.push(
+        `Con tus restricciones, la minuta de este día llega a unos ${Math.round(protein)} g de proteína de ${target.protein} g. Estamos ampliando el catálogo; mientras, conversa con un profesional cómo completarla.`,
+      );
+  }
   const meals = menu.map((m, i) => {
     const meal: PlannedMeal = { ...m, id: `${date}-${type}-${i}` };
     const ov = overrides[meal.id];
-    if (ov) Object.assign(meal, { title: ov.title, items: ov.items, note: ov.note, prep: undefined, swapped: true });
+    // Un cambio guardado antes de declarar una alergia o restricción no se muestra si ya no es compatible.
+    if (ov && itemsProblem(ov.items, rules).ok)
+      Object.assign(meal, { title: ov.title, items: ov.items, note: ov.note, prep: undefined, swapped: true });
     return meal;
   });
-  return { date, weekday, short: weekday.slice(0, 3), type, target, trainings, meals };
+  return { date, weekday, short: weekday.slice(0, 3), type, target, trainings, meals, ...(notices.length ? { notices } : {}) };
+}
+
+/** Todas las versiones de cada momento del día (base y alternativas): candidatas para respetar restricciones. */
+function alternativesFor(slot: PlannedMeal["slot"]) {
+  const base = [breakfastOats(), breakfastEggs(), snackYogurt(), lunchChicken(), lunchPorotos(), lunchLentejas(), onceSimple(), dinnerSalmon(), dinnerPasta(), dinnerQuinoa(), postSnack()]
+    .filter((m) => m.slot === slot)
+    .map(({ title, items }) => ({ title, items }));
+  return [...(SWAPS[slot] ?? []), ...base];
+}
+
+/** Pasa la minuta por el motor de restricciones: nada bloqueado llega a la pantalla (SEG-01). */
+function applyRules(menu: PlannedMeal[], rules: FoodRules): { meals: PlannedMeal[]; notices: string[] } {
+  const notices: string[] = [];
+  const meals: PlannedMeal[] = [];
+  for (const m of menu) {
+    const ok = compatibleMeal(m, alternativesFor(m.slot), rules, (id) => food(id).name);
+    if (ok) {
+      const { adapted: _adapted, ...meal } = ok;
+      if (meal.items === m.items) meals.push(meal);
+      // En ruta: sin geles por alergia, la nota lo dice en vez de recomendar algo que no se puede.
+      else if (m.slot === "Durante") meals.push({ ...meal, title: m.title, note: `${meal.note} Solo bebida isotónica; consulta qué geles o alimentos te sirven para cubrir los carbohidratos.` });
+      else meals.push({ ...meal, prep: undefined });
+    } else notices.push(`No encontramos una alternativa compatible con tus restricciones para ${m.slot.toLowerCase()}. Cuéntanos qué sueles comer y la agregamos.`);
+  }
+  return { meals, notices };
 }
 
 /** Cada cuenta parte sin entrenamientos: todos los días son de descanso hasta que la persona agrega uno. */
