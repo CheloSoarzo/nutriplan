@@ -9,14 +9,19 @@ set -euo pipefail
 PSQL="${PSQL:-psql}"
 PG_RESTORE="${PG_RESTORE:-pg_restore}"
 file="${1:?Falta el archivo de respaldo}"
-: "${SOURCE_URL:?Falta SOURCE_URL}" "${ADMIN_URL:?Falta ADMIN_URL (para crear la base temporal)}" "${BACKUP_KEY_FILE:?Falta BACKUP_KEY_FILE}"
+: "${SOURCE_URL:?Falta SOURCE_URL}" "${ADMIN_URL:?Falta ADMIN_URL (para crear la base temporal)}"
+# .dump.age: BACKUP_AGE_IDENTITY = archivo con la clave PRIVADA de age (solo en el equipo que restaura, nunca en el servidor).
+# .dump.enc: BACKUP_KEY_FILE = clave simétrica (formato anterior).
+case "$file" in
+  *.age) : "${BACKUP_AGE_IDENTITY:?Falta BACKUP_AGE_IDENTITY para un respaldo .age}"; decrypt() { age -d -i "$BACKUP_AGE_IDENTITY" "$file"; } ;;
+  *) : "${BACKUP_KEY_FILE:?Falta BACKUP_KEY_FILE}"; decrypt() { openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$BACKUP_KEY_FILE" -in "$file"; } ;;
+esac
 (cd "$(dirname "$file")" && sha256sum -c "$(basename "$file").sha256" >/dev/null)
 tmp="restore_check_$(date +%s)"
 $PSQL "$ADMIN_URL" -qc "create database $tmp" >/dev/null
 target="${ADMIN_URL%/*}/$tmp"
 [ "${KEEP_DB:-}" = "1" ] && echo "base restaurada: $tmp" || trap '$PSQL "$ADMIN_URL" -qc "drop database if exists $tmp" >/dev/null' EXIT
-openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$BACKUP_KEY_FILE" -in "$file" \
-  | $PG_RESTORE --exit-on-error -d "$target"
+decrypt | $PG_RESTORE --exit-on-error -d "$target"
 q="select n.nspname||'.'||c.relname, (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', n.nspname, c.relname), false, true, '')))[1]::text::int
    from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'r' and n.nspname in ('public','app') order by 1"
 # Estructura de seguridad: políticas, tablas con FORCE RLS, permisos por rol, funciones y dueños.

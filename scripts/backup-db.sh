@@ -12,16 +12,24 @@
 # perdía los grants de eat4fun_web y la app no podía leer. Restaurar con un superusuario y los roles ya creados.
 set -euo pipefail
 : "${DATABASE_URL:?Falta DATABASE_URL}"
-: "${BACKUP_KEY_FILE:?Falta BACKUP_KEY_FILE (archivo con la clave de cifrado, fuera del servidor también)}"
+: "${BACKUP_AGE_RECIPIENT:=}"
+# Cifrado recomendado (fase E): age con clave PÚBLICA (BACKUP_AGE_RECIPIENT=age1…). El servidor solo puede cifrar; la
+# clave privada para descifrar queda fuera del servidor y del repositorio (equipo del propietario + copia offline).
+# Alternativa anterior: BACKUP_KEY_FILE (clave simétrica; el servidor también podría descifrar).
+if [ -z "$BACKUP_AGE_RECIPIENT" ]; then : "${BACKUP_KEY_FILE:?Falta BACKUP_AGE_RECIPIENT (recomendado) o BACKUP_KEY_FILE}"; fi
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/eat4fun}"
 KEEP_DAYS="${KEEP_DAYS:-14}"
 mkdir -p "$BACKUP_DIR"
 umask 077
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
-out="$BACKUP_DIR/eat4fun-$stamp.dump.enc"
+if [ -n "$BACKUP_AGE_RECIPIENT" ]; then out="$BACKUP_DIR/eat4fun-$stamp.dump.age"; else out="$BACKUP_DIR/eat4fun-$stamp.dump.enc"; fi
 trap 'rm -f "$out"' ERR
-${PG_DUMP:-pg_dump} --format=custom "$DATABASE_URL" \
-  | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass "file:$BACKUP_KEY_FILE" -out "$out"
+if [ -n "$BACKUP_AGE_RECIPIENT" ]; then
+  ${PG_DUMP:-pg_dump} --format=custom "$DATABASE_URL" | age -r "$BACKUP_AGE_RECIPIENT" -o "$out"
+else
+  ${PG_DUMP:-pg_dump} --format=custom "$DATABASE_URL" \
+    | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass "file:$BACKUP_KEY_FILE" -out "$out"
+fi
 # Huella con el nombre del archivo (sin ruta): sirve igual tras copiarlo a otro lugar.
 (cd "$BACKUP_DIR" && sha256sum "$(basename "$out")" > "$(basename "$out").sha256")
 echo "respaldo: $(basename "$out") ($(du -h "$out" | cut -f1))"
@@ -41,4 +49,4 @@ if [ -n "${BACKUP_S3_URI:-}" ]; then
   if [ -f "$bajas" ]; then s3 "$bajas" "$BACKUP_S3_URI/bajas/"; fi
   echo "copia externa: $BACKUP_S3_URI/$(basename "$out")"
 fi
-find "$BACKUP_DIR" \( -name 'eat4fun-*.dump.enc*' -o -name 'bajas-*.csv' \) -mtime +"$KEEP_DAYS" -delete
+find "$BACKUP_DIR" \( -name 'eat4fun-*.dump.enc*' -o -name 'eat4fun-*.dump.age*' -o -name 'bajas-*.csv' \) -mtime +"$KEEP_DAYS" -delete
