@@ -47,7 +47,7 @@ export default function Privacidad() {
 
       <h2>Proveedores que procesan datos</h2>
       <ul>
-        <li>Vultr: servidor donde se guardan la app y la base de datos.</li>
+        <li>Vultr: servidor donde se guardan la app y la base de datos, ubicado en São Paulo, Brasil.</li>
         <li>Cloudflare: red y seguridad del sitio.</li>
         <li>Google: inicio de sesión con Google.</li>
         <li>Brevo: envío del enlace para entrar por correo (recibe tu correo).</li>
@@ -66,6 +66,16 @@ export default function Privacidad() {
         </li>
       </ul>
 
+      <h2>Dónde se guardan tus datos</h2>
+      <p>
+        Tu cuenta, tu perfil, tus datos de salud y tu registro de comidas se guardan en un servidor de Vultr ubicado en
+        São Paulo, Brasil, fuera de Chile. Es una transferencia internacional de datos personales: el servidor es de uso
+        exclusivo de eat4fun, la conexión va cifrada y el acceso está limitado a la administración de eat4fun. Las copias
+        de respaldo se guardan cifradas. Si agregamos una copia en otro país, lo indicaremos aquí antes de hacerlo. Los
+        proveedores de la lista de arriba pueden procesar los datos que reciben en otros países, según sus propias
+        condiciones.
+      </p>
+
       <h2>Datos de salud</h2>
       <p>
         Los usamos solo para calcular y adaptar tu plan: por ejemplo, para no calcular un déficit de energía en embarazo,
@@ -77,8 +87,8 @@ export default function Privacidad() {
       <h2>Cuánto tiempo los guardamos</h2>
       <p>
         Mientras tengas tu cuenta. Las conversaciones con el asistente quedan hasta que empieces una nueva o elimines la
-        cuenta. Al eliminarla se borran tus datos de inmediato; las copias de respaldo del servidor se eliminan al rotar
-        (hasta 14 días). Los registros de pago se conservan sin tu nombre por obligaciones tributarias.
+        cuenta. Al eliminarla se borran tus datos de inmediato; las copias de respaldo se eliminan al rotar
+        (hasta 14 días) y, si alguna vez hay que restaurar una copia, tu cuenta eliminada se vuelve a eliminar. Los registros de pago se conservan sin tu nombre por obligaciones tributarias.
       </p>
 
       <h2>Tus derechos</h2>

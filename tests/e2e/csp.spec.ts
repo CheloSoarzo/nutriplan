@@ -41,3 +41,11 @@ test("GET /api/health responde sin sesión, sin datos personales y sin caché", 
   expect(Object.keys(body).sort()).toEqual(["database", "ok", "staging", "version"]);
   expect(body.database).toBe("ok");
 });
+
+// Fase E (decisión del propietario: servidor en São Paulo): la política de privacidad informa dónde están los datos.
+test("la política de privacidad informa la ubicación de los datos", async ({ request }) => {
+  const html = await (await request.get("/privacidad")).text();
+  expect(html).toContain("Dónde se guardan tus datos");
+  expect(html).toContain("São Paulo, Brasil");
+  expect(html).toContain("transferencia internacional");
+});
