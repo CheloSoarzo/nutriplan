@@ -72,6 +72,10 @@ export function pickTools(text: string, previousSlot?: string): ToolCall[] {
       }),
     ];
   }
+  // Preguntas sobre el diario (fase B): se responden con el balance real del servidor, no se estima nada.
+  if (/qu[eé] com[ií]|qu[eé] he comido|llevo|me quedan|me falta|qu[eé] puedo comer/.test(m)) {
+    return [call("resumen_del_dia", /\bayer\b/.test(m) ? { fecha: "ayer" } : {})];
+  }
   if (
     /com[ií]|almorc[eé]|desayun[eé]|cen[eé]|me tom[eé]|cu[aá]ntas? (kcal|calor)/.test(
       m,

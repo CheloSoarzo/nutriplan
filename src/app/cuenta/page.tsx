@@ -8,6 +8,8 @@ import { paymentConfig, userPayments } from "@/server/mercadopago";
 import { PayButton } from "./pay-button";
 import { SignOutButton } from "./sign-out";
 import { AccountData } from "@/components/account-data";
+import { getConsents } from "@/server/consent";
+import { hasDatabase } from "@/server/db";
 
 export const dynamic = "force-dynamic";
 
@@ -16,10 +18,12 @@ const fecha = (d: Date | string | null) =>
 const pesos = (n: number) => `$${n.toLocaleString("es-CL")}`;
 
 // Estado de la cuenta y pago (Mercado Pago o presencial). Si la cuenta no está habilitada, la app trae aquí.
-export default async function Cuenta({ searchParams }: { searchParams: Promise<{ pago?: string }> }) {
+export default async function Cuenta({ searchParams }: { searchParams: Promise<{ pago?: string; consentimiento?: string }> }) {
   const user = await currentUser(await headers());
   if (!user) redirect("/entrar");
   const { pago } = await searchParams;
+  const consents = hasDatabase() ? await getConsents(user.id).catch(() => null) : null;
+  const sinConsentimiento = consents ? !consents.datos_salud.current : false;
   const a = await getAccess(user);
   const cfg = paymentConfig();
   const pagos = await userPayments(user.id).catch(() => []);
@@ -61,6 +65,22 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
 
       <p className="mt-3 text-[16px] text-ink-2">{texto}</p>
 
+      {sinConsentimiento && (
+        <div className="mt-4 rounded-3xl bg-surface-2 p-4 text-[14px]" role="status" data-testid="sin-consentimiento">
+          <p className="font-semibold">No tenemos tu autorización para tratar datos de salud.</p>
+          <p className="mt-1 text-ink-2">
+            No procesamos datos nuevos. Tus datos siguen guardados: puedes exportarlos o eliminar tu cuenta aquí abajo, o escribirnos a{" "}
+            <a className="font-semibold text-accent-strong" href="mailto:eat4funchile@gmail.com">
+              eat4funchile@gmail.com
+            </a>
+            .
+          </p>
+          <Link href="/anamnesis?paso=privacidad" className="mt-2 inline-block font-semibold text-accent-strong">
+            Volver a autorizar
+          </Link>
+        </div>
+      )}
+
       {puedePagar && (
         <PayButton label={`Pagar ${pesos(cfg.priceClp)} · ${cfg.days} días con Mercado Pago`} />
       )}
@@ -73,7 +93,7 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
           . Tus datos siguen guardados y vuelven apenas se active.
         </p>
       )}
-      {a.allowed && (
+      {a.allowed && !sinConsentimiento && (
         <Link href="/hoy" className="mt-4 text-center text-[14px] font-semibold text-accent-strong">
           Volver a la app
         </Link>

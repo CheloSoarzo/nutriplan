@@ -14,7 +14,11 @@ let state: {
   month: string;
   total: number;
   byUser: Map<string, number>;
+  loadedAt: number;
 } | null = null;
+
+/** Con base de datos, el gasto se vuelve a leer cada minuto (varios procesos o reinicios no lo pierden). */
+const REFRESH_MS = 60_000;
 
 export function budgetConfig(env: Env = process.env) {
   const clp = Number(env.AI_USER_BUDGET_CLP_MONTH) || 300;
@@ -32,7 +36,7 @@ export function budgetConfig(env: Env = process.env) {
 
 async function load(now: number, env: Env) {
   const m = month(now);
-  if (state?.month === m) return state;
+  if (state?.month === m && (!process.env.DATABASE_URL || now - state.loadedAt < REFRESH_MS)) return state;
   const byUser = new Map<string, number>();
   let total = 0;
   for (const l of await readMetrics()) {
@@ -42,7 +46,7 @@ async function load(now: number, env: Env) {
     total += c;
     byUser.set(l.user, (byUser.get(l.user) ?? 0) + c);
   }
-  state = { month: m, total, byUser };
+  state = { month: m, total, byUser, loadedAt: now };
   return state;
 }
 
@@ -89,6 +93,66 @@ export async function budgetStatus(now = Date.now(), env: Env = process.env) {
     tope_usuario_usd: round(c.userUsd),
     tope_usuario_clp: Math.round(c.userUsd * usdToClp(env)),
   };
+}
+
+/** Costo máximo que se reserva por respuesta (varias llamadas con herramientas). Configurable. */
+export const reservationUsd = (env: Env = process.env) => Number(env.AI_RESERVATION_USD) || 0.003;
+
+export type Reservation = { ok: true; id: string | null } | { ok: false; scope: "proyecto" | "usuario" };
+
+/**
+ * Revisa el presupuesto y reserva el costo máximo de la respuesta, bajo un candado de PostgreSQL: dos solicitudes
+ * simultáneas no pueden pasar ambas el tope (fase B). Las reservas vencen a los 2 minutos por si el proceso se
+ * reinicia a mitad de una llamada. Sin base de datos, solo revisa (desarrollo con archivos).
+ */
+export async function reserveBudget(userId: string, now = Date.now(), env: Env = process.env): Promise<Reservation> {
+  if (!env.DATABASE_URL) {
+    const c = await checkBudget(userId, now, env);
+    return c.ok ? { ok: true, id: null } : c;
+  }
+  const s = await load(now, env);
+  const cfg = budgetConfig(env);
+  const h = userHash(userId);
+  const r = reservationUsd(env);
+  const { db } = await import("./db");
+  const c = await db().connect();
+  try {
+    await c.query("begin");
+    await c.query("select pg_advisory_xact_lock(hashtext('e4f_ai_budget'))");
+    await c.query("delete from app.ai_reservation where expires_at < now()");
+    const q = await c.query<{ total: string | null; mine: string | null }>(
+      "select sum(usd) as total, sum(usd) filter (where user_hash = $1) as mine from app.ai_reservation",
+      [h],
+    );
+    const held = Number(q.rows[0]?.total ?? 0);
+    const mine = Number(q.rows[0]?.mine ?? 0);
+    if (s.total + held + r > Math.min(cfg.blockUsd, cfg.projectUsd - cfg.marginUsd)) {
+      await c.query("rollback");
+      return { ok: false, scope: "proyecto" };
+    }
+    if ((s.byUser.get(h) ?? 0) + mine + r > cfg.userUsd - cfg.marginUsd / 10) {
+      await c.query("rollback");
+      return { ok: false, scope: "usuario" };
+    }
+    const ins = await c.query<{ id: string }>(
+      "insert into app.ai_reservation (user_hash, usd, expires_at) values ($1, $2, now() + interval '2 minutes') returning id",
+      [h, r],
+    );
+    await c.query("commit");
+    return { ok: true, id: ins.rows[0].id };
+  } catch (e) {
+    await c.query("rollback").catch(() => {});
+    throw e;
+  } finally {
+    c.release();
+  }
+}
+
+/** Libera la reserva una vez registrado el gasto real (en app.ai_usage). */
+export async function releaseBudget(id: string | null) {
+  if (!id || !process.env.DATABASE_URL) return;
+  const { db } = await import("./db");
+  await db().query("delete from app.ai_reservation where id = $1", [id]).catch(() => {});
 }
 
 export function resetBudget() {

@@ -85,11 +85,18 @@ export const bmiOf = (p: Pick<BodyProfile, "heightCm" | "weightKg">) => p.weight
 export type Safety = {
   /** No se calcula déficit de energía (objetivo como mínimo de mantención). */
   noDeficit: boolean;
-  /** Proteína por kilo, si una condición obliga a no usar la cantidad deportiva habitual. */
-  proteinPerKg?: number;
+  /**
+   * No se genera ningún plan calórico ni objetivo de macronutrientes automático: la situación requiere supervisión
+   * profesional (embarazo o lactancia, trastorno alimentario, enfermedad renal). El diario sigue funcionando.
+   */
+  planBlocked: boolean;
   /** Avisos para la persona: qué se limitó y por qué consultar a un profesional. */
   notices: string[];
 };
+
+/** Texto único para la derivación cuando el plan automático está bloqueado. */
+export const PLAN_BLOCKED_TEXT =
+  "Por tu situación de salud, eat4fun no calcula un plan ni objetivos de calorías o proteínas automáticos. Tus objetivos los debe definir tu médico o nutricionista. Puedes seguir registrando lo que comes y tomas.";
 
 /**
  * Reglas de seguridad nutricional (SEG-10). BORRADOR para revisión profesional: no se generan objetivos
@@ -99,7 +106,7 @@ export type Safety = {
 export function safetyFor(p: Pick<BodyProfile, "heightCm" | "weightKg" | "goal" | "health">): Safety {
   const notices: string[] = [];
   let noDeficit = false;
-  let proteinPerKg: number | undefined;
+  let planBlocked = false;
   const health = p.health ?? [];
   const bmi = bmiOf(p);
   if (bmi < 18.5) {
@@ -110,24 +117,33 @@ export function safetyFor(p: Pick<BodyProfile, "heightCm" | "weightKg" | "goal" 
         : "Tu peso está bajo el rango saludable para tu estatura: no calculamos déficit de energía.",
     );
   }
+  // Situaciones que requieren supervisión profesional: sin plan calórico automático (fase B, corrección de la A).
   if (health.includes("Embarazo o lactancia")) {
-    noDeficit = true;
-    notices.push("En embarazo o lactancia no calculamos déficit de energía. Tus requerimientos los debe definir tu equipo de salud.");
+    planBlocked = true;
+    notices.push("En embarazo o lactancia tus requerimientos los debe definir tu equipo de salud: no calculamos un plan automático.");
   }
   if (health.includes("Trastorno alimentario (actual o pasado)")) {
-    noDeficit = true;
-    notices.push("Como marcaste un trastorno alimentario, no calculamos déficit de energía. Te recomendamos seguir tu alimentación con un profesional.");
+    planBlocked = true;
+    notices.push("Como marcaste un trastorno alimentario, no calculamos metas de calorías. Te recomendamos seguir tu alimentación con un profesional.");
   }
   if (health.includes("Enfermedad renal")) {
-    noDeficit = true;
-    proteinPerKg = 0.8;
-    notices.push(
-      "Con enfermedad renal la proteína y otros nutrientes deben indicarlos tu médico o nutricionista. Usamos solo una referencia general (0,8 g por kilo) y sin déficit de energía.",
-    );
+    planBlocked = true;
+    notices.push("Con enfermedad renal la proteína, la energía y otros nutrientes deben indicarlos tu médico o nutricionista: no calculamos objetivos automáticos.");
   }
-  if (health.includes("Diabetes") || health.includes("Hipertensión"))
+  if (planBlocked) noDeficit = true;
+  if (!planBlocked && (health.includes("Diabetes") || health.includes("Hipertensión")))
     notices.push("Marcaste una condición de salud. Estos números son generales: revísalos con tu médico o nutricionista antes de seguirlos.");
-  return { noDeficit, proteinPerKg, notices };
+  return { noDeficit, planBlocked, notices };
+}
+
+/**
+ * Objetivos para mostrar y usar: null si el perfil está incompleto o si la situación de salud bloquea el plan
+ * automático. Ninguna pantalla ni el asistente reemplaza ese null por valores de ejemplo.
+ */
+export function targetsFor(p: BodyProfile | null | undefined, today: string): Record<DayType, Macros> | null {
+  if (!p || profileProblem(p, today)) return null;
+  if (safetyFor(p).planBlocked) return null;
+  return computeTargets(p, today);
 }
 
 const LIMITS = { name: 80, text: 300, list: 20, item: 60 };
@@ -172,7 +188,7 @@ export function computeTargets(p: BodyProfile, today: string): Record<DayType, M
   const rest = restingKcal(p, today);
   const safety = safetyFor(p);
   const goalFactor = safety.noDeficit ? Math.max(1, GOAL_FACTOR[p.goal]) : GOAL_FACTOR[p.goal];
-  const protein = r5(p.weightKg * (safety.proteinPerKg ?? (p.goal === "Bajar grasa" && !safety.noDeficit ? 2 : 1.8)));
+  const protein = r5(p.weightKg * (p.goal === "Bajar grasa" && !safety.noDeficit ? 2 : 1.8));
   const out = {} as Record<DayType, Macros>;
   for (const type of Object.keys(DAY_FACTOR) as DayType[]) {
     // Con déficit, la energía nunca baja del gasto en reposo estimado (no es la única protección: ver safetyFor).

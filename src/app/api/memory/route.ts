@@ -1,8 +1,9 @@
 // /api/memory — lo que el asistente recuerda de esta persona. Solo la persona de la sesión puede verlo o borrarlo
-// (sesión de Better Auth en el servidor + RLS en la base de datos).
+// (sesión de Better Auth en el servidor + RLS en la base de datos). Ver y borrar no exige cuenta habilitada ni
+// consentimiento vigente (derechos de privacidad); el asistente solo agrega notas con consentimiento.
 import { removeMemory } from "@/ai/memory";
 import { currentUser } from "@/server/auth";
-import { privateJson, unauthorized } from "@/server/session";
+import { foreignOrigin, privateJson, unauthorized } from "@/server/session";
 import { userStore } from "@/server/store";
 
 export async function GET(request: Request) {
@@ -13,6 +14,8 @@ export async function GET(request: Request) {
 
 /** DELETE /api/memory?id=x borra una nota; sin id, borra toda la memoria. */
 export async function DELETE(request: Request) {
+  const bad = foreignOrigin(request);
+  if (bad) return bad;
   const user = await currentUser(request.headers);
   if (!user) return unauthorized();
   const store = await userStore();

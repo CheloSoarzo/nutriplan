@@ -1,18 +1,22 @@
 "use client";
 
+import { useToday } from "@/components/use-today";
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { Card, Chip, PageHeader, SectionTitle, cx } from "@/components/ui";
 import { usePrototype } from "@/components/prototype-provider";
-import { TARGETS, TODAY, WEEK_DATES, buildDay } from "@/mocks/plan";
+import { TARGETS, buildDay, weekOf } from "@/mocks/plan";
 import { shoppingList } from "@/lib/shopping";
 import { shortDate } from "@/lib/format";
 
 // Pantalla 7 — Lista de supermercado calculada desde tu minuta de lo que queda de la semana.
 export default function Compras() {
-  const { trainings, mealOverrides, targets, rules } = usePrototype();
+  const TODAY = useToday();
+  const WEEK_DATES = weekOf(TODAY);
+  const { trainings, mealOverrides, targets, rules, planBlocked } = usePrototype();
   const dates = WEEK_DATES.filter((d) => d >= TODAY);
-  const items = shoppingList(dates.map((d) => buildDay(d, trainings, mealOverrides, targets ?? TARGETS, rules)));
+  // Sin plan automático (situación de salud) no hay minuta de la que sacar compras.
+  const items = planBlocked ? [] : shoppingList(dates.map((d) => buildDay(d, trainings, mealOverrides, targets ?? TARGETS, rules)));
   const key = `e4f-compras-${WEEK_DATES[0]}`;
   const [done, setDone] = useState<Set<string>>(new Set());
   useEffect(() => {

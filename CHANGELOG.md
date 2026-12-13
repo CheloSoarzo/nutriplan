@@ -1,5 +1,22 @@
 # Registro de cambios
 
+## 0.8.0 — 13/12/2026 · Fase B: núcleo nutricional real
+
+Rama `claude/project-thread-rnp1ff` (PR 9); no desplegado.
+
+- **Diario de comidas en PostgreSQL** (migración 010): comidas con fecha, hora, momento (Desayuno, Almuerzo, Once, Cena, Colaciones), origen y alimentos con una copia de sus valores nutricionales al momento de registrar. El servidor calcula energía y macros (Atwater 4/4/9); lo que manda el teléfono como nutrientes se ignora. RLS forzada, idempotencia por clave, versión para editar sin pisar cambios de otro equipo.
+- **API:** `/api/meals` (listar, crear), `/api/meals/[id]` (ver, editar, borrar), `/api/day` (balance del día), `/api/foods` (buscar y crear alimentos propios), `/api/water`. Escribir exige sesión, acceso vigente y consentimiento de datos de salud.
+- **Formas de registrar:** a mano (buscar alimentos), por texto («dos huevos con una marraqueta y un café con leche»), desde el plan («Me la comí tal cual» y «Comí algo distinto»), desde el asistente y desde la foto (siempre con revisión y confirmación; el asistente nunca dice que algo quedó guardado). Un alimento desconocido no se guarda en 0 kcal ni con valores inventados: se busca o se crea con datos de etiqueta.
+- **Pantalla Diario** (`/diario`) y **Hoy** con datos del servidor: consumido, restante y excedido (sin mensajes de culpa), comidas del plan marcadas al registrarlas.
+- **Agua real** (migración 012): sin meta universal, unidades configurables, aviso con enfermedad renal.
+- **Objetivos por día** (migración 011): los días pasados quedan con el objetivo que tenían; el entrenamiento retroactivo ajusta su día sin contar dos veces.
+- **Asistente con el diario real:** responde cuánto queda, proteínas, qué comí hoy y ayer, qué comer de once, con un resumen armado en el servidor; la memoria va delimitada como datos, no como órdenes.
+- **Fechas en America/Santiago** (`src/core/dates.ts`): ya no hay fecha fija; cambia a medianoche y respeta el cambio de hora.
+- **Varios dispositivos** (migración 013): el estado guarda versiones por sección; si dos equipos chocan, la app muestra «La guardada» o «Recuperar la de este equipo».
+- **Correcciones de la fase A:** con enfermedad renal, embarazo o lactancia o trastorno alimentario no se generan planes automáticos (derivación profesional); se puede retirar el consentimiento de datos de salud (exportar, eliminar y soporte siguen disponibles); `/dev/correos` apagado en producción siempre; `?q=` ya no envía solo; tokens de Google no se guardan; exportación v2 con diario, alimentos propios, objetivos y agua.
+- **Presupuesto de IA** (migración 014): reserva bajo candado antes de llamar al modelo y límites por persona que sobreviven a un reinicio. Los topes no cambiaron.
+- Pruebas: 227 unitarias (28 contra PostgreSQL 16 y 17 con dueño sin superusuario) y 79 de navegador. Gemini real no se probó.
+
 ## 0.7.0 — 13/12/2026 · Fase A: estabilización y seguridad
 
 Basado en la auditoría del 13/12/2026 (commit 7d3f807). Rama `claude/project-thread-rnp1ff`; no desplegado.

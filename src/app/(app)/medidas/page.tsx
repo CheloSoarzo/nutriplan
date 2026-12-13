@@ -1,17 +1,19 @@
 "use client";
 
+import { useToday } from "@/components/use-today";
 import { useState } from "react";
 import { Check, Info } from "lucide-react";
 import { usePrototype } from "@/components/prototype-provider";
 import { Button, Card, PageHeader, SectionTitle, cx } from "@/components/ui";
 import { MEASURE_FIELDS, anthropometricIndicators, type Measurement } from "@/core/body";
-import { TODAY } from "@/mocks/plan";
+
 import { shortDate } from "@/lib/format";
 
 const fmt = (n: number) => n.toLocaleString("es-CL", { maximumFractionDigits: 1 });
 
 // Medidas antropométricas del perfil: registro, indicadores derivados e historial
 export default function Medidas() {
+  const TODAY = useToday();
   const { measurements, addMeasurement } = usePrototype();
   const last = measurements[measurements.length - 1];
   const first = measurements[0];

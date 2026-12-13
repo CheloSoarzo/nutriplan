@@ -103,8 +103,17 @@ export async function sendMagicLinkMail(to: string, url: string) {
   console.log(`\n[eat4fun · correo de desarrollo] Enlace para ${to}:\n${url}\n`);
 }
 
+/**
+ * La página /dev/correos (enlaces de acceso en pantalla) solo existe fuera de producción, sin importar MAIL_MODE
+ * (corrección fase B). En una instalación de producción con correo local (pruebas en el propio equipo), el enlace
+ * queda solo en el archivo del servidor y en su terminal.
+ */
+export function devMailPageAllowed(env: Record<string, string | undefined> = process.env) {
+  return env.NODE_ENV !== "production";
+}
+
 /** Últimos correos de desarrollo (solo fuera de producción). */
 export async function devMails(limit = 20): Promise<DevMail[]> {
-  if (!devMailAllowed()) return [];
+  if (!devMailPageAllowed()) return [];
   return (await readLines<DevMail>(FILE)).slice(-limit).reverse();
 }

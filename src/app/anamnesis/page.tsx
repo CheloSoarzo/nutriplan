@@ -1,13 +1,14 @@
 "use client";
 
+import { useToday } from "@/components/use-today";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, Info, Lock } from "lucide-react";
 import { Button, Card, Chip, Toggle, cx } from "@/components/ui";
-import { TODAY } from "@/mocks/plan";
+
 import { formatNumber } from "@/core/nutrition";
-import { computeTargets, profileProblem, safetyFor, type BodyProfile, type Goal, type Sex } from "@/core/targets";
+import { PLAN_BLOCKED_TEXT, profileProblem, safetyFor, targetsFor, type BodyProfile, type Goal, type Sex } from "@/core/targets";
 import { rulesFor } from "@/core/restrictions";
 import { usePrototype } from "@/components/prototype-provider";
 
@@ -38,6 +39,7 @@ const STEPS = ["Objetivo", "Sobre ti", "Actividad", "Alimentación", "Salud", "P
 const PRIVACY_STEP = 5;
 
 export default function Anamnesis() {
+  const TODAY = useToday();
   const router = useRouter();
   const params = useSearchParams();
   const { body, setBody, ready } = usePrototype();
@@ -124,7 +126,7 @@ export default function Anamnesis() {
     updatedAt: new Date().toISOString(),
   };
   const problem = sex ? profileProblem(draft, TODAY) : "Elige el sexo para los cálculos.";
-  const plan = problem ? null : computeTargets(draft, TODAY);
+  const plan = problem ? null : targetsFor(draft, TODAY);
 
   const toggle = (list: string[], set: (v: string[]) => void, v: string) =>
     set(list.includes(v) ? list.filter((x) => x !== v) : [...list.filter((x) => x !== "Ninguna"), v]);
@@ -379,16 +381,22 @@ export default function Anamnesis() {
 
         {step === PRIVACY_STEP + 1 && (
           <>
-            <h1 className="mt-2 text-[28px] font-semibold leading-tight tracking-tight">Tu plan está listo</h1>
-            <p className="mt-2 text-[15px] text-ink-2">
-              Objetivo: <b className="text-ink">{goal.toLowerCase()}</b>. Cada día parte como descanso y cambia cuando agregas un entrenamiento:
-            </p>
+            <h1 className="mt-2 text-[28px] font-semibold leading-tight tracking-tight">
+              {safety?.planBlocked ? "Tu perfil está listo" : "Tu plan está listo"}
+            </h1>
+            {safety?.planBlocked ? (
+              <p className="mt-2 text-[15px] text-ink-2" data-testid="plan-bloqueado">{PLAN_BLOCKED_TEXT}</p>
+            ) : (
+              <p className="mt-2 text-[15px] text-ink-2">
+                Objetivo: <b className="text-ink">{goal.toLowerCase()}</b>. Cada día parte como descanso y cambia cuando agregas un entrenamiento:
+              </p>
+            )}
             {safety?.notices.map((n) => (
               <p key={n} className="mt-4 rounded-2xl bg-amber-500/15 p-3 text-[13px] text-amber-800 dark:text-amber-200">
                 {n}
               </p>
             ))}
-            {!plan && <p className="mt-4 text-[14px] text-danger">{problem} Vuelve al paso «Sobre ti».</p>}
+            {problem && <p className="mt-4 text-[14px] text-danger">{problem} Vuelve al paso «Sobre ti».</p>}
             <div className="mt-5 grid gap-2">
               {(plan
                 ? ([

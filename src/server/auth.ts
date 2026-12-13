@@ -86,8 +86,17 @@ function create() {
           }
         : {}),
     },
+    // Tokens de Google (corrección fase A → B): eat4fun solo usa Google para entrar, nunca llama a sus APIs en
+    // nombre de la persona. No se guardan los tokens de acceso, refresco ni identidad (los hooks de abajo los
+    // vacían) y, si alguno quedara, se cifra. Los tokens que ya estén en la base no se borran solos: ver
+    // docs/operacion/respaldos.md §6 (SQL opcional, con respaldo previo).
+    account: { encryptOAuthTokens: true },
     // Bloquea cuentas nuevas fuera de la lista también cuando entran con Google.
     databaseHooks: {
+      account: {
+        create: { before: async (account) => ({ data: stripTokens(account) }) },
+        update: { before: async (account) => ({ data: stripTokens(account) }) },
+      },
       user: {
         create: {
           before: async (user) => {
@@ -110,6 +119,14 @@ function create() {
       nextCookies(),
     ],
   });
+}
+
+/** Quita los tokens de proveedores externos antes de guardar la cuenta de acceso (no se usan). */
+export function stripTokens<T extends Record<string, unknown>>(account: T): T {
+  const out: Record<string, unknown> = { ...account };
+  for (const k of ["accessToken", "refreshToken", "idToken"]) if (k in out) out[k] = null;
+  for (const k of ["accessTokenExpiresAt", "refreshTokenExpiresAt"]) if (k in out) out[k] = null;
+  return out as T;
 }
 
 type Auth = ReturnType<typeof create>;

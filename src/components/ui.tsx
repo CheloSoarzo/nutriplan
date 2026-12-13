@@ -7,12 +7,12 @@ export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
 }
 
-export function Card({ children, className }: { children: React.ReactNode; className?: string }) {
+export function Card({ children, className, ...rest }: { children: React.ReactNode; className?: string } & Omit<React.HTMLAttributes<HTMLDivElement>, "className" | "children"> & { "data-testid"?: string }) {
   // El padding por defecto solo se aplica si la tarjeta no define el suyo (p-0, px-3, py-3…).
   const c = className ?? "";
   const p = /(^|\s)p-/.test(c);
   return (
-    <div className={cx("rounded-3xl border border-line bg-surface", !p && !/(^|\s)px-/.test(c) && "px-4", !p && !/(^|\s)py-/.test(c) && "py-4", className)}>
+    <div {...rest} className={cx("rounded-3xl border border-line bg-surface", !p && !/(^|\s)px-/.test(c) && "px-4", !p && !/(^|\s)py-/.test(c) && "py-4", className)}>
       {children}
     </div>
   );

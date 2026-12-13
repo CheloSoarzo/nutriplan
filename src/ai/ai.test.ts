@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PROFILE, type CommunicationProfile } from "@/core/personality";
 import { BODY_EVALS, MEASUREMENTS } from "@/mocks/demo";
-import { SEED_TRAININGS, TODAY, buildDay } from "@/mocks/plan";
+import { SEED_TRAININGS, buildDay, todayIso } from "@/mocks/plan";
+
+const TODAY = todayIso();
 import { mealMacros } from "@/lib/meals";
 import {
   allowedNumbers,

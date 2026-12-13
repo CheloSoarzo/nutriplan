@@ -6,6 +6,7 @@ import { Activity, ChevronRight, Cloud, Ruler, Image as ImageIcon, MessageSquare
 import { CommunicationEditor } from "@/components/communication-editor";
 import { AssistantMemory } from "@/components/assistant-memory";
 import { AccountData } from "@/components/account-data";
+import { HealthConsent } from "@/components/health-consent";
 import { clearUserData } from "@/lib/clear-user-data";
 import { usePrototype, type ThemePref } from "@/components/prototype-provider";
 import { Card, PageHeader, SectionTitle, Toggle, cx } from "@/components/ui";
@@ -96,6 +97,7 @@ export default function Ajustes() {
 
       <SectionTitle>Privacidad</SectionTitle>
       <Card className="divide-y divide-line p-0">
+        <HealthConsent />
         <Row icon={ImageIcon} title="Fotos de comida" sub="No se guardan: se usan para responderte y se descartan." />
         <Row
           icon={Cloud}

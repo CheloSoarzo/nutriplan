@@ -43,6 +43,8 @@ suite("cobro y activación con PostgreSQL (Mercado Pago simulado)", () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
     const { db } = await import("./db");
+    // Restos anonimizados de ejecuciones anteriores (migración 009 conserva pagos al borrar la cuenta de prueba).
+    await db().query(`delete from app.payment where user_id is null and provider_order_id like 'ORD%'`);
     await db().query(
       `insert into "user" (id, name, email, "emailVerified", "createdAt") values ($1, $1, $1 || '@ejemplo.cl', true, now() - interval '30 days')`,
       [U],
@@ -50,6 +52,8 @@ suite("cobro y activación con PostgreSQL (Mercado Pago simulado)", () => {
   });
   afterAll(async () => {
     const { db, closeDb } = await import("./db");
+    // Desde la migración 009 los pagos se conservan anonimizados al borrar la cuenta: se limpian los de la prueba.
+    await db().query(`delete from app.payment where user_id = $1`, [U]);
     await db().query(`delete from "user" where id = $1`, [U]);
     await closeDb();
     delete process.env.DATABASE_URL;

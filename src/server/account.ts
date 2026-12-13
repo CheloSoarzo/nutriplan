@@ -1,6 +1,7 @@
 // Derechos sobre los datos (P0-7, SEG-03): exportar todo lo de la cuenta y eliminarla.
 // La eliminación borra a la persona en "user"; las claves foráneas borran en cascada sesiones, cuentas de
-// acceso, perfil y estado, memoria, conversaciones, consumo de IA, consentimientos y habilitación.
+// acceso, perfil y estado, memoria, conversaciones, consumo de IA, consentimientos, habilitación y (fase B) diario
+// de comidas con sus ingredientes, alimentos propios, objetivos históricos y agua.
 // Los pagos quedan anonimizados (migración 009). Los respaldos diarios del servidor conservan copias hasta que
 // rotan (14 días según la configuración informada; ver docs/operacion/respaldos.md).
 import { db, asUser } from "./db";
@@ -31,9 +32,29 @@ export async function exportAccount(userId: string) {
     conversation: (await c.query("select role, content, created_at from app.conversation_turn order by position")).rows,
     consents: (await c.query("select kind, version, granted, created_at from app.consent order by created_at, id")).rows,
     aiUsage: (await c.query("select at, line->>'provider' as provider, line->>'mode' as mode from app.ai_usage order by at")).rows,
+    // Fase B: diario, alimentos propios, objetivos históricos y agua.
+    meals: (
+      await c.query(
+        `select id, to_char(consumed_on, 'YYYY-MM-DD') as fecha, to_char(consumed_time, 'HH24:MI') as hora, time_zone, slot, origin,
+                planned_meal_id, title, kcal, protein, carbs, fat, fiber, created_at, updated_at
+           from app.meal_log order by consumed_on, created_at`,
+      )
+    ).rows,
+    mealItems: (
+      await c.query(
+        "select meal_id, position, food_ref, name, grams, quantity, unit, per100, kcal, protein, carbs, fat, fiber, source, estimated from app.meal_log_item order by meal_id, position",
+      )
+    ).rows,
+    customFoods: (
+      await c.query("select name, protein, carbs, fat, fiber, label_kcal, basis, unit_name, unit_grams, source, estimated, created_at from app.custom_food order by created_at")
+    ).rows,
+    dailyTargets: (await c.query("select to_char(day, 'YYYY-MM-DD') as fecha, base, created_at, updated_at from app.daily_target order by day")).rows,
+    water: (
+      await c.query("select to_char(consumed_on, 'YYYY-MM-DD') as fecha, to_char(consumed_time, 'HH24:MI') as hora, ml, label, created_at from app.water_log order by consumed_on, created_at")
+    ).rows,
   }));
   return {
-    formato: "eat4fun-exportacion-v1",
+    formato: "eat4fun-exportacion-v2",
     generado: new Date().toISOString(),
     cuenta: user ? { id: user.id, nombre: user.name, correo: user.email, creada: user.createdAt, imagen: user.image } : null,
     accesos: logins.map((l) => ({ proveedor: l.providerId, desde: l.createdAt })),
@@ -44,6 +65,10 @@ export async function exportAccount(userId: string) {
     conversacion: own.conversation,
     consentimientos: own.consents,
     uso_de_ia: own.aiUsage,
+    diario_de_comidas: own.meals.map((m) => ({ ...m, alimentos: own.mealItems.filter((i) => i.meal_id === m.id) })),
+    alimentos_propios: own.customFoods,
+    objetivos_por_dia: own.dailyTargets,
+    agua: own.water,
   };
 }
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, Camera, Check, ImageIcon, Mic, ScanBarcode, ShieldCheck, Type, X, Zap } from "lucide-react";
+import { AlertTriangle, Search, Camera, Check, ImageIcon, Mic, ScanBarcode, ShieldCheck, Type, X, Zap } from "lucide-react";
 import { PlateArt } from "@/components/plate-art";
 import { Button, Card, Chip, DemoBadge, MacroInline, Toggle, cx } from "@/components/ui";
 import { localParser, mockSpeech } from "@/adapters/ai";
@@ -21,8 +21,8 @@ const MODES: { id: Mode; label: string; icon: typeof Camera }[] = [
   { id: "codigo", label: "Código", icon: ScanBarcode },
 ];
 
-// Pantalla 10 — Registro rápido. En producción solo el texto (cálculo real con el catálogo); la foto se lee en el
-// asistente (IA real, con permiso). Voz, código de barras y los otros tipos de foto solo en demostración (P0-2).
+// Pantalla 10 — Registro rápido. En producción: texto (cálculo real con el catálogo), búsqueda manual y la foto en
+// el asistente (IA real, con permiso), todo con confirmación editable antes de guardar en el diario. Voz, código de barras y los otros tipos de foto solo en demostración (P0-2).
 export function Capture({ demo }: { demo: boolean }) {
   const params = useSearchParams();
   const router = useRouter();
@@ -30,6 +30,8 @@ export function Capture({ demo }: { demo: boolean }) {
   const asked = params.get("modo") as Mode;
   const mode = modes.some((m) => m.id === asked) ? asked : demo ? "camara" : "texto";
   const kind = (params.get("tipo") as CamKind) || "plato";
+  // Fecha y momento elegidos desde el diario («Agregar a almuerzo») viajan hasta la confirmación.
+  const extra = ["fecha", "momento"].map((k) => (params.get(k) ? `&${k}=${encodeURIComponent(params.get(k)!)}` : "")).join("");
 
   return (
     <main className="pt-[max(env(safe-area-inset-top),14px)]">
@@ -57,9 +59,16 @@ export function Capture({ demo }: { demo: boolean }) {
         ))}
       </div>
 
+      <Link
+        href={`/registro/resultado?origen=manual${extra}`}
+        className="mt-3 flex h-11 items-center justify-center gap-1.5 rounded-2xl border border-line text-[14px] font-semibold"
+      >
+        <Search className="size-4" /> Buscar alimentos y registrar a mano
+      </Link>
+
       {mode === "camara" && (demo ? <CameraMode kind={kind} /> : <PhotoToAssistant />)}
       {mode === "voz" && <VoiceMode auto={params.get("auto") === "1"} />}
-      {mode === "texto" && <TextMode />}
+      {mode === "texto" && <TextMode extra={extra} />}
       {mode === "codigo" && <BarcodeMode />}
     </main>
   );
@@ -366,9 +375,9 @@ function VoiceMode({ auto }: { auto: boolean }) {
   );
 }
 
-function TextMode() {
+function TextMode({ extra }: { extra: string }) {
   const router = useRouter();
-  const [text, setText] = useState("Dos huevos con palta y una marraqueta");
+  const [text, setText] = useState("");
   const items = localParser.parse(text);
   return (
     <div className="mt-5">
@@ -382,8 +391,9 @@ function TextMode() {
       <p className="mt-2 px-1 text-[12px] text-ink-3">Se entiende en el teléfono, sin enviar el texto a una IA.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {items.map((i) => (
-          <Chip key={i.label} tone="accent">
-            {i.label} · {i.grams} g
+          <Chip key={i.label} tone={i.foodId ? "accent" : "warn"}>
+            {i.label}
+            {i.foodId ? ` · ${i.grams} g` : " · sin datos"}
           </Chip>
         ))}
         {items.length === 0 && <span className="text-[13px] text-ink-3">Aún no reconozco alimentos en el texto.</span>}
@@ -391,7 +401,7 @@ function TextMode() {
       <Button
         disabled={items.length === 0}
         className="mt-6 w-full"
-        onClick={() => router.push(`/registro/resultado?origen=texto&texto=${encodeURIComponent(text)}`)}
+        onClick={() => router.push(`/registro/resultado?origen=texto&texto=${encodeURIComponent(text)}${extra}`)}
       >
         Revisar y confirmar
       </Button>

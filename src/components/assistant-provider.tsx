@@ -7,10 +7,16 @@ import {
   useEffect,
   useState,
 } from "react";
-import { currentWeight } from "@/lib/body-now";
+import { useRouter } from "next/navigation";
 import { usePrototype } from "./prototype-provider";
-import { TODAY } from "@/mocks/plan";
-import type { AssistantReply } from "@/ai/types";
+import type { AssistantAction, AssistantReply } from "@/ai/types";
+
+/** Propuesta de registro del asistente → pantalla de confirmación editable (nada se guarda sin confirmar). */
+export function proposalHref(a: Extract<AssistantAction, { kind: "logMeal" }>): string {
+  const json = JSON.stringify({ date: a.date, slot: a.slot, origin: a.origin, items: a.items });
+  const b64 = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return `/registro/resultado?propuesta=${b64}`;
+}
 
 /** `local` = no quedó guardado en el servidor (por ejemplo, un error de conexión). */
 export type ChatMsg = {
@@ -44,18 +50,8 @@ const AssistantContext = createContext<Ctx | null>(null);
 
 // Conversación compartida entre el dashboard y la pantalla del asistente. Vive en memoria: no se guarda en el teléfono.
 export function AssistantProvider({ children }: { children: React.ReactNode }) {
-  const {
-    profile,
-    trainings,
-    bodyEvals,
-    measurements,
-    mealOverrides,
-    setMealOverride,
-    addTraining,
-    aiCloudConsent,
-    targets,
-    body,
-  } = usePrototype();
+  const { setMealOverride, addTraining } = usePrototype();
+  const router = useRouter();
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState<ProviderInfo | null>(null);
@@ -99,18 +95,8 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
           cache: "no-store",
           body: JSON.stringify({
             message: q,
+            // El contexto (perfil, objetivos, diario, agua) lo arma el servidor: el teléfono solo manda el mensaje.
             ...(image ? { image } : {}),
-            snapshot: {
-              today: TODAY,
-              trainings,
-              bodyEvals,
-              measurements,
-              overrides: mealOverrides,
-              targets,
-              weightKg: currentWeight(body, bodyEvals, measurements),
-              competition: body?.competition ?? null,
-            },
-            profile,
           }),
         });
         const json = (await res.json().catch(() => null)) as {
@@ -132,22 +118,14 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
         setBusy(false);
       }
     },
-    [
-      busy,
-      trainings,
-      bodyEvals,
-      measurements,
-      mealOverrides,
-      profile,
-      aiCloudConsent,
-      targets,
-      body,
-    ],
+    [busy],
   );
 
   const apply = (msgIndex: number, actionIndex: number) => {
     const a = msgs[msgIndex]?.reply?.actions[actionIndex];
     if (!a || msgs[msgIndex].applied?.includes(actionIndex)) return;
+    // Registrar no se marca como aplicado aquí: se abre la confirmación y solo el servidor confirma el guardado.
+    if (a.kind === "logMeal") return router.push(proposalHref(a));
     if (a.kind === "swap") setMealOverride(a.mealId, a.meal);
     else addTraining(a.training);
     setMsgs((all) =>

@@ -7,9 +7,11 @@ import { DEFAULT_PROFILE, type CommunicationProfile } from "@/core/personality";
 const NEW_PROFILE: CommunicationProfile = { ...DEFAULT_PROFILE, name: "", nickname: "" };
 import type { Training } from "@/core/day-type";
 import type { DayType, Macros } from "@/core/nutrition";
-import { computeTargets, profileProblem, safetyFor, type BodyProfile, type Safety } from "@/core/targets";
+import { safetyFor, targetsFor, type BodyProfile, type Safety } from "@/core/targets";
 import { rulesFor, type FoodRules } from "@/core/restrictions";
-import { TARGETS, TODAY, buildDay, type PlanDay, type PlannedMeal } from "@/mocks/plan";
+import { TARGETS, buildDay, type PlanDay, type PlannedMeal } from "@/mocks/plan";
+import { useToday } from "./use-today";
+import { diaryChanged } from "./diary-client";
 import type { BodyEval, Measurement } from "@/core/body";
 
 export type ThemePref = "system" | "light" | "dark";
@@ -55,6 +57,19 @@ type Ctx = {
   aiCloudConsent: boolean;
   /** Cambia el permiso en el servidor; true si quedó registrado. */
   setAiCloudConsent: (v: boolean) => Promise<boolean>;
+  /** Consentimiento vigente para tratar datos de salud (sin él no se procesa nada nuevo). */
+  healthConsent: boolean;
+  /** Revoca u otorga el consentimiento de datos de salud en el servidor; true si quedó registrado. */
+  setHealthConsent: (v: boolean) => Promise<boolean>;
+  /** Sin plan calórico automático por una situación de salud (se deriva a un profesional). */
+  planBlocked: boolean;
+  /** Medidas habituales de agua de la persona (vaso, botella…). */
+  hydrationUnits: { name: string; ml: number }[];
+  setHydrationUnits: (u: { name: string; ml: number }[]) => void;
+  /** Otro dispositivo guardó antes: claves en conflicto, lo guardado y lo que esta pantalla intentó guardar. */
+  conflict: { keys: string[]; mine: Record<string, unknown> } | null;
+  /** Resuelve el conflicto: "mio" vuelve a guardar lo de esta pantalla; "guardado" se queda con lo del servidor. */
+  resolveConflict: (keep: "mio" | "guardado") => void;
 };
 
 const byDate = <T extends { date: string }>(list: T[]) => [...list].sort((a, b) => a.date.localeCompare(b.date));
@@ -76,12 +91,29 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
   const [measurements, setMeasurements] = useState<Measurement[]>([]);
   const [mealOverrides, setMealOverrides] = useState<Record<string, PlannedMeal>>({});
   const [aiCloudConsent, setAiCloudConsentState] = useState(false);
+  const [healthConsent, setHealthConsentState] = useState(false);
+  const [hydrationUnits, setHydrationUnitsState] = useState<{ name: string; ml: number }[]>([]);
+  const [conflict, setConflict] = useState<Ctx["conflict"]>(null);
+  /** Versión de cada clave según el servidor: se manda con cada cambio para no pisar otro dispositivo. */
+  const versions = useRef<Record<string, number>>({});
+  const TODAY = useToday();
   const [saveState, setSaveState] = useState<Ctx["saveState"]>("idle");
   const pending = useRef<Record<string, unknown>>({});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const retry = useRef<ReturnType<typeof setTimeout> | null>(null);
   const attempts = useRef(0);
   const inFlight = useRef<Promise<boolean> | null>(null);
+
+  /** Pone en pantalla valores que vienen del servidor (conflicto) o que se recuperan. */
+  const applyServer = (st: Record<string, unknown>) => {
+    if ("body" in st && st.body) setBodyState(st.body as BodyProfile);
+    if ("profile" in st && st.profile) setProfileState({ ...NEW_PROFILE, ...(st.profile as Partial<CommunicationProfile>) });
+    if (Array.isArray(st.trainings)) setTrainingsState(st.trainings as Training[]);
+    if (Array.isArray(st.bodyEvals)) setBodyEvals(st.bodyEvals as BodyEval[]);
+    if (Array.isArray(st.measurements)) setMeasurements(st.measurements as Measurement[]);
+    if ("overrides" in st && st.overrides) setMealOverrides(st.overrides as Record<string, PlannedMeal>);
+    if ("hydration" in st && (st.hydration as { units?: unknown })?.units) setHydrationUnitsState((st.hydration as { units: { name: string; ml: number }[] }).units);
+  };
 
   useEffect(() => {
     try {
@@ -93,7 +125,11 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
     let alive = true;
     const consent = fetch("/api/consent", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => alive && j?.consents && setAiCloudConsentState(!!j.consents.ia_nube?.granted))
+      .then((j) => {
+        if (!alive || !j?.consents) return;
+        setAiCloudConsentState(!!j.consents.ia_nube?.granted);
+        setHealthConsentState(!!j.consents.datos_salud?.current);
+      })
       .catch(() => {});
     const state = fetch("/api/state", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -101,6 +137,8 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
         if (!alive || !j?.state) return;
         const st = j.state;
         setSignedIn(true);
+        versions.current = j.versions ?? {};
+        if (st.hydration?.units) setHydrationUnitsState(st.hydration.units);
         if (st.body) setBodyState(st.body);
         if (st.profile) setProfileState({ ...NEW_PROFILE, ...st.profile });
         if (Array.isArray(st.trainings)) setTrainingsState(st.trainings);
@@ -130,12 +168,31 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
         fetch("/api/state", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(patch),
+          body: JSON.stringify({ patch, base: Object.fromEntries(Object.keys(patch).map((k) => [k, versions.current[k] ?? 0])) }),
         }),
       )
-      .then((r) => {
+      .then(async (r) => {
+        if (r.status === 409) {
+          // Otro dispositivo guardó antes: no se pisa. Se muestra lo guardado y se ofrece recuperar lo propio.
+          const j = await r.json().catch(() => null);
+          if (j?.versions) versions.current = { ...versions.current, ...j.versions };
+          if (j?.state) applyServer(j.state);
+          const keys: string[] = j?.conflicts ?? Object.keys(patch);
+          const others = Object.fromEntries(Object.entries(patch).filter(([k]) => !keys.includes(k)));
+          setConflict({ keys, mine: Object.fromEntries(keys.map((k) => [k, patch[k]])) });
+          setSaveState("error");
+          if (Object.keys(others).length) {
+            pending.current = { ...others, ...pending.current };
+            setTimeout(() => void send(), 0);
+          }
+          return false;
+        }
         if (!r.ok) throw new Error(String(r.status));
+        const j = await r.json().catch(() => null);
+        if (j?.versions) versions.current = { ...versions.current, ...j.versions };
         attempts.current = 0;
+        // Entrenamientos o perfil guardados cambian el objetivo del día: Hoy y el diario lo vuelven a pedir.
+        if (patch.trainings !== undefined || patch.body !== undefined) diaryChanged();
         if (!Object.keys(pending.current).length) setSaveState("saved");
         return true;
       })
@@ -185,7 +242,7 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
         void fetch("/api/state", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(patch),
+          body: JSON.stringify({ patch, base: Object.fromEntries(Object.keys(patch).map((k) => [k, versions.current[k] ?? 0])) }),
           keepalive: true,
         }).catch(() => {
           pending.current = { ...patch, ...pending.current };
@@ -220,7 +277,7 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
     return () => mq.removeEventListener("change", fn);
   }, [theme, applyTheme]);
 
-  const targets = useMemo(() => (body && !profileProblem(body, TODAY) ? computeTargets(body, TODAY) : null), [body]);
+  const targets = useMemo(() => targetsFor(body, TODAY), [body, TODAY]);
 
   /** El perfil se guarda sin agrupar y se espera al servidor, que lo valida (edad, peso, estatura…). */
   const setBody = async (b: BodyProfile): Promise<string | null> => {
@@ -230,15 +287,25 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
       const r = await fetch("/api/state", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body: b }),
+        body: JSON.stringify({ patch: { body: b }, base: { body: versions.current.body ?? 0 } }),
       });
+      if (r.status === 409) {
+        const j = await r.json().catch(() => null);
+        if (j?.versions) versions.current = { ...versions.current, ...j.versions };
+        if (j?.state?.body) setBodyState(j.state.body);
+        setSaveState("error");
+        return "Tu perfil cambió en otro dispositivo. Te mostramos la versión guardada: revisa y vuelve a guardar.";
+      }
       if (!r.ok) {
         setSaveState("error");
         const j = await r.json().catch(() => null);
         return (j?.error as string) ?? "No pudimos guardar tu perfil. Revisa tu conexión e inténtalo de nuevo.";
       }
+      const j = await r.json().catch(() => null);
+      if (j?.versions) versions.current = { ...versions.current, ...j.versions };
       setBodyState(b);
       setSaveState("saved");
+      diaryChanged();
       return null;
     } catch {
       setSaveState("error");
@@ -310,6 +377,36 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
       return false;
     }
   };
+  const setHealthConsent = async (v: boolean) => {
+    try {
+      const r = await fetch("/api/consent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "datos_salud", granted: v }),
+      });
+      if (!r.ok) return false;
+      const j = await r.json();
+      setHealthConsentState(!!j.consents?.datos_salud?.current);
+      setAiCloudConsentState(!!j.consents?.ia_nube?.granted);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const setHydrationUnits = (u: { name: string; ml: number }[]) => {
+    setHydrationUnitsState(u);
+    void save("hydration", { units: u });
+  };
+  const resolveConflict = (keep: "mio" | "guardado") => {
+    const c = conflict;
+    setConflict(null);
+    if (!c) return;
+    if (keep === "mio") {
+      applyServer(c.mine);
+      for (const [k, v] of Object.entries(c.mine)) pending.current[k] = v;
+      void send();
+    } else setSaveState("saved");
+  };
   const rules = useMemo(() => rulesFor(body), [body]);
   const safety = useMemo(() => (body ? safetyFor(body) : null), [body]);
 
@@ -345,6 +442,13 @@ export function PrototypeProvider({ children }: { children: React.ReactNode }) {
         setMealOverride,
         aiCloudConsent,
         setAiCloudConsent,
+        healthConsent,
+        setHealthConsent,
+        planBlocked: !!safety?.planBlocked,
+        hydrationUnits,
+        setHydrationUnits,
+        conflict,
+        resolveConflict,
       }}
     >
       {children}
@@ -360,6 +464,8 @@ export function usePrototype(): Ctx {
 
 /** Día del plan calculado con los entrenamientos que la persona agregó y las comidas que cambió. */
 export function useDay(date: string): PlanDay {
-  const { trainings, mealOverrides, targets, rules } = usePrototype();
-  return buildDay(date, trainings, mealOverrides, targets ?? TARGETS, rules);
+  const { trainings, mealOverrides, targets, rules, planBlocked } = usePrototype();
+  const day = buildDay(date, trainings, mealOverrides, targets ?? TARGETS, rules);
+  // Sin plan automático (situación de salud): no se muestra ninguna minuta ni objetivo de ejemplo.
+  return planBlocked ? { ...day, meals: [], notices: undefined } : day;
 }

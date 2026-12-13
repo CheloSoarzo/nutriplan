@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { currentUser, enabledProviders } from "@/server/auth";
-import { devMailAllowed, mailMode } from "@/server/mail";
+import { devMailPageAllowed, mailMode } from "@/server/mail";
 import { SignInForm } from "./sign-in-form";
 
 // Inicio de sesión (Etapa B): Google y enlace por correo. Apple aparece preparado, pero apagado.
@@ -30,7 +30,7 @@ export default async function Entrar({
       <SignInForm
         google={on.google}
         apple={on.apple}
-        devMail={devMailAllowed() && mailMode() === "local"}
+        devMail={devMailPageAllowed() && mailMode() === "local"}
       />
     </main>
   );

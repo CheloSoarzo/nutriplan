@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { test as base, expect, type Page } from "@playwright/test";
 import { computeTargets, type BodyProfile } from "../../src/core/targets";
 import { todayIso } from "../../src/mocks/plan";
@@ -26,6 +28,30 @@ export const E2E_BODY: BodyProfile = {
 export const E2E_TARGETS = computeTargets(E2E_BODY, todayIso());
 export const kcal = (n: number) => n.toLocaleString("es-CL");
 
+/**
+ * Enlace mágico del correo local. Desde la fase B /dev/correos no existe en producción (las pruebas corren con
+ * `npm run start`), así que se lee el archivo que el servidor escribe en su propio disco (.data/correos-dev.jsonl).
+ */
+export async function magicLinkFor(email: string): Promise<string> {
+  const file = path.join(process.env.E4F_DATA_DIR ?? path.join(process.cwd(), ".data"), "correos-dev.jsonl");
+  for (let i = 0; i < 40; i++) {
+    const lines = existsSync(file) ? readFileSync(file, "utf8").trim().split("\n") : [];
+    const hit = lines
+      .reverse()
+      .map((l) => {
+        try {
+          return JSON.parse(l) as { to: string; url: string };
+        } catch {
+          return null;
+        }
+      })
+      .find((m) => m?.to === email);
+    if (hit) return hit.url;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`No llegó el enlace para ${email}`);
+}
+
 /** Inicia sesión con enlace mágico (correo local de desarrollo). Devuelve el correo; no completa el perfil. */
 export async function signIn(page: Page, email = `e2e_${Date.now()}_${process.pid}_${++n}@ejemplo.cl`) {
   const r = await page.request.post("/api/auth/sign-in/magic-link", {
@@ -33,10 +59,7 @@ export async function signIn(page: Page, email = `e2e_${Date.now()}_${process.pi
     headers: { origin: "http://localhost:3000" },
   });
   expect(r.ok()).toBe(true);
-  await page.goto("/dev/correos");
-  const link = page.locator("li", { hasText: email }).getByRole("link", { name: "Entrar con este enlace" }).first();
-  const href = await link.getAttribute("href");
-  await page.goto(href!);
+  await page.goto(await magicLinkFor(email));
   // Cuenta nueva: el servidor la manda a completar el perfil; una cuenta completa entra a Hoy.
   await expect(page).toHaveURL(/\/(hoy|anamnesis)/);
   return email;
@@ -65,3 +88,15 @@ export const test = base.extend<{ page: Page }>({
   },
 });
 export { expect };
+
+/**
+ * Escribe en el asistente y envía. Desde la fase B un enlace /asistente?q= solo deja el texto escrito (no se envía
+ * solo): la prueba confirma eso y luego toca «Enviar», como la persona.
+ */
+export async function ask(page: Page, text: string) {
+  await page.goto("/asistente?q=" + encodeURIComponent(text));
+  const box = page.getByRole("textbox", { name: "Mensaje para el asistente" });
+  await expect(box).toHaveValue(text);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Enviar", exact: true }).click();
+}

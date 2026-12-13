@@ -23,7 +23,11 @@ export interface SpeechToText {
   transcribe(input: { audioRef: string }): Promise<string>;
 }
 
-export type ParsedItem = { label: string; foodId?: string; grams: number };
+/**
+ * Alimento reconocido en un texto. Sin foodId = no está en el catálogo: se informa (nunca se omite ni se le
+ * asignan calorías) para que la persona lo busque o lo cree. grams solo si se conoce (catálogo o «150 g»).
+ */
+export type ParsedItem = { label: string; foodId?: string; grams?: number; count?: number };
 
 export interface MealTextParser {
   parse(text: string): ParsedItem[];
@@ -126,36 +130,46 @@ const QUANTITIES: { re: RegExp; factor: number }[] = [
   { re: /\btres\b/, factor: 3 },
 ];
 
+/** Palabras que no son alimentos (verbos de comer, artículos, cantidades). */
+const FILLER = /\b(me|comi|comimos|almorce|desayune|cene|once|tome|tomamos|hoy|ayer|en|el|la|los|las|un|una|unos|unas|de|del|al|medio|media|dos|tres|cuatro|plato|porcion|poquito|algo|tambien|despues|luego|y|solo|un poco)\b/g;
+/** Platos compuestos que no se deben partir en «con» (se tratan como un alimento a resolver). */
+const COMPOSITE = [/cafe con leche/, /\bte con leche/, /pan con palta/];
+/** Platos del catálogo cuyo nombre lleva «con» (no se parten). */
+const DISHES = [/porotos? con riendas/];
+
 export const localParser: MealTextParser = {
   parse(text) {
-    const parts = plain(text)
-      .split(/,|;|\n| y | con /)
-      .map((p) => p.trim())
+    let src = plain(text);
+    // Protege los platos compuestos para no partirlos («café con leche» ≠ café + 250 ml de leche).
+    for (const re of [...COMPOSITE, ...DISHES]) src = src.replace(re, (m) => m.replace(/ con /g, " __con__ "));
+    const parts = src
+      .split(/,|;|\n|\.| y | con /)
+      .map((p) => p.replace(/ __con__ /g, " con ").trim())
       .filter(Boolean);
     const out: ParsedItem[] = [];
     for (const part of parts) {
-      const hit = KEYWORDS.find((k) => k.re.test(part));
+      const composite = COMPOSITE.some((re) => re.test(part));
+      const hit = composite ? undefined : KEYWORDS.find((k) => k.re.test(part));
       // Gramos explícitos («arroz 150 g»), por ejemplo los que estima la IA al mirar una foto.
-      const g = part.match(/(\d{1,4}(?:[.,]\d+)?)\s*(?:g|gr|grs|gramos)\b/);
-      const grams = g
-        ? Math.min(
-            1500,
-            Math.max(1, Math.round(Number(g[1].replace(",", ".")))),
-          )
-        : null;
+      const g = part.match(/(\d{1,4}(?:[.,]\d+)?)\s*(?:g|gr|grs|gramos|ml)\b/);
+      const grams = g ? Math.min(1500, Math.max(1, Math.round(Number(g[1].replace(",", "."))))) : null;
+      const q = QUANTITIES.find((q) => q.re.test(part));
+      const factor = q?.factor ?? 1;
       if (!hit) {
-        // Sin datos en el catálogo: se informa, sin inventarle valores.
-        if (grams) out.push({ label: part.replace(g![0], "").trim(), grams });
+        // Sin datos en el catálogo: se informa con su nombre, sin inventarle valores.
+        const name = (g ? part.replace(g[0], "") : part).replace(FILLER, " ").replace(/\d+/g, " ").replace(/\s+/g, " ").trim();
+        if (name.replace(/[^a-z]/g, "").length < 3) continue;
+        if (out.some((o) => !o.foodId && o.label.toLowerCase() === name)) continue;
+        out.push({ label: name[0].toUpperCase() + name.slice(1), ...(grams ? { grams } : {}), ...(q && !grams ? { count: factor } : {}) });
         continue;
       }
       const f = CATALOG[hit.foodId];
-      const q = QUANTITIES.find((q) => q.re.test(part));
-      const factor = q?.factor ?? 1;
       if (out.some((o) => o.foodId === hit.foodId)) continue;
       out.push({
         label: f.name,
         foodId: f.id,
         grams: grams ?? Math.round(f.usualPortion * factor),
+        ...(grams ? {} : { count: factor }),
       });
     }
     return out;

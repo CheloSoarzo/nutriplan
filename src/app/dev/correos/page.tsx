@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { devMailAllowed, devMails } from "@/server/mail";
+import { devMailPageAllowed, devMails } from "@/server/mail";
 
 // Buzón de desarrollo: los enlaces mágicos que se "enviaron" sin salir a internet. No existe en producción.
 export const dynamic = "force-dynamic";
 
 export default async function CorreosDev() {
-  if (!devMailAllowed()) notFound();
+  if (!devMailPageAllowed()) notFound();
   const mails = await devMails();
   return (
     <main className="mx-auto max-w-md px-6 py-10">

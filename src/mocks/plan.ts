@@ -5,6 +5,7 @@ import { fitPortions } from "@/core/fit";
 import { food } from "@/mocks/catalog";
 import { compatibleMeal, itemsProblem, NO_RULES, type FoodRules } from "@/core/restrictions";
 import { SWAPS } from "@/ai/swaps";
+import { daysBetween, localDate } from "@/core/dates";
 
 // Minutas base y armado del día. Los objetivos se calculan con los datos de la persona (core/targets.ts);
 // TARGETS queda como valor de referencia cuando aún no completa su perfil.
@@ -295,12 +296,10 @@ function menuFor(type: DayType, variant: number): PlannedMeal[] {
   }
 }
 
-/** Fecha de hoy en Chile (yyyy-mm-dd). */
+/** Fecha de hoy en la zona de la app (America/Santiago por defecto). Se calcula en cada llamada, nunca al iniciar. */
 export function todayIso(now = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  return localDate(now);
 }
-
-export const TODAY = todayIso();
 
 /** Lunes a domingo de la semana que contiene la fecha. */
 export function weekOf(date: string): string[] {
@@ -309,15 +308,9 @@ export function weekOf(date: string): string[] {
   return Array.from({ length: 7 }, (_, i) => new Date(monday.getTime() + i * 86400000).toISOString().slice(0, 10));
 }
 
-/** Días entre dos fechas ISO. */
-export function daysBetween(a: string, b: string) {
-  return Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
-}
+export { daysBetween };
 
 const WEEKDAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
-
-/** Semana visible en la minuta: lunes a domingo de la semana actual. */
-export const WEEK_DATES = weekOf(TODAY);
 
 /** Construye el día. `overrides` = comidas que la persona cambió (ya ajustadas por el sistema a los mismos macros). */
 export function buildDay(

@@ -1,5 +1,6 @@
 "use client";
 
+import { useToday } from "@/components/use-today";
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -9,7 +10,7 @@ import { dayTypeFor, type Training } from "@/core/day-type";
 import { CalendarPlus, ChevronLeft, ChevronRight, Dumbbell, Flag, Plus, Ruler, Trash2, UtensilsCrossed } from "lucide-react";
 import { Card, PageHeader, SectionTitle, Segmented, cx } from "@/components/ui";
 import { DAY_TYPE_LABEL, type DayType } from "@/core/nutrition";
-import { TODAY } from "@/mocks/plan";
+
 import type { BodyEval } from "@/core/body";
 import { competitionPrep } from "@/core/sport-fuel";
 import { FuelSteps } from "@/components/fuel-steps";
@@ -60,6 +61,7 @@ export default function Calendario() {
 }
 
 function Cal() {
+  const TODAY = useToday();
   const dia = useSearchParams().get("dia");
   const { trainings, removeTraining, bodyEvals, measurements, body } = usePrototype();
   const weight = currentWeight(body, bodyEvals, measurements) ?? 70;

@@ -1,5 +1,6 @@
 "use client";
 
+import { useToday } from "@/components/use-today";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Camera, ChevronDown, FileText, Loader2, ShieldCheck, Upload } from "lucide-react";
@@ -9,7 +10,7 @@ import { InsightList } from "@/components/insights";
 import { readImageText } from "@/adapters/ocr";
 import { interpretEval } from "@/core/body";
 import { parseBodyReport, toBodyEval, type ParsedReport, type ReportKey } from "@/core/report-parser";
-import { TODAY } from "@/mocks/plan";
+
 import { longDate } from "@/lib/format";
 
 const LABELS: Record<ReportKey, { label: string; unit: string }> = {
@@ -37,6 +38,7 @@ const show = (v: number) => String(v).replace(".", ",");
 
 // Agregar evaluación de bioimpedancia: foto del informe → lectura local (OCR en el teléfono) → revisar → interpretación → guardar
 export default function AgregarInbody() {
+  const TODAY = useToday();
   const router = useRouter();
   const { bodyEvals, addBodyEval } = usePrototype();
   const [step, setStep] = useState<Step>("subir");

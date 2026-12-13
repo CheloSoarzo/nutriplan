@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ageOn, computeTargets, profileProblem, type BodyProfile } from "./targets";
-import { DAY_FACTOR, restingKcal, safetyFor, sanitizeBody } from "./targets";
+import { DAY_FACTOR, restingKcal, safetyFor, sanitizeBody, targetsFor } from "./targets";
 import { isFeasible } from "./nutrition";
 
 const base: BodyProfile = {
@@ -62,17 +62,27 @@ describe("seguridad nutricional (SEG-10)", () => {
     expect(t.descanso.kcal).toBeGreaterThanOrEqual(Math.round(restingKcal(p, T) * DAY_FACTOR.descanso) - 20);
   });
 
-  it("embarazo, lactancia o trastorno alimentario: nunca déficit", () => {
-    for (const h of ["Embarazo o lactancia", "Trastorno alimentario (actual o pasado)"]) {
+  it("embarazo, lactancia, trastorno alimentario o enfermedad renal: sin plan calórico automático", () => {
+    for (const h of ["Embarazo o lactancia", "Trastorno alimentario (actual o pasado)", "Enfermedad renal"]) {
       const p = { ...base, health: [h] };
-      expect(safetyFor(p).noDeficit).toBe(true);
-      expect(computeTargets(p, T).descanso.kcal).toBeGreaterThanOrEqual(computeTargets({ ...base, goal: "Comer mejor" }, T).descanso.kcal - 20);
+      const s = safetyFor(p);
+      expect(s.planBlocked).toBe(true);
+      expect(s.noDeficit).toBe(true);
+      expect(s.notices.join(" ")).toMatch(/médico|profesional|equipo de salud|nutricionista/);
+      expect(targetsFor(p, T)).toBeNull();
     }
   });
 
-  it("enfermedad renal: proteína de referencia general, no la deportiva", () => {
-    const t = computeTargets({ ...base, goal: "Ganar músculo", health: ["Enfermedad renal"] }, T);
-    expect(t.descanso.protein).toBeLessThanOrEqual(Math.round(62 * 0.8) + 5);
+  it("enfermedad renal: no se entrega ninguna meta de proteína (se deriva)", () => {
+    const p = { ...base, goal: "Ganar músculo" as const, health: ["Enfermedad renal"] };
+    expect(targetsFor(p, T)).toBeNull();
+    expect("proteinPerKg" in safetyFor(p)).toBe(false);
+  });
+
+  it("diabetes o hipertensión: plan general con aviso, no bloqueado", () => {
+    const p = { ...base, health: ["Diabetes"] };
+    expect(safetyFor(p).planBlocked).toBe(false);
+    expect(targetsFor(p, T)).not.toBeNull();
   });
 
   it("el servidor valida el perfil: menores, datos absurdos y objetivo inválido", () => {

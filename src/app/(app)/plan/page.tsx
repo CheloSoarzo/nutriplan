@@ -1,5 +1,6 @@
 "use client";
 
+import { useToday } from "@/components/use-today";
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -13,7 +14,8 @@ import { FuelSteps } from "@/components/fuel-steps";
 import { fuelPlan } from "@/core/sport-fuel";
 import { DAY_TYPE_LABEL, formatNumber } from "@/core/nutrition";
 import { dayPlanned } from "@/lib/meals";
-import { TARGETS, TODAY, buildDay, weekOf } from "@/mocks/plan";
+import { TARGETS, buildDay, weekOf } from "@/mocks/plan";
+import { PlanBlockedCard } from "@/components/diary-ui";
 import { shortDate } from "@/lib/format";
 import { currentWeight } from "@/lib/body-now";
 
@@ -27,8 +29,9 @@ export default function Plan() {
 }
 
 function Minuta() {
+  const TODAY = useToday();
   const dia = useSearchParams().get("dia");
-  const { trainings, bodyEvals, measurements, body, mealOverrides, targets, rules } = usePrototype();
+  const { trainings, bodyEvals, measurements, body, mealOverrides, targets, rules, planBlocked } = usePrototype();
   const weight = currentWeight(body, bodyEvals, measurements) ?? 70;
   const [adding, setAdding] = useState(false);
   const selected = dia && /^\d{4}-\d{2}-\d{2}$/.test(dia) ? dia : TODAY;
@@ -46,6 +49,11 @@ function Minuta() {
           { href: "/plan/calendario", label: "Calendario" },
         ]}
       />
+      {planBlocked ? (
+        // Sin plan automático por una situación de salud: no se muestra ninguna minuta ni objetivo de ejemplo.
+        <PlanBlockedCard />
+      ) : (
+      <>
       <ProfileNotice extra={day.notices} />
 
       <div className="mt-3 grid grid-cols-2 gap-2">
@@ -134,6 +142,8 @@ function Minuta() {
           <MealCard key={m.id} meal={m} showSwap />
         ))}
       </div>
+      </>
+      )}
     </main>
   );
 }

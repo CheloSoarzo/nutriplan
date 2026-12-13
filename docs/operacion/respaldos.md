@@ -88,3 +88,73 @@ docker compose -f /opt/eat4fun/docker-compose.yml exec -T postgres psql -U eat4f
    `app.usage_lines`, borrar en `"user"` para eliminar cuentas, pertenecer a `eat4fun_app`).
 5. Volver atrás: desplegar la versión anterior. Las migraciones son compatibles con la 0.6.0 (la tabla nueva y la
    política no la afectan); revertir 009 exige volver a `not null` solo si no hay pagos anonimizados.
+
+## 6. Fase B (0.8.0): migraciones, permisos y verificación
+
+Migraciones nuevas (solo agregan tablas, columnas e índices; no borran ni cambian filas existentes):
+
+| Archivo | Qué agrega |
+|---|---|
+| `010_meal_log.sql` | `app.custom_food`, `app.meal_log`, `app.meal_log_item` (RLS forzada, claves foráneas en cascada, idempotencia) |
+| `011_daily_target.sql` | `app.daily_target`: objetivo congelado de cada día ya pasado |
+| `012_water_log.sql` | `app.water_log` |
+| `013_state_versions.sql` | columna `versions` en `app.user_state` (conflictos entre dispositivos) |
+| `014_ai_reservation.sql` | `app.ai_reservation`: reservas de presupuesto de IA, sin contenido ni id real |
+
+Las tablas con datos de la persona se usan con `set local role eat4fun_app`, así que `eat4fun_web` debe pertenecer
+a `eat4fun_app` (ya lo exige la fase A). `app.ai_reservation` no tiene RLS y la migración da permiso directo a
+`eat4fun_web` si el rol existe. Los respaldos (`pg_dump` del esquema `app` y `public`) incluyen las tablas nuevas
+sin cambios en los scripts; `restore-check.sh` cuenta filas de todas las tablas de `app`.
+
+Verificación de solo lectura adicional (con autorización de Chelo):
+
+```sh
+# Versión de PostgreSQL y migraciones aplicadas
+docker compose -f /opt/eat4fun/docker-compose.yml exec -T postgres psql -U eat4fun -Atc \
+  "select version(); select name from schema_migrations order by name"
+# Permisos sobre las tablas nuevas (después de migrar)
+docker compose -f /opt/eat4fun/docker-compose.yml exec -T postgres psql -U eat4fun -Atc \
+  "select pg_has_role('eat4fun_web','eat4fun_app','member'),
+          has_table_privilege('eat4fun_app','app.meal_log','insert'),
+          has_table_privilege('eat4fun_web','app.ai_reservation','insert')"
+# RLS forzada en las tablas nuevas
+docker compose -f /opt/eat4fun/docker-compose.yml exec -T postgres psql -U eat4fun -Atc \
+  "select relname, relrowsecurity, relforcerowsecurity from pg_class
+    where relnamespace = 'app'::regnamespace and relkind = 'r' order by 1"
+# Límites de IA (sin valores secretos) y modo de correo
+sudo grep -E '^(AI_LIMIT_PER_[A-Z]+|AI_RESERVATION_USD|MAIL_MODE|NEXT_PUBLIC_APP_TIME_ZONE)=' /opt/eat4fun/app.env
+# Proveedor OAuth: ¿hay tokens guardados? (solo cuenta filas, no muestra valores)
+docker compose -f /opt/eat4fun/docker-compose.yml exec -T postgres psql -U eat4fun -Atc \
+  "select count(*) filter (where \"accessToken\" is not null or \"refreshToken\" is not null or \"idToken\" is not null)
+     from public.account"
+```
+
+(La tabla `schema_migrations` la crea `scripts/db-migrate.mjs`.)
+
+## 7. Tokens de Google guardados (opcional, con respaldo previo)
+
+eat4fun solo usa Google para entrar; no llama a APIs de Google en nombre de la persona. Desde la 0.8.0 los
+tokens que entrega Google no se guardan (se borran antes de escribir la fila y, si alguno llegara, se cifran).
+Los tokens guardados por versiones anteriores siguen en `public.account`. Borrarlos no cierra sesiones ni impide
+entrar (la sesión vive en `public.session`). Si Chelo lo autoriza, después de un respaldo verificado:
+
+```sql
+update public.account
+   set "accessToken" = null, "refreshToken" = null, "idToken" = null,
+       "accessTokenExpiresAt" = null, "refreshTokenExpiresAt" = null
+ where "providerId" = 'google';
+```
+
+## 8. Copia fuera del servidor: alternativas (no contratadas)
+
+Precios de lista consultados el 13/12/2026; son estimaciones a confirmar en la página de cada proveedor antes de
+decidir. Los respaldos ya salen cifrados de `backup-db.sh` (la clave no viaja con la copia).
+
+| Opción | Costo estimado con ~1–5 GB | Notas |
+|---|---|---|
+| Cloudflare R2 | USD 0 (10 GB gratis al mes; luego ~USD 0,015/GB-mes) | Ya hay cuenta Cloudflare; sin cobro por salida. https://developers.cloudflare.com/r2/pricing/ |
+| Backblaze B2 | < USD 1/mes (~USD 6/TB-mes, cobro por GB) | Compatible S3, bloqueo de objetos. https://www.backblaze.com/cloud-storage/pricing |
+| Vultr Object Storage | desde ~USD 18/mes | Misma cuenta que el servidor; mínimo mensual alto para este volumen. https://www.vultr.com/products/object-storage/ |
+
+Recomendación técnica: R2 (costo cero a este volumen y cuenta ya existente), con una llave de acceso limitada a
+un solo bucket y retención de 30 días. Requiere aprobación de Chelo.

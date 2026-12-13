@@ -1,4 +1,4 @@
-import { expect, test, signIn, completeOnboarding, seed, E2E_BODY, E2E_TARGETS, kcal } from "./fixtures";
+import { expect, test, signIn, completeOnboarding, seed, E2E_BODY, E2E_TARGETS, kcal, magicLinkFor, ask } from "./fixtures";
 import { test as publicTest } from "@playwright/test";
 import { shortDate } from "../../src/lib/format";
 import { todayIso } from "../../src/mocks/plan";
@@ -46,7 +46,7 @@ for (const scheme of ["light", "dark"] as const) {
         page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
         const res = await page.goto(path);
         expect(res?.status()).toBe(200);
-        if (name === "11-resultado-texto") await page.getByText("Total calculado").waitFor();
+        if (name === "11-resultado-texto") await page.getByText("Total (lo confirma el servidor al guardar)").waitFor();
         await page.waitForTimeout(400);
         await page.screenshot({ path: `test-results/screens/${scheme}/${name}.png`, fullPage: true });
         expect(errors).toEqual([]);
@@ -65,14 +65,15 @@ test("producción: sin modos simulados ni éxito falso al registrar", async ({ p
   await expect(page.getByRole("link", { name: "Ir al asistente" })).toBeVisible();
   await expect(page.getByText("IA simulada")).toHaveCount(0);
   for (const mode of ["Voz", "Código"]) await expect(page.getByRole("button", { name: mode, exact: true })).toHaveCount(0);
-  // Texto: cálculo real con el catálogo, pero todavía no se guarda (fase B): el botón lo dice y no muestra éxito.
+  // Texto: cálculo real; el éxito aparece solo después de que el servidor confirma la escritura (fase B).
   await page.goto("/registro/resultado?origen=texto&texto=" + encodeURIComponent("almorcé lentejas con un huevo"));
-  await page.getByText("Total calculado").waitFor();
-  await expect(page.getByRole("button", { name: /Guardar en mi diario · próximamente/ })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Confirmar y registrar" })).toHaveCount(0);
-  // Resultado simulado de foto: no disponible.
+  await page.getByText("Total (lo confirma el servidor al guardar)").waitFor();
+  await expect(page.getByText("Guardado en tu diario")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /próximamente/ })).toHaveCount(0);
+  // Resultado simulado de foto: no existe en producción (no aparecen alimentos inventados).
   await page.goto("/registro/resultado?origen=foto");
-  await expect(page.getByText("Esta forma de registro todavía no está disponible.")).toBeVisible();
+  await expect(page.getByText("IA simulada")).toHaveCount(0);
+  await expect(page.getByTestId("fila-alimento")).toHaveCount(0);
   // Integraciones: ninguna aparece conectada.
   await page.goto("/entrenamiento");
   await expect(page.getByText(/Conectado/)).toHaveCount(0);
@@ -92,7 +93,7 @@ test("flujo: el asistente responde con datos del plan", async ({ page }) => {
 });
 
 test("flujo: el asistente propone un cambio de comida y se aplica al confirmar", async ({ page }) => {
-  await page.goto("/asistente?q=" + encodeURIComponent("Cámbiame la cena"));
+  await ask(page, "Cámbiame la cena");
   const apply = page.getByRole("button", { name: /^Cambiar cena por / });
   await expect(apply).toBeVisible();
   const title = (await apply.textContent())!.replace(/^Cambiar cena por /, "");
@@ -249,7 +250,7 @@ test("accesibilidad: botones de la navegación y de quitar tienen al menos 44 px
 });
 
 test("flujo: el asistente recuerda lo que no te gusta, lo muestra en Perfil y se puede olvidar", async ({ page }) => {
-  await page.goto("/asistente?q=" + encodeURIComponent("No me gusta el salmón"));
+  await ask(page, "No me gusta el salmón");
   await expect(page.getByText(/Lo recordaré: salmon/)).toBeVisible();
   await expect(page.locator('[data-mode="respaldo"]').first()).toContainText("Respaldo sin IA");
   // La conversación queda guardada para esta sesión.
@@ -263,7 +264,7 @@ test("flujo: el asistente recuerda lo que no te gusta, lo muestra en Perfil y se
 });
 
 test("flujo: cerrar sesión limpia el teléfono; la cuenta conserva su memoria", async ({ page }) => {
-  await page.goto("/asistente?q=" + encodeURIComponent("Me encanta la palta"));
+  await ask(page, "Me encanta la palta");
   await expect(page.getByText(/Lo recordaré: palta/)).toBeVisible();
   const email = await page.evaluate(async () => (await (await fetch("/api/auth/get-session")).json())?.user?.email as string);
   await page.goto("/ajustes");
@@ -282,7 +283,7 @@ test("flujo: cerrar sesión limpia el teléfono; la cuenta conserva su memoria",
 });
 
 test("flujo: otra cuenta no ve la conversación ni la memoria de la primera", async ({ page, browser }) => {
-  await page.goto("/asistente?q=" + encodeURIComponent("No me gusta el pescado"));
+  await ask(page, "No me gusta el pescado");
   await expect(page.getByText(/Lo recordaré/)).toBeVisible();
   const other = await browser.newPage();
   await signIn(other);
@@ -303,14 +304,16 @@ publicTest("entrar: sin sesión, la app lleva a /entrar y ofrece Google y enlace
   await page.getByLabel("Correo").fill("nueva@ejemplo.cl");
   await page.getByRole("button", { name: "Enviarme un enlace" }).click();
   await expect(page.getByText("Revisa tu correo")).toBeVisible();
-  await page.getByRole("link", { name: "Ver correos de desarrollo" }).click();
-  await page.locator("li", { hasText: "nueva@ejemplo.cl" }).first().getByRole("link").click();
+  // En producción no hay enlace a /dev/correos ni la página existe (corrección fase B).
+  await expect(page.getByRole("link", { name: "Ver correos de desarrollo" })).toHaveCount(0);
+  expect((await page.request.get("/dev/correos")).status()).toBe(404);
+  await page.goto(await magicLinkFor("nueva@ejemplo.cl"));
   await expect(page).toHaveURL(/\/(hoy|anamnesis)/);
   expect((await page.request.get("/api/memory")).status()).toBe(200);
 });
 
 test("flujo: consumo de IA muestra métricas sin contenido", async ({ page }) => {
-  await page.goto("/asistente?q=" + encodeURIComponent("¿Cómo va mi día?"));
+  await ask(page, "¿Cómo va mi día?");
   await expect(page.locator('[data-mode]').first()).toBeVisible();
   await page.goto("/ajustes/ia");
   await expect(page.getByText("Solicitudes", { exact: true })).toBeVisible();
@@ -372,6 +375,10 @@ publicTest("onboarding obligatorio: cuenta nueva no ve Hoy sin perfil, consentim
 
 publicTest("el servidor rechaza un perfil de menor de edad aunque el teléfono lo mande", async ({ page }) => {
   await signIn(page);
+  // Sin consentimiento de datos de salud el servidor ni siquiera procesa el perfil (fase B).
+  const sin = await page.request.patch("/api/state", { data: { body: E2E_BODY } });
+  expect(sin.status()).toBe(403);
+  await page.request.post("/api/consent", { data: { kind: "datos_salud", granted: true } });
   const r = await page.request.patch("/api/state", { data: { body: { ...E2E_BODY, birthDate: "2012-01-01" } } });
   expect(r.status()).toBe(422);
   expect((await r.json()).error).toMatch(/mayores de 18/);
@@ -391,7 +398,7 @@ publicTest("alergias y restricciones: el plan, las alternativas y las compras la
   const shop = await page.locator("main").innerText();
   for (const word of ["Leche", "Huevos", "Pechuga", "Salmón", "Yogur"]) expect(shop, word).not.toContain(word);
   // El asistente no propone una comida incompatible aunque la pidan.
-  await page.goto("/asistente?q=" + encodeURIComponent("Cámbiame la cena por salmón"));
+  await ask(page, "Cámbiame la cena por salmón");
   const swap = page.getByRole("button", { name: /^Cambiar cena por / });
   if (await swap.count()) expect(await swap.first().textContent()).not.toMatch(/salm|pollo|huevo|posta/i);
 });
@@ -422,7 +429,8 @@ test("exportar los datos y eliminar la cuenta", async ({ page }) => {
   const exp = await page.request.get("/api/account/export");
   expect(exp.ok()).toBe(true);
   const data = await exp.json();
-  expect(data.formato).toBe("eat4fun-exportacion-v1");
+  expect(data.formato).toBe("eat4fun-exportacion-v2");
+  expect(Array.isArray(data.diario_de_comidas)).toBe(true);
   expect(data.perfil_y_datos.data.body.weightKg).toBe(E2E_BODY.weightKg);
   expect(data.consentimientos.length).toBeGreaterThan(0);
   // Sin confirmar no se borra nada.

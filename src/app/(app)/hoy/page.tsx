@@ -1,5 +1,6 @@
 "use client";
 
+import { useToday } from "@/components/use-today";
 import Link from "next/link";
 import { useState } from "react";
 import { Camera, Clock, Droplets, Dumbbell, Flag, Mic, Moon, Plus, Trash2, Type } from "lucide-react";
@@ -13,19 +14,23 @@ import { AssistantCard } from "@/components/assistant-card";
 import { competitionPrep, fuelPlan } from "@/core/sport-fuel";
 import { DAY_TYPE_LABEL, formatNumber } from "@/core/nutrition";
 import { render } from "@/core/personality";
-import { dayConsumed } from "@/lib/meals";
-import { TARGETS, TODAY, daysBetween } from "@/mocks/plan";
+import { daysBetween } from "@/mocks/plan";
+import { useDaySummary } from "@/components/diary-client";
+import { DayBalanceCard, PlanBlockedCard, WaterCard } from "@/components/diary-ui";
 import { longDate, weekdayDate } from "@/lib/format";
 import { currentWeight } from "@/lib/body-now";
 
 // Pantalla 4 — Dashboard diario
 export default function Hoy() {
-  const { profile, removeTraining, bodyEvals, measurements, body, targets } = usePrototype();
+  const TODAY = useToday();
+  const { profile, removeTraining, bodyEvals, measurements, body, targets, planBlocked } = usePrototype();
   const day = useDay(TODAY);
+  // Balance real del día desde el servidor (diario en PostgreSQL): única fuente de verdad.
+  const { day: summary, error: summaryError, loading } = useDaySummary(TODAY);
   const [adding, setAdding] = useState(false);
-  const consumed = dayConsumed(day);
-  const left = day.target.kcal - consumed.kcal;
-  const extraCarbs = day.target.carbs - (targets ?? TARGETS).descanso.carbs;
+  const left = summary?.balance.remaining?.kcal ?? null;
+  const extraCarbs = targets ? day.target.carbs - targets.descanso.carbs : 0;
+  const logged = new Set(summary?.meals.map((m) => m.plannedMealId).filter(Boolean));
   const weight = currentWeight(body, bodyEvals, measurements) ?? 70;
   const race = body?.competition && daysBetween(TODAY, body.competition.date) >= 0 ? body.competition : null;
   const daysToRace = race ? daysBetween(TODAY, race.date) : 0;
@@ -34,8 +39,8 @@ export default function Hoy() {
   const main = day.trainings[0];
   const suggestions = [
     main ? `¿Qué como antes de ${main.sport.toLowerCase()}?` : "¿Por qué menos carbohidratos hoy?",
-    lunchPending ? "Voy a almorzar fuera" : `Me quedan ${formatNumber(left)} kcal, ¿qué ceno?`,
-    "Cámbiame la cena",
+    lunchPending ? "Voy a almorzar fuera" : planBlocked ? "¿Qué comí hoy?" : "¿Cuántas calorías me quedan?",
+    planBlocked ? "¿Qué comí ayer?" : "Cámbiame la cena",
   ];
 
   return (
@@ -48,34 +53,25 @@ export default function Hoy() {
       <ProfileNotice extra={day.notices} />
 
       <AssistantCard
-        intro={render("intro_asistente", profile, { tipo: DAY_TYPE_LABEL[day.type].toLowerCase(), kcal: formatNumber(day.target.kcal) }, { variant: Number(TODAY.slice(8)) })}
+        intro={
+          planBlocked
+            ? "Puedo ayudarte a registrar lo que comes. Tus objetivos los define tu profesional de salud."
+            : render("intro_asistente", profile, { tipo: DAY_TYPE_LABEL[day.type].toLowerCase(), kcal: formatNumber(day.target.kcal) }, { variant: Number(TODAY.slice(8)) })
+        }
         suggestions={suggestions}
       />
 
-      <Card className="mt-4">
-        <div className="flex items-center gap-5">
-          <Ring value={consumed.kcal} max={day.target.kcal}>
-            <div>
-              <p className="tabular text-[30px] font-semibold leading-none">{formatNumber(left)}</p>
-              <p className="mt-1 text-[12px] text-ink-3">kcal restantes</p>
-            </div>
-          </Ring>
-          <div className="flex-1 space-y-2">
-            <Chip tone="accent">
-              {day.type === "descanso" ? <Moon className="size-3.5" /> : <Dumbbell className="size-3.5" />} Día de {DAY_TYPE_LABEL[day.type].toLowerCase()}
-            </Chip>
-            <p className="tabular text-[14px] text-ink-2">
-              <b className="text-ink">{formatNumber(consumed.kcal)}</b> de {formatNumber(day.target.kcal)} kcal
-            </p>
-          </div>
-        </div>
-        <div className="mt-5">
-          <MacroBars value={consumed} target={day.target} />
-        </div>
-        <p className="mt-3 text-[12px] leading-snug text-ink-3">
-          El diario de comidas llega en la próxima versión: por ahora ves tu objetivo del día y aún no se descuenta lo que comes.
-        </p>
-      </Card>
+      {planBlocked && <PlanBlockedCard />}
+
+      <DayBalanceCard day={summary} loading={loading} error={summaryError} />
+      <div className="mt-2 flex gap-2">
+        <Link href="/registro" className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent text-[13px] font-semibold text-accent-ink">
+          <Plus className="size-4" /> Registrar comida
+        </Link>
+        <Link href="/diario" className="inline-flex h-11 flex-1 items-center justify-center rounded-xl bg-surface-2 text-[13px] font-semibold">
+          Ver diario{summary?.meals.length ? ` (${summary.meals.length})` : ""}
+        </Link>
+      </div>
 
       {lunchPending && (
       <Card className="mt-3 flex items-start gap-3 border-accent/60">
@@ -154,23 +150,21 @@ export default function Hoy() {
         </Card>
       )}
 
-      <SectionTitle action={<Link href="/plan" className="text-[13px] font-semibold text-accent-strong">Ver semana</Link>}>
-        Comidas de hoy
-      </SectionTitle>
-      <div className="space-y-2">
-        {day.meals.map((m) => (
-          <MealCard key={m.id} meal={m} showStatus />
-        ))}
-      </div>
+      {!planBlocked && (
+        <>
+          <SectionTitle action={<Link href="/plan" className="text-[13px] font-semibold text-accent-strong">Ver semana</Link>}>
+            Comidas de hoy (plan)
+          </SectionTitle>
+          <div className="space-y-2">
+            {day.meals.map((m) => (
+              <MealCard key={m.id} meal={logged.has(m.id) ? { ...m, status: "registrada" } : m} showStatus />
+            ))}
+          </div>
+        </>
+      )}
 
       <div className="mt-3 grid grid-cols-2 gap-3">
-        {/* Hidratación real (registro persistente) llega en la fase B: no se muestra un consumo inventado. */}
-        <Card>
-          <p className="flex items-center gap-1.5 text-[13px] text-ink-3">
-            <Droplets className="size-4 text-protein" /> Agua
-          </p>
-          <p className="mt-2 text-[13px] leading-snug text-ink-2">El registro de agua llega pronto. Mientras, toma agua según tu sed y tu entrenamiento.</p>
-        </Card>
+        <WaterCard day={summary} className="col-span-2" />
         {race ? (
           <Card>
             <p className="flex items-center gap-1.5 text-[13px] text-ink-3">

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { energyFromMacros, isFeasible, labelEnergyIsCoherent } from "./nutrition";
-import { TARGETS, WEEK_DATES, buildDay } from "@/mocks/plan";
+import { TARGETS, buildDay, todayIso, weekOf } from "@/mocks/plan";
+
+const WEEK_DATES = weekOf(todayIso());
 import type { DayType } from "./nutrition";
 import type { Training } from "./day-type";
 import { dayPlanned, itemMacros, mealMacros } from "@/lib/meals";

@@ -1,12 +1,13 @@
 "use client";
 
+import { useToday } from "@/components/use-today";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, FileUp, Layers, Link2, Trash2, Undo2, Watch } from "lucide-react";
 import { usePrototype, useDay } from "@/components/prototype-provider";
 import { SPORTS as SPORT_LIST, familyOf } from "@/core/day-type";
 import { DAY_TYPE_LABEL, formatNumber, type Macros, type DayType } from "@/core/nutrition";
-import { TODAY, buildDay } from "@/mocks/plan";
+import { buildDay } from "@/mocks/plan";
 import { Button, Card, Chip, PageHeader, SectionTitle, cx } from "@/components/ui";
 import { render } from "@/core/personality";
 import { shortDate } from "@/lib/format";
@@ -24,6 +25,7 @@ const CONNECTIONS = [
 ] as { name: string; state: string; tone: "ok" | "wait" | "later" }[];
 
 export default function Entrenamiento() {
+  const TODAY = useToday();
   const { profile, addTraining, removeTraining, trainings } = usePrototype();
   const today = useDay(TODAY);
   const [sport, setSport] = useState("Pesas");

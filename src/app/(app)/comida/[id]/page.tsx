@@ -1,5 +1,6 @@
 "use client";
 
+import { useToday } from "@/components/use-today";
 import Link from "next/link";
 import { useState } from "react";
 import { useParams } from "next/navigation";
@@ -10,10 +11,11 @@ import { formatNumber, roundMacros } from "@/core/nutrition";
 import { itemMacros, mealMacros } from "@/lib/meals";
 import { foodName, unitOf } from "@/lib/format";
 import { recipeFor } from "@/mocks/recipes";
-import { TODAY } from "@/mocks/plan";
+import { PlanMealLog } from "@/components/diary-ui";
 
 // Detalle de una comida: ingredientes con porciones y preparación paso a paso.
 export default function Comida() {
+  const TODAY = useToday();
   const { id } = useParams<{ id: string }>();
   const date = decodeURIComponent(id).slice(0, 10);
   const day = useDay(date);
@@ -132,7 +134,7 @@ export default function Comida() {
       )}
 
       <div className="mt-5 grid gap-2">
-        {/* «Me la comí tal cual» vuelve cuando exista el diario de comidas en el servidor (fase B): no se simula. */}
+        {!meal.free && <PlanMealLog mealId={meal.id} planSlot={meal.slot} date={date} today={TODAY} />}
         <Link
           href={`/asistente?q=${encodeURIComponent(`Cámbiame ${meal.slot.toLowerCase()}: ${meal.title}`)}`}
           className="flex h-12 items-center justify-center gap-2 rounded-2xl border border-line bg-surface text-[15px] font-semibold"
