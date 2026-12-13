@@ -17,7 +17,7 @@ Basado en la auditoría del 13/12/2026 (commit 7d3f807). Rama `claude/project-th
 - **Seguridad web:** cabeceras propias (marcos, tipo, referer, permisos, HSTS), rechazo de solicitudes de otro origen en las rutas que cambian datos (SEG-12, SEG-19), `/dev/correos` apagado con correo real (SEG-25), confirmación de adulto explícita (SEG-24).
 - **Respaldos:** `scripts/backup-db.sh` (cifrado, copia externa opcional) y `scripts/restore-check.sh`, probados en una base local; procedimiento en `docs/operacion/respaldos.md`.
 - Corrección visual: los interruptores (`Toggle`) dentro de botones tenían ancho cero y no se podían tocar bien.
-- Pruebas: 175 unitarias (165 sin base + 10 contra PostgreSQL con dueño sin superusuario) y 63 de navegador.
+- Pruebas: 184 unitarias (12 de ellas contra PostgreSQL con dueño sin superusuario) y 63 de navegador.
 
 ## 0.5.0 — 11/12/2026 · Etapa B: cuentas y base de datos (ADR-013)
 
