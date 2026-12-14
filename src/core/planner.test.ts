@@ -17,6 +17,7 @@ import {
   type GenerateInput,
   type Context,
   familyKey,
+  isElaborate,
   isSoup,
 } from "./planner";
 import { consolidate } from "./plan-shopping";
@@ -125,6 +126,17 @@ describe("motor de minutas", () => {
       expect(lunches.filter((m) => isSoup({ nombre: m.title })).length).toBeLessThanOrEqual(2);
       const breakfasts = r.days.map((d) => d.meals.find((m) => m.slot === "desayuno")!.recipeId);
       expect(new Set(breakfasts).size).toBeGreaterThanOrEqual(5);
+    }
+  });
+  it("día a día simple: como mucho una preparación larga o tradicional por semana entre almuerzos y cenas", () => {
+    const byId = new Map(book.recetas.map((r) => [r.id, r]));
+    for (const seed of ["a", "b", "c", "d", "e", "f", "g", "h"]) {
+      const lifestyle = seed < "e" ? {} : ({ cookMode: "lotes", budget: "bajo" } as GenerateInput["lifestyle"]);
+      const r = run({ lifestyle, options: { variety: "media", cookMinutes: null, include: [], seed } });
+      if (!r.ok) throw new Error("sin minuta");
+      const main = r.days.flatMap((d) => d.meals.filter((m) => m.slot === "almuerzo" || m.slot === "cena"));
+      const heavy = main.filter((m) => isElaborate(byId.get(m.recipeId!)!));
+      expect(heavy.length).toBeLessThanOrEqual(1);
     }
   });
   it("respeta tres comidas (D/A/C) y D/A/Once sin agregar colaciones", () => {

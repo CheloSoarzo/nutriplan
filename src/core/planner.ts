@@ -452,12 +452,17 @@ export function familyKey(r: Pick<Recipe, "nombre">): string {
   return "fam:" + w.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
+/** Preparación larga o tradicional (cazuela, carbonada, pastel…): en el día a día, como mucho una por semana. */
+export function isElaborate(r: Pick<Recipe, "dificultad" | "tiempo">): boolean {
+  return r.dificultad === "media" || r.tiempo >= 60;
+}
+
 /** Sopas y caldos (cazuela, carbonada, crema…): como mucho dos por semana mientras haya alternativas. */
 export function isSoup(r: Pick<Recipe, "nombre">): boolean {
   return /^(cazuela|carbonada|sopa|crema|caldo|ajiaco|valdiviano|chupe|consom)/.test(familyKey(r).slice(4));
 }
 
-function score(r: Recipe, slot: SlotKey, ctx: Context, used: Map<string, number>, dayIdx: number, today: DayState, rand: () => number, week: Set<string>, soupDays: number[] = []) {
+function score(r: Recipe, slot: SlotKey, ctx: Context, used: Map<string, number>, dayIdx: number, today: DayState, rand: () => number, week: Set<string>, soupDays: number[] = [], heavyDays: number[] = []) {
   let s = rand() * 1.2;
   const pantry = new Set(ctx.options.pantry ?? []);
   for (const i of r.ingredientes) {
@@ -495,6 +500,15 @@ function score(r: Recipe, slot: SlotKey, ctx: Context, used: Map<string, number>
   if ((slot === "almuerzo" || slot === "cena") && (shifts === "noche" || shifts === "rotativos" || ctx.lifestyle.work === "presencial") && r.llevar) s += 0.8;
   if ((ctx.lifestyle.cookMode === "lotes" || ctx.lifestyle.cookMode === "mixto") && r.lotes) s += 0.6;
   if (ctx.lifestyle.cookSkill === "basica" && r.dificultad === "media") s -= 0.8;
+  // 14/12 (Chelo): el día a día de una dieta es simple (pollo, carne, atún, arroz, fideos, ensaladas, verduras
+  // salteadas). Las preparaciones largas o tradicionales (cazuela, carbonada, pastel, charquicán…) quedan como algo
+  // ocasional: siguen disponibles, pero pierden frente a un plato simple.
+  if (slot === "almuerzo" || slot === "cena") {
+    if (r.dificultad === "media") s -= 1.5;
+    if (r.tiempo >= 60) s -= 1;
+    if (r.dificultad === "facil" && r.activo <= 20 && r.tiempo <= 40) s += 0.8;
+    if (isElaborate(r) && heavyDays.some((d) => dayIdx - d < 7)) s -= 3;
+  }
   if (slot === "post") s += Math.min(2, r.ingredientes.reduce((a, i) => a + (ctx.foods.get(i.id)?.per100.protein ?? 0) * (i.g / 100), 0) / 8);
   return s;
 }
@@ -660,6 +674,7 @@ export function generatePlan(input: GenerateInput, book: RecipeBook, foods: Cata
   const weekFoods = new Set<string>();
   const byId = new Map(book.recetas.map((r) => [r.id, r]));
   const soupDays: number[] = [];
+  const heavyDays: number[] = [];
   (input.history ?? []).forEach((day, i) =>
     day.forEach((id) => {
       const at = i - (input.history?.length ?? 0);
@@ -667,6 +682,7 @@ export function generatePlan(input: GenerateInput, book: RecipeBook, foods: Cata
       const r = byId.get(id);
       if (r) used.set(familyKey(r), at);
       if (r && isSoup(r)) soupDays.push(at);
+      if (r && isElaborate(r) && (r.momentos.includes("almuerzo") || r.momentos.includes("cena"))) heavyDays.push(at);
     }),
   );
   const days: PlanDayOut[] = [];
@@ -696,7 +712,7 @@ export function generatePlan(input: GenerateInput, book: RecipeBook, foods: Cata
         }
         const moment: Moment = s.slot === "post" ? "colacion" : s.slot;
         const list = candidatesFor(moment, ctx).filter((r) => !todayIds.has(r.id));
-        const ranked = list.map((r) => ({ r, s: score(r, s.slot, ctx, used, dayIdx, today, rand, weekFoods, soupDays) })).sort((a, b) => b.s - a.s);
+        const ranked = list.map((r) => ({ r, s: score(r, s.slot, ctx, used, dayIdx, today, rand, weekFoods, soupDays, heavyDays) })).sort((a, b) => b.s - a.s);
         if (!ranked.length) return;
         const r = ranked[0].r;
         today.proteins.add(r.proteina);
@@ -719,6 +735,7 @@ export function generatePlan(input: GenerateInput, book: RecipeBook, foods: Cata
         const r = byId.get(m.recipeId);
         if (r) used.set(familyKey(r), dayIdx);
         if (r && isSoup(r)) soupDays.push(dayIdx);
+        if (r && isElaborate(r) && (m.slot === "almuerzo" || m.slot === "cena")) heavyDays.push(dayIdx);
       }
     for (const m of meals) for (const i of m.items) weekFoods.add(i.foodId);
     const totals = totalsOf(meals.flatMap((m) => m.items));

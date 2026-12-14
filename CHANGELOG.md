@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 1.0.0-rc.9 · minuta de todos los días
+
+- Almuerzos y cenas parten de platos simples (pollo, carne, atún o huevo con arroz, fideos, papas, ensalada o verduras salteadas): suman los fáciles y rápidos, restan las preparaciones largas o de dificultad media.
+- Cazuela, carbonada, pastel, charquicán y otras preparaciones largas o tradicionales: como mucho una por semana (siguen disponibles con «Otro plato»).
+- Sin revisión nutricional profesional todavía: son criterios de practicidad, no de nutrición.
+
 ## 1.0.0-rc.8 · Hoy muestra lo que comiste
 
 - En «Comidas de hoy», si registraste algo en un momento (con el asistente, foto o a mano) que no fue la comida del plan, esa fila muestra lo que comiste y sus kcal, con check, y abajo «En tu minuta: ~~plato del plan~~». Tocarla abre el diario. La minuta guardada no cambia: es la propuesta; el diario es lo comido.
