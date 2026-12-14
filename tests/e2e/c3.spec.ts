@@ -69,6 +69,7 @@ test("aceptación C3: minuta, despensa, compras, meal prep, vida real, pizza el 
 
   // 2. Despensa: agregar del catálogo y a mano; nada se descuenta solo.
   await page.goto("/despensa");
+  await page.waitForLoadState("networkidle"); // WebKit: un texto escrito antes de hidratar se pierde (COMPATIBILIDAD_NAVEGADORES.md)
   await page.getByTestId("despensa-buscar").fill("papa");
   await page.getByRole("listbox", { name: "Resultados" }).getByRole("option").first().click();
   await page.getByTestId("despensa-cantidad").fill("1000");
