@@ -19,6 +19,7 @@ import {
   externalAllowed,
 } from "./orchestrator";
 import { pickTools } from "./mock-provider";
+import { claimsChange } from "./plan-intents";
 import { TOOL_SPECS, contextFigures, excludedFoods, runTool } from "./tools";
 import { getProvider } from "./providers";
 import {
@@ -1701,5 +1702,70 @@ describe("modo de datos en producción (SEG-04)", () => {
     // A6: apagada por defecto en producción.
     expect(externalAllowed(ext, true, { NODE_ENV: "production", AI_VERIFIED_PROVIDERS: "gemini" }).ok).toBe(false);
     expect(externalAllowed(ext, true, { NODE_ENV: "production" }).ok).toBe(false);
+  });
+});
+
+describe("veracidad con la minuta guardada (14/12: «ya está listo el cambio» sin cambio real)", () => {
+  const plan = {
+    id: "p1",
+    start: TODAY,
+    end: TODAY,
+    days: [
+      {
+        date: TODAY,
+        meals: [
+          { ref: "p1:1:0", slot: "desayuno", label: "Desayuno", title: "Marraqueta con huevo revuelto y palta", locked: false, kcal: 820 },
+          { ref: "p1:1:1", slot: "almuerzo", label: "Almuerzo", title: "Cazuela de ave", locked: false, kcal: 609 },
+          { ref: "p1:1:2", slot: "once", label: "Once", title: "Completo italiano", locked: true, kcal: 548 },
+        ],
+      },
+    ],
+  };
+  const withPlan: UserSnapshot = { ...snap, plan };
+  const convo = (...texts: string[]) => ({
+    messages: texts.map((content, i) => ({ role: (i % 2 ? "assistant" : "user") as "user" | "assistant", content })),
+    snapshot: withPlan,
+    profile: DEFAULT_PROFILE,
+    consentExternal: false,
+  });
+
+  it("el contexto y el resumen del día usan la minuta guardada, no la de ejemplo", async () => {
+    const p = scripted([() => ({ content: "Ok.", toolCalls: [] })]);
+    await respond(convo("¿Qué almuerzo hoy con pollo?"), { provider: p });
+    expect(p.calls[0][0].content).toContain("Almuerzo: Cazuela de ave");
+    const r = runTool("resumen_del_dia", {}, withPlan);
+    expect(JSON.stringify(r.data)).toContain("Cazuela de ave");
+    expect(JSON.stringify(r.data)).not.toMatch(/Porotos con riendas/);
+  });
+
+  it("proponer un cambio con minuta guardada abre la comida real y no ofrece un cambio local", () => {
+    const r = runTool("proponer_cambio_comida", { momento: "almuerzo", preferencia: "pollo" }, withPlan);
+    expect(r.actions).toEqual([{ kind: "open", label: "Cambiar almuerzo de hoy", href: "/comida/p1:1:1" }]);
+    expect(r.summary).toMatch(/nada cambia hasta que lo confirmes/);
+  });
+
+  it("«Sí, cámbialo» no pasa por la IA: ofrece el botón real y dice que aún no cambió nada", async () => {
+    const p = scripted([() => ({ content: "Bacán, ya está listo el cambio.", toolCalls: [] })]);
+    const r = await respond(convo("¿Qué almuerzo hoy con pollo?", "Podemos cambiar tu almuerzo por pollo con quinoa.", "Sí, cámbialo"), { provider: p });
+    expect(p.calls).toHaveLength(0);
+    expect(r.text).toMatch(/Todavía no cambié nada: tu almuerzo de hoy sigue siendo Cazuela de ave/);
+    expect(r.actions[0]).toMatchObject({ kind: "open", href: "/comida/p1:1:1" });
+  });
+
+  it("si la IA dice que ya cambió algo, la respuesta se corrige y no queda verificada", async () => {
+    const p = scripted([() => ({ content: "Bacán, ya está listo el cambio a pollo con quinoa para tu almuerzo.", toolCalls: [] })]);
+    const r = await respond(convo("Ya, pon pollo en el almuerzo"), { provider: p });
+    expect(r.text).not.toMatch(/listo el cambio/);
+    expect(r.text).toMatch(/Todavía no cambié nada/);
+    expect(r.verified).toBe(false);
+    expect(r.actions.some((a) => a.kind === "open" && a.href === "/comida/p1:1:1")).toBe(true);
+  });
+
+  it("claimsChange: detecta afirmaciones falsas y deja pasar las propuestas", () => {
+    expect(claimsChange("Bacán, ya está listo el cambio a Pollo")).toBe(true);
+    expect(claimsChange("Listo, cambié tu almuerzo")).toBe(true);
+    expect(claimsChange("Ya registré tu almuerzo")).toBe(true);
+    expect(claimsChange("Podemos cambiar tu almuerzo por pollo. ¿Te tinca?")).toBe(false);
+    expect(claimsChange("Ya lo guardé en tu memoria", true)).toBe(false);
   });
 });

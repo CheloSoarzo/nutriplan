@@ -186,6 +186,13 @@ export function consumedFor(s: UserSnapshot, date: string, day?: ReturnType<type
   return day ? dayConsumed(day) : null;
 }
 
+/** Día de la minuta guardada (lo que la persona ve en Hoy y Plan); null si no hay minuta para esa fecha. */
+export function savedDay(s: UserSnapshot, date: string) {
+  return s.plan?.days.find((d) => d.date === date) ?? null;
+}
+
+const slotKey = (t: string) => norm(t).replace(/^(el|la) /, "").replace(/[^a-z]/g, "");
+
 /** Herramientas que necesitan un plan calórico: con el plan bloqueado por salud responden con la derivación. */
 const NEEDS_PLAN = new Set(["estrategia_entrenamiento", "proponer_cambio_comida", "proponer_entrenamiento"]);
 
@@ -219,6 +226,7 @@ export function runTool(
       const date = dateOf(args, s);
       if (s.planBlocked) return blockedDay(date, s);
       const day = buildDay(date, s.trainings, s.overrides, tg(s), s.rules);
+      const saved = savedDay(s, date);
       const real = consumedFor(s, date, day);
       const consumed = real ?? { kcal: 0, protein: 0, carbs: 0, fat: 0 };
       const diary = s.diary?.[date];
@@ -231,7 +239,7 @@ export function runTool(
           tipo_de_dia: DAY_TYPE_LABEL[day.type],
           por_que: dayTypeReason(day, tg(s)).razon,
           objetivo: m(day.target),
-          minuta_planificada: m(dayPlanned(day)),
+          ...(saved ? {} : { minuta_planificada: m(dayPlanned(day)) }),
           consumido: real ? m(real) : null,
           restante_kcal: real ? left : null,
           ...(diary ? { comidas_registradas: diary.meals, agua_ml: diary.waterMl } : {}),
@@ -242,14 +250,17 @@ export function runTool(
             esfuerzo: t.rpe ?? null,
             competencia: !!t.competition,
           })),
-          comidas: day.meals.map((x) => ({
-            momento: x.slot,
-            hora: x.time,
-            plato: x.title,
-            kcal: mealMacros(x).kcal,
-            estado: x.status ?? "planificada",
-            libre: !!x.free,
-          })),
+          // Con minuta guardada, las comidas son las de esa minuta (las que la persona ve), no las de ejemplo.
+          comidas: saved
+            ? saved.meals.map((x) => ({ momento: x.label, plato: x.title, kcal: x.kcal ?? null, estado: "planificada" }))
+            : day.meals.map((x) => ({
+                momento: x.slot,
+                hora: x.time,
+                plato: x.title,
+                kcal: mealMacros(x).kcal,
+                estado: x.status ?? "planificada",
+                libre: !!x.free,
+              })),
         },
         figures: {
           ...figs("objetivo", day.target),
@@ -261,12 +272,16 @@ export function runTool(
             : {}),
           ...figs("descanso", tg(s).descanso),
           ...Object.fromEntries(
-            day.meals
-              .filter((x) => !x.free)
-              .map((x) => [
-                `${norm(x.slot).replace(/[^a-z]/g, "_")}_kcal`,
-                kcal(mealMacros(x).kcal),
-              ]),
+            saved
+              ? saved.meals
+                  .filter((x) => x.kcal != null)
+                  .map((x) => [`${norm(x.label).replace(/[^a-z]/g, "_")}_kcal`, kcal(x.kcal!)])
+              : day.meals
+                  .filter((x) => !x.free)
+                  .map((x) => [
+                    `${norm(x.slot).replace(/[^a-z]/g, "_")}_kcal`,
+                    kcal(mealMacros(x).kcal),
+                  ]),
           ),
         },
         summary:
@@ -369,6 +384,32 @@ export function runTool(
     }
     case "proponer_cambio_comida": {
       const date = dateOf(args, s);
+      // Con minuta guardada, el cambio se hace en la pantalla de la comida (muestra opciones y el efecto en el día, y
+      // el servidor guarda una versión nueva). El chat no cambia nada ni puede decir que lo cambió.
+      const saved = savedDay(s, date);
+      if (saved) {
+        const want = slotKey(String(args.momento ?? ""));
+        const sm =
+          saved.meals.find((x) => slotKey(x.label) === want || slotKey(x.slot) === want) ??
+          saved.meals.find((x) => want && (slotKey(x.label).startsWith(want.slice(0, 4)) || want.includes(slotKey(x.label))));
+        if (!sm)
+          return {
+            data: { error: "Ese momento no está en la minuta guardada de ese día." },
+            summary: "Ese momento del día no está en tu minuta guardada.",
+            figures: {},
+          };
+        const when = date === s.today ? "hoy" : `el ${longDate(date)}`;
+        return {
+          data: {
+            minuta_guardada: true,
+            actual: { momento: sm.label, plato: sm.title, kcal: sm.kcal ?? null },
+            como_cambiar: "La persona elige la alternativa en la pantalla de la comida y confirma ahí. Todavía no se cambió nada.",
+          },
+          figures: { plato_actual: sm.title.toLowerCase() },
+          summary: `En tu minuta, tu ${sm.label.toLowerCase()} de ${when} es ${sm.title.toLowerCase()}. Toca el botón para ver las opciones y el efecto en tu día; nada cambia hasta que lo confirmes ahí.`,
+          actions: [{ kind: "open", label: `Cambiar ${sm.label.toLowerCase()} de ${when}`, href: `/comida/${sm.ref}` }],
+        };
+      }
       const day = buildDay(date, s.trainings, s.overrides, tg(s), s.rules);
       const slot = norm(String(args.momento ?? "cena")).replace(
         /^(el|la) /,
@@ -821,6 +862,9 @@ export function dayContext(s: UserSnapshot) {
     ),
     tipo_si_no_entrena: DAY_TYPE_LABEL[dayTypeFor([])],
     por_que_este_tipo_de_dia: dayTypeReason(day, tg(s)).razon,
+    // Lo que la persona ve hoy en su minuta (la guardada si existe). La IA no inventa otros platos.
+    comidas_de_hoy: (savedDay(s, s.today)?.meals.map((x) => `${x.label}: ${x.title}`) ??
+      day.meals.map((x) => `${x.slot}: ${x.title}`)),
     // Sin diagnósticos: solo qué alimentos no recomendar.
     ...(s.rules?.summary.length ? { restricciones_alimentarias: s.rules.summary } : {}),
   };

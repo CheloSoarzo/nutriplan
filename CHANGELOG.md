@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## 1.0.0-rc.6 · el asistente no afirma cambios que no hizo
+
+- Con minuta guardada, el asistente ve las comidas de esa minuta (las mismas de Hoy y Plan) y no las de ejemplo.
+- «Cámbiame el almuerzo» con minuta guardada abre la comida real, que muestra opciones y el efecto en el día; el chat no cambia nada.
+- «Sí», «cámbialo», «dale» después de hablar de una comida: sin IA, responde que todavía no cambió nada y ofrece el botón real.
+- Si la IA afirma que cambió o registró algo, la respuesta se corrige (el chat nunca escribe en la minuta ni en el diario) y no queda como verificada.
+
 ## 1.0.0-rc.5 · pantallas más despejadas y minuta más variada
 
 - Hoy: las comidas del plan van en una lista compacta (hora, nombre, kcal; al tocar se ve la preparación con ingredientes y macros); el asistente sin cabecera ni rótulo de proveedor y con dos sugerencias; «Modo vida real» y «día de descanso» en una línea; agua compacta («Otra cantidad» se despliega); sin tarjeta de competencia vacía.

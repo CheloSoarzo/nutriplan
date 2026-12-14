@@ -109,7 +109,7 @@ export type PlanContext = {
   id: string;
   start: string;
   end: string;
-  days: { date: string; meals: { ref: string; slot: string; label: string; title: string; locked: boolean }[] }[];
+  days: { date: string; meals: { ref: string; slot: string; label: string; title: string; locked: boolean; kcal?: number }[] }[];
 };
 
 /** Lo registrado en un día, tal como lo calculó el servidor. */

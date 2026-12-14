@@ -5,7 +5,7 @@
 //    citadas como {clave}: el sistema pone los valores del motor y rechaza claves o números inventados.
 // 4. Si algo falla: 1 reintento; si no, respuesta de respaldo escrita por el motor, marcada como tal.
 import type { CommunicationProfile } from "@/core/personality";
-import { planIntent } from "./plan-intents";
+import { claimsChange, confirmIntent, planIntent, savedMeal } from "./plan-intents";
 import {
   fillFigures,
   hasArithmetic,
@@ -198,7 +198,7 @@ export async function respond(
   }
 
   // Pedidos sobre la minuta guardada: se resuelven sin IA (0 tokens) y solo proponen abrir la pantalla que confirma.
-  const pi = planIntent(userText, input.snapshot);
+  const pi = planIntent(userText, input.snapshot) ?? confirmIntent(userText, previousSlot(input.messages), input.snapshot);
   if (pi && !input.image) {
     const r: AssistantReply = { ...sys(pi.text), actions: pi.actions, suggestions: pi.suggestions, tools: [pi.intent] };
     return { reply: r, stats: statsOf(r), memory };
@@ -604,6 +604,20 @@ async function run(
       text = `${prop.summary} ${text}`.trim();
     text ||= prop.summary;
   }
+  // El chat no cambia la minuta ni registra comidas (eso pasa con un botón que el servidor valida). Si la IA dice que
+  // ya lo hizo, la respuesta se reemplaza por lo que de verdad pasó y se ofrece el botón real.
+  if (claimsChange(text, used.includes("recordar"))) {
+    const slot = SLOT_FROM_TEXT(lastUserText) ?? previousSlot(input.messages);
+    const meal = savedMeal(s, slot);
+    text = meal
+      ? `Todavía no cambié nada: tu ${meal.label.toLowerCase()} de hoy sigue siendo ${meal.title}. Toca el botón para elegir la opción y ver el efecto en tu día; el cambio se guarda cuando lo confirmas ahí.`
+      : prop
+        ? `${(prop as { summary: string }).summary} Para aplicarlo, toca el botón: hasta entonces no cambia nada.`
+        : "Todavía no cambié ni registré nada: los cambios se confirman con un botón. Puedes cambiar una comida desde Plan con «Cambiar».";
+    if (meal) actions.push({ kind: "open", label: `Cambiar ${meal.label.toLowerCase()} de hoy`, href: `/comida/${meal.ref}` });
+    else if (!prop) actions.push({ kind: "open", label: "Ver mi minuta", href: "/plan" });
+    verified = false;
+  }
   const vocab = enforceVocabulary(text, input.profile);
   if (vocab.changed) verified = false;
 
@@ -642,6 +656,8 @@ async function run(
     fallback: isMock ? undefined : fallback,
   };
 }
+
+const SLOT_FROM_TEXT = (t: string) => previousSlot([{ role: "user", content: t }, { role: "user", content: "" }]);
 
 /** Por qué una respuesta de la IA no se usó (para métricas y para mejorar el prompt). */
 export type FallbackReason =

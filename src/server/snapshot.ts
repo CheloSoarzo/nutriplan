@@ -63,7 +63,7 @@ export async function buildSnapshot(userId: string, now = new Date()) {
           end: planned[planned.length - 1].date,
           days: planned.map((d) => ({
             date: d.date,
-            meals: d.meals.map((m, i) => ({ ref: d.refs[i], slot: m.slot, label: m.label, title: m.title, locked: m.locked })),
+            meals: d.meals.map((m, i) => ({ ref: d.refs[i], slot: m.slot, label: m.label, title: m.title, locked: m.locked, kcal: Math.round(m.totals.kcal) })),
           })),
         }
       : null,

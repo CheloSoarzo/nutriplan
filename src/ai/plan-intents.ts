@@ -323,3 +323,40 @@ export function planIntent(text: string, s: UserSnapshot): PlanIntent | null {
   }
   return null;
 }
+
+// ---------- «Sí, cámbialo» y afirmaciones falsas de cambios ----------
+
+const YES = /^(si|sip|dale|ok|okey|ya|bueno|perfecto|de una|hazlo|cambialo|cambiala|cambiamelo|cambiamela|ya po|si po|confirmo|me tinca|vamos)\b[\s,!.]*(cambialo|cambiala|hazlo|porfa|por favor|dale|gracias|po)?[\s,!.]*$/;
+
+/** Comida de la minuta guardada que corresponde a un momento («almuerzo») de un día; null si no hay minuta. */
+export function savedMeal(s: UserSnapshot, slot: string | undefined, date = s.today) {
+  if (!slot || !s.plan) return null;
+  const key = plain(slot).replace(/[^a-z]/g, "");
+  const day = s.plan.days.find((d) => d.date === date);
+  return day?.meals.find((m) => plain(m.slot).replace(/[^a-z]/g, "") === key || plain(m.label).replace(/[^a-z]/g, "") === key) ?? null;
+}
+
+/**
+ * «Sí», «cámbialo», «dale» después de hablar de una comida de la minuta guardada: el chat no cambia la minuta;
+ * se ofrece el botón real de la comida (sin IA y sin decir que algo cambió).
+ */
+export function confirmIntent(text: string, prevSlot: string | undefined, s: UserSnapshot): PlanIntent | null {
+  if (!YES.test(plain(text).trim())) return null;
+  const meal = savedMeal(s, prevSlot);
+  if (!meal) return null;
+  return {
+    intent: "cambiar_comida_minuta",
+    text: `Todavía no cambié nada: tu ${meal.label.toLowerCase()} de hoy sigue siendo ${meal.title}. Toca el botón para elegir la opción y ver el efecto en tu día; el cambio se guarda cuando lo confirmas ahí.`,
+    actions: [{ kind: "open", label: `Cambiar ${meal.label.toLowerCase()} de hoy`, href: `/comida/${meal.ref}` }],
+    suggestions: [],
+  };
+}
+
+/** La IA afirma que cambió, reemplazó o registró algo. El chat nunca escribe en la minuta ni en el diario. */
+export function claimsChange(text: string, remembered = false): boolean {
+  const t = plain(text);
+  return (
+    /\b(listo el cambio|hice el cambio|ya hice|ya (te )?(lo |la )?(cambie|reemplace|actualice|registre|anote)|(cambie|reemplace|actualice|registre) (tu|el|la)\b|ya (esta|quedo) (listo|hecho|cambiad[oa]|registrad[oa]|actualizad[oa])|quedo (cambiad[oa]|registrad[oa]|actualizad[oa]))/.test(t) ||
+    (!remembered && /\bya (lo |la )?guarde\b/.test(t))
+  );
+}
