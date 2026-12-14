@@ -287,7 +287,14 @@ test("flujo: cerrar sesión limpia el teléfono; la cuenta conserva su memoria",
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page).toHaveURL(/\/entrar$/);
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("np-")).length)).toBe(0);
-  expect(await page.evaluate(async () => (await caches.keys()).length)).toBe(0);
+  // La página /entrar puede volver a instalar el service worker, que solo guarda archivos estáticos sin datos
+  // (public/sw.js). Lo que importa: ninguna caché guarda API, páginas de la app ni nada de la persona.
+  const cached = await page.evaluate(async () => {
+    const out: string[] = [];
+    for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) out.push(new URL(r.url).pathname);
+    return out;
+  });
+  expect(cached.filter((p) => !(p === "/sin-conexion" || p.startsWith("/_next/static/") || p.startsWith("/brand/")))).toEqual([]);
   // Sin sesión, las pantallas y la API piden entrar.
   await page.goto("/asistente");
   await expect(page).toHaveURL(/\/entrar$/);
