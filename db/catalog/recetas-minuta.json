@@ -1,0 +1,6411 @@
+{
+ "version": "2026-12-13-d1",
+ "fuente": "Recetas de referencia eat4fun (fases C2 y C3). Cantidades por porción; nutrientes calculados con el catálogo (USDA FoodData Central). Sin revisión profesional.",
+ "costo": "Categoría relativa por tipo de ingrediente (legumbres, huevo, cereales = bajo; pollo, cerdo, lácteos = medio; vacuno en cortes y salmón = alto). No usa precios.",
+ "recetas": [
+  {
+   "id": "avena_platano_nueces",
+   "nombre": "Avena con leche, plátano y nueces",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "avena",
+     "g": 60
+    },
+    {
+     "id": "leche",
+     "g": 250
+    },
+    {
+     "id": "platano",
+     "g": 118
+    },
+    {
+     "id": "nueces",
+     "g": 15
+    }
+   ],
+   "tiempo": 8,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Calienta la leche y agrega la avena; cocina 3 a 5 minutos revolviendo.",
+    "Sirve con el plátano en rodajas y las nueces picadas."
+   ],
+   "costo": "bajo",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "economica",
+    "once",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "avena_fria_manzana",
+   "nombre": "Avena remojada con yogur, manzana y canela",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "avena",
+     "g": 50
+    },
+    {
+     "id": "yogur",
+     "g": 170
+    },
+    {
+     "id": "manzana",
+     "g": 150
+    },
+    {
+     "id": "canela",
+     "g": 1
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [
+    "refrigerador"
+   ],
+   "instrucciones": [
+    "Mezcla la avena con el yogur y deja reposar en el refrigerador desde la noche anterior.",
+    "En la mañana agrega la manzana picada y la canela."
+   ],
+   "costo": "bajo",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "economica",
+    "once",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "marraqueta_huevo_palta",
+   "nombre": "Marraqueta con huevo revuelto y palta",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "marraqueta",
+     "g": 100
+    },
+    {
+     "id": "huevo",
+     "g": 100
+    },
+    {
+     "id": "palta",
+     "g": 50
+    },
+    {
+     "id": "aceite",
+     "g": 3
+    }
+   ],
+   "tiempo": 10,
+   "activo": 10,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Bate los huevos y cocínalos en un sartén con el aceite hasta que estén firmes, sin partes líquidas.",
+    "Rellena la marraqueta con la palta molida y el huevo."
+   ],
+   "costo": "bajo",
+   "proteina": "huevo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "economica",
+    "once",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": [
+    "Huevo: cocínalo hasta que clara y yema estén firmes (preparaciones con huevo, 71 °C).",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "pan_integral_queso_tomate",
+   "nombre": "Pan integral con queso fresco y tomate",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "pan_integral",
+     "g": 64
+    },
+    {
+     "id": "queso",
+     "g": 40
+    },
+    {
+     "id": "tomate",
+     "g": 80
+    },
+    {
+     "id": "leche",
+     "g": 200
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Arma el pan con queso fresco y rodajas de tomate.",
+    "Acompaña con la leche."
+   ],
+   "costo": "bajo",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "chilena",
+    "economica",
+    "once",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "hallulla_palta_te",
+   "nombre": "Hallulla con palta y tomate, y té con leche",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "hallulla",
+     "g": 90
+    },
+    {
+     "id": "palta",
+     "g": 60
+    },
+    {
+     "id": "tomate",
+     "g": 60
+    },
+    {
+     "id": "te",
+     "g": 200
+    },
+    {
+     "id": "leche",
+     "g": 100
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Rellena la hallulla con palta molida y tomate.",
+    "Prepara el té y agrega la leche."
+   ],
+   "costo": "bajo",
+   "proteina": "ninguna",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "economica",
+    "once",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "pan_amasado_huevo_duro",
+   "nombre": "Pan amasado con huevo duro y tomate",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "pan_amasado",
+     "g": 80
+    },
+    {
+     "id": "huevo_duro",
+     "g": 50
+    },
+    {
+     "id": "tomate",
+     "g": 80
+    },
+    {
+     "id": "cafe",
+     "g": 200
+    }
+   ],
+   "tiempo": 15,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece el huevo 10 minutos desde que hierve el agua y enfríalo en agua fría.",
+    "Sírvelo en rodajas dentro del pan con el tomate."
+   ],
+   "costo": "bajo",
+   "proteina": "huevo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "economica",
+    "once",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "yogur_fruta_avena",
+   "nombre": "Yogur con frutillas, plátano y avena",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "yogur",
+     "g": 200
+    },
+    {
+     "id": "frutilla",
+     "g": 120
+    },
+    {
+     "id": "platano",
+     "g": 60
+    },
+    {
+     "id": "avena",
+     "g": 30
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Lava las frutillas y córtalas junto con el plátano.",
+    "Sirve el yogur con la fruta y la avena."
+   ],
+   "costo": "medio",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "once",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "batido_platano",
+   "nombre": "Batido de leche con plátano y avena",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "leche",
+     "g": 300
+    },
+    {
+     "id": "platano",
+     "g": 118
+    },
+    {
+     "id": "avena",
+     "g": 40
+    },
+    {
+     "id": "mantequilla_mani",
+     "g": 15
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [
+    "licuadora"
+   ],
+   "instrucciones": [
+    "Licúa todos los ingredientes hasta que quede homogéneo.",
+    "Tómalo de inmediato o guárdalo refrigerado hasta 24 horas."
+   ],
+   "costo": "bajo",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "economica",
+    "once",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "pan_molde_jamon_queso",
+   "nombre": "Sándwich de pan de molde con jamón y queso",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "pan_molde",
+     "g": 58
+    },
+    {
+     "id": "jamon_cerdo",
+     "g": 30
+    },
+    {
+     "id": "queso_gouda",
+     "g": 20
+    },
+    {
+     "id": "leche",
+     "g": 200
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Arma el sándwich con el jamón y el queso.",
+    "Acompaña con la leche."
+   ],
+   "costo": "medio",
+   "proteina": "cerdo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "chilena",
+    "once",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "tostadas_mantequilla_mani",
+   "nombre": "Tostadas integrales con mantequilla de maní y plátano",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "pan_integral",
+     "g": 64
+    },
+    {
+     "id": "mantequilla_mani",
+     "g": 20
+    },
+    {
+     "id": "platano",
+     "g": 118
+    },
+    {
+     "id": "leche",
+     "g": 200
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Tuesta el pan y úntalo con la mantequilla de maní.",
+    "Agrega el plátano en rodajas y acompaña con leche."
+   ],
+   "costo": "bajo",
+   "proteina": "ninguna",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "economica",
+    "once",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "omelette_espinaca_pan",
+   "nombre": "Omelette de espinaca con pan integral",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "huevo",
+     "g": 100
+    },
+    {
+     "id": "espinaca",
+     "g": 40
+    },
+    {
+     "id": "aceite",
+     "g": 3
+    },
+    {
+     "id": "pan_integral",
+     "g": 64
+    }
+   ],
+   "tiempo": 10,
+   "activo": 10,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Saltea la espinaca un minuto, agrega los huevos batidos y cocina hasta que estén firmes por dentro.",
+    "Sirve con el pan."
+   ],
+   "costo": "bajo",
+   "proteina": "huevo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "economica",
+    "once",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": [
+    "Huevo: cocínalo hasta que clara y yema estén firmes (preparaciones con huevo, 71 °C).",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "avena_soya_frutos",
+   "nombre": "Avena con bebida de soya, manzana y almendras",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "avena",
+     "g": 60
+    },
+    {
+     "id": "bebida_soya",
+     "g": 250
+    },
+    {
+     "id": "manzana",
+     "g": 150
+    },
+    {
+     "id": "almendras",
+     "g": 15
+    }
+   ],
+   "tiempo": 8,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cocina la avena en la bebida de soya 3 a 5 minutos.",
+    "Sirve con la manzana picada y las almendras."
+   ],
+   "costo": "medio",
+   "proteina": "soya",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "once",
+    "pocos_ingredientes",
+    "rapida",
+    "vegana"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "tofu_revuelto_pan",
+   "nombre": "Tofu revuelto con tomate y pan integral",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "tofu_firme",
+     "g": 120
+    },
+    {
+     "id": "tomate",
+     "g": 80
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    },
+    {
+     "id": "curcuma",
+     "g": 1
+    },
+    {
+     "id": "pan_integral",
+     "g": 64
+    }
+   ],
+   "tiempo": 10,
+   "activo": 10,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Desmenuza el tofu y saltéalo en el aceite con la cúrcuma 5 minutos.",
+    "Agrega el tomate picado y sirve con el pan."
+   ],
+   "costo": "medio",
+   "proteina": "soya",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "once",
+    "pocos_ingredientes",
+    "rapida",
+    "vegana"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "pan_hummus_palta",
+   "nombre": "Pan pita integral con hummus, palta y tomate",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "pan_pita_integral",
+     "g": 64
+    },
+    {
+     "id": "hummus",
+     "g": 60
+    },
+    {
+     "id": "palta",
+     "g": 40
+    },
+    {
+     "id": "tomate",
+     "g": 60
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Abre el pan pita y rellénalo con el hummus, la palta y el tomate."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "economica",
+    "once",
+    "pocos_ingredientes",
+    "rapida",
+    "vegana"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "cottage_fruta_pan",
+   "nombre": "Queso cottage con durazno y pan tostado",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "queso_cottage",
+     "g": 150
+    },
+    {
+     "id": "durazno",
+     "g": 150
+    },
+    {
+     "id": "pan_molde_tostado",
+     "g": 34
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Sirve el queso cottage con el durazno picado.",
+    "Acompaña con el pan tostado."
+   ],
+   "costo": "medio",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "once",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "fruta_nueces",
+   "nombre": "Manzana y nueces",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "manzana",
+     "g": 150
+    },
+    {
+     "id": "nueces",
+     "g": 15
+    }
+   ],
+   "tiempo": 1,
+   "activo": 1,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Lava la manzana y llévala con las nueces."
+   ],
+   "costo": "bajo",
+   "proteina": "ninguna",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "economica",
+    "pocos_ingredientes",
+    "rapida",
+    "vegana"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "yogur_platano",
+   "nombre": "Yogur griego con plátano",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "yogur",
+     "g": 170
+    },
+    {
+     "id": "platano",
+     "g": 100
+    }
+   ],
+   "tiempo": 2,
+   "activo": 2,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Sirve el yogur con el plátano en rodajas."
+   ],
+   "costo": "bajo",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "economica",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "platano_mani",
+   "nombre": "Plátano y maní tostado",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "platano",
+     "g": 118
+    },
+    {
+     "id": "mani_tostado",
+     "g": 15
+    }
+   ],
+   "tiempo": 1,
+   "activo": 1,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Lleva el plátano y el maní."
+   ],
+   "costo": "bajo",
+   "proteina": "ninguna",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "economica",
+    "pocos_ingredientes",
+    "rapida",
+    "vegana"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "huevo_duro_tomate",
+   "nombre": "Huevo duro con tomates",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "huevo_duro",
+     "g": 50
+    },
+    {
+     "id": "tomate",
+     "g": 120
+    }
+   ],
+   "tiempo": 12,
+   "activo": 3,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece el huevo 10 minutos desde que hierve el agua; enfríalo y pélalo.",
+    "Acompaña con tomate en gajos."
+   ],
+   "costo": "bajo",
+   "proteina": "huevo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "economica",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "leche_cultivada_fruta",
+   "nombre": "Leche cultivada con naranja",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "leche_cultivada",
+     "g": 200
+    },
+    {
+     "id": "naranja",
+     "g": 130
+    }
+   ],
+   "tiempo": 1,
+   "activo": 1,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Lleva la leche cultivada fría y la naranja."
+   ],
+   "costo": "bajo",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "economica",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "hummus_zanahoria",
+   "nombre": "Hummus con bastones de zanahoria",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "hummus",
+     "g": 60
+    },
+    {
+     "id": "zanahoria",
+     "g": 100
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Pela la zanahoria y córtala en bastones.",
+    "Sírvela con el hummus."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "economica",
+    "pocos_ingredientes",
+    "rapida",
+    "vegana"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "mandarinas_almendras",
+   "nombre": "Mandarinas y almendras",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "mandarina",
+     "g": 160
+    },
+    {
+     "id": "almendras",
+     "g": 15
+    }
+   ],
+   "tiempo": 1,
+   "activo": 1,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Lleva las mandarinas y las almendras."
+   ],
+   "costo": "medio",
+   "proteina": "ninguna",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "pocos_ingredientes",
+    "rapida",
+    "vegana"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "pan_queso_colacion",
+   "nombre": "Media marraqueta con queso fresco",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "marraqueta",
+     "g": 50
+    },
+    {
+     "id": "queso",
+     "g": 30
+    }
+   ],
+   "tiempo": 2,
+   "activo": 2,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Rellena la marraqueta con el queso fresco."
+   ],
+   "costo": "bajo",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "chilena",
+    "economica",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "pera_yogur_natural",
+   "nombre": "Pera con yogur natural",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "pera",
+     "g": 160
+    },
+    {
+     "id": "yogur_natural",
+     "g": 125
+    }
+   ],
+   "tiempo": 2,
+   "activo": 2,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Pica la pera y mézclala con el yogur."
+   ],
+   "costo": "bajo",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "economica",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "edamame_colacion",
+   "nombre": "Edamame cocido",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "edamame",
+     "g": 120
+    }
+   ],
+   "tiempo": 8,
+   "activo": 3,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece el edamame congelado 5 minutos en agua hirviendo y escúrrelo."
+   ],
+   "costo": "medio",
+   "proteina": "soya",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "pocos_ingredientes",
+    "rapida",
+    "vegana"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "porotos_riendas",
+   "nombre": "Porotos con riendas",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "porotos_cocidos",
+     "g": 220
+    },
+    {
+     "id": "fideos",
+     "g": 80
+    },
+    {
+     "id": "zapallo_cocido",
+     "g": 80
+    },
+    {
+     "id": "cebolla",
+     "g": 30
+    },
+    {
+     "id": "aji_color",
+     "g": 1
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    },
+    {
+     "id": "ensalada",
+     "g": 150
+    }
+   ],
+   "tiempo": 120,
+   "activo": 25,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Remoja los porotos secos la noche anterior; bota el agua del remojo.",
+    "Hiérvelos en agua nueva a fuego vivo 10 minutos y luego cocina 1 a 1,5 horas (30 a 40 minutos en olla a presión) con el zapallo.",
+    "Sofríe la cebolla con el aceite y el ají de color y agrégala a la olla.",
+    "Agrega los fideos los últimos 10 minutos. Sirve con ensalada chilena."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": [
+    "chilena",
+    "deportista",
+    "economica",
+    "vegana"
+   ],
+   "seguridad": [
+    "Porotos secos: remójalos, bota el agua y hiérvelos a fuego vivo al menos 10 minutos antes de seguir a fuego bajo.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan).",
+    "Arroz y fideos cocidos: enfríalos rápido y refrigéralos dentro de 2 horas."
+   ]
+  },
+  {
+   "id": "lentejas_arroz",
+   "nombre": "Lentejas guisadas con arroz y ensalada",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "lentejas_cocidas",
+     "g": 220
+    },
+    {
+     "id": "arroz",
+     "g": 100
+    },
+    {
+     "id": "zanahoria_cocida",
+     "g": 40
+    },
+    {
+     "id": "cebolla",
+     "g": 30
+    },
+    {
+     "id": "pimenton_rojo",
+     "g": 30
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 60
+    }
+   ],
+   "tiempo": 50,
+   "activo": 20,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece las lentejas 30 a 40 minutos con la zanahoria (no necesitan remojo).",
+    "Sofríe cebolla y pimentón en el aceite y agrégalos a las lentejas.",
+    "Sirve con arroz y lechuga."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": [
+    "chilena",
+    "economica",
+    "vegana"
+   ],
+   "seguridad": [
+    "Porotos secos: remójalos, bota el agua y hiérvelos a fuego vivo al menos 10 minutos antes de seguir a fuego bajo.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan).",
+    "Arroz y fideos cocidos: enfríalos rápido y refrigéralos dentro de 2 horas."
+   ]
+  },
+  {
+   "id": "garbanzos_guiso",
+   "nombre": "Garbanzos guisados con zapallo y huevo duro",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "garbanzos_cocidos",
+     "g": 200
+    },
+    {
+     "id": "zapallo_cocido",
+     "g": 100
+    },
+    {
+     "id": "cebolla",
+     "g": 30
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    },
+    {
+     "id": "huevo_duro",
+     "g": 50
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 60
+    }
+   ],
+   "tiempo": 100,
+   "activo": 20,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Remoja los garbanzos la noche anterior y hiérvelos en agua nueva a fuego vivo 10 minutos y luego cocina 1 a 1,5 horas.",
+    "Sofríe la cebolla, agrega el zapallo en cubos y los garbanzos; cocina 15 minutos.",
+    "Sirve con huevo duro y lechuga."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": [
+    "chilena",
+    "deportista",
+    "economica"
+   ],
+   "seguridad": [
+    "Porotos secos: remójalos, bota el agua y hiérvelos a fuego vivo al menos 10 minutos antes de seguir a fuego bajo.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "charquican_huevo",
+   "nombre": "Charquicán con huevo frito y ensalada de tomate",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "carne_molida_10_cocida",
+     "g": 80
+    },
+    {
+     "id": "papa",
+     "g": 180
+    },
+    {
+     "id": "zapallo_cocido",
+     "g": 100
+    },
+    {
+     "id": "choclo_cocido",
+     "g": 40
+    },
+    {
+     "id": "arveja_cocida",
+     "g": 30
+    },
+    {
+     "id": "cebolla",
+     "g": 40
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    },
+    {
+     "id": "huevo_frito",
+     "g": 46
+    },
+    {
+     "id": "tomate",
+     "g": 100
+    }
+   ],
+   "tiempo": 50,
+   "activo": 30,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Sofríe la cebolla en el aceite, agrega la carne molida y cocínala hasta 71 °C en el centro (el color café no garantiza que esté segura).",
+    "Agrega papas y zapallo en cubos con agua justa; cocina 20 minutos y muele grueso.",
+    "Incorpora choclo y arvejas. Sirve con el huevo frito y tomate."
+   ],
+   "costo": "bajo",
+   "proteina": "vacuno",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "deportista",
+    "economica"
+   ],
+   "seguridad": [
+    "Carne molida: hasta 71 °C en el centro; el color café no garantiza que esté segura.",
+    "Huevo: cocínalo hasta que clara y yema estén firmes (preparaciones con huevo, 71 °C).",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "cazuela_ave",
+   "nombre": "Cazuela de ave",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "trutro_pollo_asado",
+     "g": 130
+    },
+    {
+     "id": "papa",
+     "g": 150
+    },
+    {
+     "id": "zapallo_cocido",
+     "g": 80
+    },
+    {
+     "id": "choclo_cocido",
+     "g": 60
+    },
+    {
+     "id": "arroz",
+     "g": 40
+    },
+    {
+     "id": "poroto_verde_cocido",
+     "g": 40
+    },
+    {
+     "id": "zanahoria_cocida",
+     "g": 30
+    },
+    {
+     "id": "cilantro",
+     "g": 3
+    }
+   ],
+   "tiempo": 70,
+   "activo": 25,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece el trutro en agua con sal 30 minutos, retirando la espuma.",
+    "Agrega papa, zapallo, zanahoria y arroz; cocina 20 minutos más.",
+    "Suma choclo y porotos verdes los últimos 8 minutos. El pollo debe llegar a 74 °C en la parte más gruesa.",
+    "Sirve con cilantro picado."
+   ],
+   "costo": "medio",
+   "proteina": "pollo",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "deportista"
+   ],
+   "seguridad": [
+    "Pollo o pavo crudo: cocínalo hasta 74 °C en la parte más gruesa. Ni el color ni el jugo transparente confirman que esté seguro; usa un termómetro de cocina.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan).",
+    "Arroz y fideos cocidos: enfríalos rápido y refrigéralos dentro de 2 horas."
+   ]
+  },
+  {
+   "id": "pollo_arroz_ensalada",
+   "nombre": "Pechuga de pollo a la plancha con arroz y ensalada chilena",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "pollo",
+     "g": 150
+    },
+    {
+     "id": "arroz",
+     "g": 160
+    },
+    {
+     "id": "ensalada",
+     "g": 150
+    },
+    {
+     "id": "palta",
+     "g": 30
+    }
+   ],
+   "tiempo": 30,
+   "activo": 20,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece el arroz 15 a 18 minutos tapado a fuego bajo.",
+    "Cocina la pechuga en un sartén caliente 5 a 6 minutos por lado, hasta 74 °C en la parte más gruesa (el color no indica que esté seguro: usa termómetro).",
+    "Sirve con ensalada chilena y palta."
+   ],
+   "costo": "medio",
+   "proteina": "pollo",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": [
+    "chilena",
+    "deportista",
+    "pocos_ingredientes"
+   ],
+   "seguridad": [
+    "Pollo o pavo crudo: cocínalo hasta 74 °C en la parte más gruesa. Ni el color ni el jugo transparente confirman que esté seguro; usa un termómetro de cocina.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan).",
+    "Arroz y fideos cocidos: enfríalos rápido y refrigéralos dentro de 2 horas."
+   ]
+  },
+  {
+   "id": "pollo_pure_porotos_verdes",
+   "nombre": "Pollo al horno con puré y porotos verdes",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "pechuga_pollo_asada",
+     "g": 140
+    },
+    {
+     "id": "pure_papas",
+     "g": 200
+    },
+    {
+     "id": "poroto_verde_cocido",
+     "g": 100
+    },
+    {
+     "id": "aceite",
+     "g": 3
+    }
+   ],
+   "tiempo": 50,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "horno",
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Hornea el pollo a horno medio-alto 30 a 35 minutos, hasta 74 °C en la parte más gruesa (el color no indica que esté seguro: usa termómetro).",
+    "Prepara el puré con papas cocidas, un poco de leche y sal.",
+    "Cuece los porotos verdes 6 a 8 minutos y alíñalos con el aceite."
+   ],
+   "costo": "medio",
+   "proteina": "pollo",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "pocos_ingredientes"
+   ],
+   "seguridad": [
+    "Pollo o pavo crudo: cocínalo hasta 74 °C en la parte más gruesa. Ni el color ni el jugo transparente confirman que esté seguro; usa un termómetro de cocina.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "pollo_arvejado_arroz",
+   "nombre": "Pollo arvejado con arroz",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "trutro_pollo_asado",
+     "g": 120
+    },
+    {
+     "id": "arveja_cocida",
+     "g": 80
+    },
+    {
+     "id": "zanahoria_cocida",
+     "g": 50
+    },
+    {
+     "id": "cebolla",
+     "g": 40
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    },
+    {
+     "id": "arroz",
+     "g": 130
+    }
+   ],
+   "tiempo": 50,
+   "activo": 20,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Dora el pollo en el aceite, agrega cebolla y zanahoria y un poco de agua; cocina tapado 25 minutos.",
+    "Suma las arvejas los últimos 8 minutos. El pollo debe llegar a 74 °C en la parte más gruesa.",
+    "Sirve con arroz."
+   ],
+   "costo": "medio",
+   "proteina": "pollo",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "deportista"
+   ],
+   "seguridad": [
+    "Pollo o pavo crudo: cocínalo hasta 74 °C en la parte más gruesa. Ni el color ni el jugo transparente confirman que esté seguro; usa un termómetro de cocina.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan).",
+    "Arroz y fideos cocidos: enfríalos rápido y refrigéralos dentro de 2 horas."
+   ]
+  },
+  {
+   "id": "tallarines_bolonesa",
+   "nombre": "Tallarines con salsa boloñesa",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "fideos",
+     "g": 200
+    },
+    {
+     "id": "carne_molida_10_cocida",
+     "g": 90
+    },
+    {
+     "id": "salsa_tomate_casera",
+     "g": 120
+    },
+    {
+     "id": "queso_parmesano",
+     "g": 8
+    }
+   ],
+   "tiempo": 30,
+   "activo": 20,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece los fideos en abundante agua con sal según el envase.",
+    "Cocina la carne molida hasta 71 °C en el centro (el color café no garantiza que esté segura) y agrega la salsa de tomate; 10 minutos a fuego bajo.",
+    "Sirve sobre los fideos con queso rallado."
+   ],
+   "costo": "medio",
+   "proteina": "vacuno",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "deportista",
+    "pocos_ingredientes"
+   ],
+   "seguridad": [
+    "Carne molida: hasta 71 °C en el centro; el color café no garantiza que esté segura.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan).",
+    "Arroz y fideos cocidos: enfríalos rápido y refrigéralos dentro de 2 horas."
+   ]
+  },
+  {
+   "id": "bistec_papas_ensalada",
+   "nombre": "Posta a la plancha con papas cocidas y ensalada",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "carne",
+     "g": 130
+    },
+    {
+     "id": "papa",
+     "g": 200
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 60
+    },
+    {
+     "id": "tomate",
+     "g": 80
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    }
+   ],
+   "tiempo": 30,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece las papas con cáscara 20 minutos y pélalas.",
+    "Cocina la carne en un sartén muy caliente 3 a 4 minutos por lado, hasta 63 °C en el centro, y deja reposar 3 minutos.",
+    "Sirve con lechuga y tomate aliñados con el aceite."
+   ],
+   "costo": "alto",
+   "proteina": "vacuno",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "deportista"
+   ],
+   "seguridad": [
+    "Cortes enteros de vacuno, cerdo o cordero: al menos 63 °C en el centro y 3 minutos de reposo.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "lomo_cerdo_pure_manzana",
+   "nombre": "Lomo de cerdo con puré y ensalada de repollo",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "lomo_cerdo_plancha",
+     "g": 130
+    },
+    {
+     "id": "pure_papas",
+     "g": 200
+    },
+    {
+     "id": "repollo",
+     "g": 80
+    },
+    {
+     "id": "zanahoria",
+     "g": 40
+    },
+    {
+     "id": "aceite",
+     "g": 4
+    }
+   ],
+   "tiempo": 35,
+   "activo": 20,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cocina el lomo en un sartén 4 a 5 minutos por lado, hasta 63 °C en el centro y deja reposar 3 minutos.",
+    "Ralla repollo y zanahoria y alíñalos con el aceite.",
+    "Sirve con el puré."
+   ],
+   "costo": "medio",
+   "proteina": "cerdo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena"
+   ],
+   "seguridad": [
+    "Cortes enteros de vacuno, cerdo o cordero: al menos 63 °C en el centro y 3 minutos de reposo.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "salmon_papas_brocoli",
+   "nombre": "Salmón al horno con papas y brócoli",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "salmon",
+     "g": 130
+    },
+    {
+     "id": "papa",
+     "g": 200
+    },
+    {
+     "id": "brocoli",
+     "g": 120
+    },
+    {
+     "id": "limon",
+     "g": 20
+    }
+   ],
+   "tiempo": 35,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "horno",
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Hornea el salmón 12 a 15 minutos a horno medio-alto, hasta 63 °C en el centro o hasta que esté opaco y se separe en láminas.",
+    "Cuece papas y brócoli; sirve con limón."
+   ],
+   "costo": "alto",
+   "proteina": "pescado",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "deportista",
+    "pocos_ingredientes"
+   ],
+   "seguridad": [
+    "Pescado: 63 °C en el centro, o hasta que esté opaco y se separe fácilmente.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "pescado_blanco_arroz",
+   "nombre": "Tilapia al horno con arroz y ensalada de tomate",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "tilapia_cocida",
+     "g": 150
+    },
+    {
+     "id": "arroz",
+     "g": 150
+    },
+    {
+     "id": "tomate",
+     "g": 120
+    },
+    {
+     "id": "cebolla",
+     "g": 20
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    }
+   ],
+   "tiempo": 30,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "horno",
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Hornea el pescado 12 a 15 minutos a horno medio, hasta 63 °C en el centro o hasta que esté opaco y se separe fácilmente.",
+    "Sirve con arroz y ensalada de tomate con cebolla."
+   ],
+   "costo": "medio",
+   "proteina": "pescado",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "deportista"
+   ],
+   "seguridad": [
+    "Pescado: 63 °C en el centro, o hasta que esté opaco y se separe fácilmente.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "jurel_papas_ensalada",
+   "nombre": "Jurel en conserva con papas y ensalada chilena",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "jurel_conserva",
+     "g": 120
+    },
+    {
+     "id": "papa",
+     "g": 200
+    },
+    {
+     "id": "ensalada",
+     "g": 150
+    },
+    {
+     "id": "limon",
+     "g": 20
+    }
+   ],
+   "tiempo": 25,
+   "activo": 10,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece las papas 20 minutos.",
+    "Escurre el jurel y sírvelo con las papas, la ensalada y limón.",
+    "Guarda el resto de la conserva abierta en un envase tapado en el refrigerador."
+   ],
+   "costo": "bajo",
+   "proteina": "pescado",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "deportista",
+    "economica",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "ensalada_atun_garbanzos",
+   "nombre": "Ensalada de atún, garbanzos, tomate y lechuga",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "atun_agua",
+     "g": 120
+    },
+    {
+     "id": "garbanzos_conserva",
+     "g": 170
+    },
+    {
+     "id": "tomate",
+     "g": 120
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 60
+    },
+    {
+     "id": "aceite",
+     "g": 8
+    }
+   ],
+   "tiempo": 10,
+   "activo": 10,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Enjuaga y escurre los garbanzos de conserva.",
+    "Mezcla con atún, tomate y lechuga; aliña con el aceite."
+   ],
+   "costo": "medio",
+   "proteina": "pescado",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "pollo_asado_comprado",
+   "nombre": "Pollo asado con ensalada chilena y marraqueta",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "pollo_entero_asado",
+     "g": 130
+    },
+    {
+     "id": "ensalada",
+     "g": 150
+    },
+    {
+     "id": "marraqueta",
+     "g": 50
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Retira la piel del pollo asado si quieres menos grasa.",
+    "Sirve con ensalada chilena y la marraqueta.",
+    "Refrigera lo que sobre dentro de las 2 horas."
+   ],
+   "costo": "medio",
+   "proteina": "pollo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "chilena",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": [
+    "Pollo o pavo crudo: cocínalo hasta 74 °C en la parte más gruesa. Ni el color ni el jugo transparente confirman que esté seguro; usa un termómetro de cocina."
+   ]
+  },
+  {
+   "id": "tomatican_arroz",
+   "nombre": "Tomaticán con arroz",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "posta_negra_guisada",
+     "g": 90
+    },
+    {
+     "id": "tomate",
+     "g": 200
+    },
+    {
+     "id": "choclo_cocido",
+     "g": 60
+    },
+    {
+     "id": "cebolla",
+     "g": 50
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    },
+    {
+     "id": "arroz",
+     "g": 140
+    }
+   ],
+   "tiempo": 40,
+   "activo": 25,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Sofríe la cebolla con la carne en tiras hasta dorar.",
+    "Agrega el tomate picado y el choclo; cocina 15 minutos.",
+    "Sirve con arroz."
+   ],
+   "costo": "medio",
+   "proteina": "vacuno",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "deportista"
+   ],
+   "seguridad": [
+    "Cortes enteros de vacuno, cerdo o cordero: al menos 63 °C en el centro y 3 minutos de reposo.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan).",
+    "Arroz y fideos cocidos: enfríalos rápido y refrigéralos dentro de 2 horas."
+   ]
+  },
+  {
+   "id": "quinoa_verduras_pollo",
+   "nombre": "Quínoa con verduras salteadas y pollo",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "quinoa",
+     "g": 160
+    },
+    {
+     "id": "pollo",
+     "g": 120
+    },
+    {
+     "id": "zapallo_italiano_cocido",
+     "g": 100
+    },
+    {
+     "id": "pimenton_rojo",
+     "g": 50
+    },
+    {
+     "id": "aceite",
+     "g": 6
+    }
+   ],
+   "tiempo": 30,
+   "activo": 20,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Lava la quínoa y cuécela 15 minutos.",
+    "Saltea zapallo italiano y pimentón en el aceite.",
+    "Cocina el pollo hasta 74 °C en la parte más gruesa (el color no indica que esté seguro: usa termómetro) y mezcla todo."
+   ],
+   "costo": "medio",
+   "proteina": "pollo",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": [],
+   "seguridad": [
+    "Pollo o pavo crudo: cocínalo hasta 74 °C en la parte más gruesa. Ni el color ni el jugo transparente confirman que esté seguro; usa un termómetro de cocina.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan).",
+    "Arroz y fideos cocidos: enfríalos rápido y refrigéralos dentro de 2 horas."
+   ]
+  },
+  {
+   "id": "tofu_arroz_verduras",
+   "nombre": "Tofu salteado con arroz y verduras",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "tofu_firme",
+     "g": 150
+    },
+    {
+     "id": "arroz",
+     "g": 150
+    },
+    {
+     "id": "brocoli",
+     "g": 100
+    },
+    {
+     "id": "zanahoria",
+     "g": 50
+    },
+    {
+     "id": "aceite_maravilla",
+     "g": 8
+    }
+   ],
+   "tiempo": 25,
+   "activo": 20,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Corta el tofu en cubos y dóralo en el aceite.",
+    "Agrega brócoli y zanahoria en tiras y saltea 5 minutos.",
+    "Sirve con arroz."
+   ],
+   "costo": "medio",
+   "proteina": "soya",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "deportista",
+    "vegana"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "porotos_negros_arroz",
+   "nombre": "Porotos negros con arroz, palta y pebre",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "porotos_negros_cocidos",
+     "g": 200
+    },
+    {
+     "id": "arroz",
+     "g": 140
+    },
+    {
+     "id": "palta",
+     "g": 40
+    },
+    {
+     "id": "pebre",
+     "g": 40
+    }
+   ],
+   "tiempo": 100,
+   "activo": 20,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Remoja los porotos la noche anterior y hiérvelos en agua nueva a fuego vivo 10 minutos y luego cocina 1 a 1,5 horas.",
+    "Sirve con arroz, palta y pebre."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": [
+    "economica",
+    "pocos_ingredientes",
+    "vegana"
+   ],
+   "seguridad": [
+    "Porotos secos: remójalos, bota el agua y hiérvelos a fuego vivo al menos 10 minutos antes de seguir a fuego bajo.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan).",
+    "Arroz y fideos cocidos: enfríalos rápido y refrigéralos dentro de 2 horas."
+   ]
+  },
+  {
+   "id": "lentejas_ensalada_fria",
+   "nombre": "Ensalada de lentejas, tomate y pepino",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "lentejas_cocidas",
+     "g": 200
+    },
+    {
+     "id": "tomate",
+     "g": 100
+    },
+    {
+     "id": "pepino",
+     "g": 80
+    },
+    {
+     "id": "cebolla",
+     "g": 20
+    },
+    {
+     "id": "aceite",
+     "g": 8
+    },
+    {
+     "id": "limon",
+     "g": 15
+    }
+   ],
+   "tiempo": 45,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece las lentejas 25 a 30 minutos y enfríalas.",
+    "Mezcla con tomate, pepino y cebolla picados; aliña con aceite y limón."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": [
+    "economica",
+    "vegana"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "cerdo_camote",
+   "nombre": "Filete de cerdo con camote al horno y ensalada verde",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "filete_cerdo_asado",
+     "g": 130
+    },
+    {
+     "id": "camote_horno",
+     "g": 200
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 60
+    },
+    {
+     "id": "pepino",
+     "g": 60
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    }
+   ],
+   "tiempo": 50,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "horno"
+   ],
+   "instrucciones": [
+    "Hornea el camote 40 a 45 minutos hasta que esté blando.",
+    "Asa el filete hasta 63 °C en el centro y deja reposar 3 minutos.",
+    "Sirve con lechuga y pepino aliñados."
+   ],
+   "costo": "medio",
+   "proteina": "cerdo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "deportista"
+   ],
+   "seguridad": [
+    "Cortes enteros de vacuno, cerdo o cordero: al menos 63 °C en el centro y 3 minutos de reposo.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "charquican_vegetariano",
+   "nombre": "Charquicán de verduras con huevo",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "papa",
+     "g": 200
+    },
+    {
+     "id": "zapallo_cocido",
+     "g": 120
+    },
+    {
+     "id": "choclo_cocido",
+     "g": 50
+    },
+    {
+     "id": "arveja_cocida",
+     "g": 50
+    },
+    {
+     "id": "cebolla",
+     "g": 40
+    },
+    {
+     "id": "aceite",
+     "g": 6
+    },
+    {
+     "id": "huevo_frito",
+     "g": 92
+    }
+   ],
+   "tiempo": 45,
+   "activo": 25,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Sofríe la cebolla, agrega papas y zapallo en cubos con agua justa y cocina 20 minutos.",
+    "Muele grueso e incorpora choclo y arvejas.",
+    "Sirve con los huevos fritos."
+   ],
+   "costo": "bajo",
+   "proteina": "huevo",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "economica"
+   ],
+   "seguridad": [
+    "Huevo: cocínalo hasta que clara y yema estén firmes (preparaciones con huevo, 71 °C).",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "fideos_atun",
+   "nombre": "Fideos con atún y salsa de tomate",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "fideos",
+     "g": 200
+    },
+    {
+     "id": "atun_agua",
+     "g": 100
+    },
+    {
+     "id": "salsa_tomate_casera",
+     "g": 120
+    }
+   ],
+   "tiempo": 20,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece los fideos según el envase.",
+    "Calienta la salsa con el atún escurrido y mezcla."
+   ],
+   "costo": "bajo",
+   "proteina": "pescado",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "deportista",
+    "economica",
+    "pocos_ingredientes"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "humitas_ensalada",
+   "nombre": "Humitas con ensalada chilena",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "humitas",
+     "g": 360
+    },
+    {
+     "id": "ensalada",
+     "g": 150
+    }
+   ],
+   "tiempo": 90,
+   "activo": 60,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Si las preparas en casa: muele choclo con cebolla sofrita y albahaca, envuelve en hojas y cuece 45 minutos.",
+    "Sirve con ensalada chilena."
+   ],
+   "costo": "medio",
+   "proteina": "ninguna",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "pocos_ingredientes"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "pastel_papas_pollo",
+   "nombre": "Pastel de papas con pollo",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "pollo",
+     "g": 120
+    },
+    {
+     "id": "pure_papas",
+     "g": 250
+    },
+    {
+     "id": "cebolla",
+     "g": 40
+    },
+    {
+     "id": "aceite",
+     "g": 4
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 60
+    }
+   ],
+   "tiempo": 60,
+   "activo": 30,
+   "dificultad": "media",
+   "equipo": [
+    "horno",
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Sofríe la cebolla con el pollo picado hasta 74 °C en el centro.",
+    "Pon el pollo en una fuente, cubre con puré y gratina 15 minutos.",
+    "Sirve con lechuga."
+   ],
+   "costo": "medio",
+   "proteina": "pollo",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "deportista"
+   ],
+   "seguridad": [
+    "Pollo o pavo crudo: cocínalo hasta 74 °C en la parte más gruesa. Ni el color ni el jugo transparente confirman que esté seguro; usa un termómetro de cocina.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "sandwich_atun_palta",
+   "nombre": "Sándwich de atún con palta y tomate",
+   "momentos": [
+    "cena",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "pan_integral",
+     "g": 96
+    },
+    {
+     "id": "atun_agua",
+     "g": 100
+    },
+    {
+     "id": "palta",
+     "g": 50
+    },
+    {
+     "id": "tomate",
+     "g": 80
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 20
+    }
+   ],
+   "tiempo": 8,
+   "activo": 8,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Mezcla el atún escurrido con la palta molida.",
+    "Arma el sándwich con tomate y lechuga."
+   ],
+   "costo": "medio",
+   "proteina": "pescado",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "chilena",
+    "deportista",
+    "once",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "yogur_avena_cena",
+   "nombre": "Yogur con avena, fruta y almendras",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "yogur",
+     "g": 250
+    },
+    {
+     "id": "avena",
+     "g": 40
+    },
+    {
+     "id": "pera",
+     "g": 150
+    },
+    {
+     "id": "almendras",
+     "g": 15
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Sirve el yogur con la avena, la pera picada y las almendras."
+   ],
+   "costo": "medio",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "deportista",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "tortilla_acelga",
+   "nombre": "Tortilla de acelga con ensalada de tomate",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "huevo",
+     "g": 150
+    },
+    {
+     "id": "acelga_cocida",
+     "g": 150
+    },
+    {
+     "id": "cebolla",
+     "g": 30
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    },
+    {
+     "id": "tomate",
+     "g": 120
+    },
+    {
+     "id": "pan_integral",
+     "g": 32
+    }
+   ],
+   "tiempo": 25,
+   "activo": 20,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece la acelga y estrújala.",
+    "Mezcla con los huevos batidos y la cebolla; cocina a fuego bajo tapado hasta que el centro esté firme, y da vuelta.",
+    "Sirve con tomate y el pan."
+   ],
+   "costo": "bajo",
+   "proteina": "huevo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "economica"
+   ],
+   "seguridad": [
+    "Huevo: cocínalo hasta que clara y yema estén firmes (preparaciones con huevo, 71 °C).",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "sopa_verduras_huevo",
+   "nombre": "Sopa de verduras con huevo y pan",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "sopa_verduras",
+     "g": 350
+    },
+    {
+     "id": "huevo_duro",
+     "g": 100
+    },
+    {
+     "id": "pan_integral",
+     "g": 32
+    }
+   ],
+   "tiempo": 40,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece zapallo, zanahoria, papa y apio en caldo 25 minutos.",
+    "Sirve con el huevo duro picado y el pan."
+   ],
+   "costo": "bajo",
+   "proteina": "huevo",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "economica",
+    "pocos_ingredientes"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "omelette_champinones",
+   "nombre": "Omelette de champiñones con ensalada",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "huevo",
+     "g": 150
+    },
+    {
+     "id": "champinon_cocido",
+     "g": 100
+    },
+    {
+     "id": "aceite",
+     "g": 4
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 80
+    },
+    {
+     "id": "tomate",
+     "g": 80
+    },
+    {
+     "id": "pan_integral",
+     "g": 32
+    }
+   ],
+   "tiempo": 15,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Saltea los champiñones, agrega los huevos batidos y cocina hasta que estén firmes.",
+    "Sirve con ensalada y pan."
+   ],
+   "costo": "medio",
+   "proteina": "huevo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [],
+   "seguridad": [
+    "Huevo: cocínalo hasta que clara y yema estén firmes (preparaciones con huevo, 71 °C).",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "pantrucas_cena",
+   "nombre": "Pantrucas",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "pantrucas",
+     "g": 400
+    }
+   ],
+   "tiempo": 40,
+   "activo": 30,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Prepara una masa simple de harina, agua y sal, estírala fino y córtala en cuadrados.",
+    "Cuécelos 5 minutos en caldo hirviendo con verduras; agrega el huevo batido al final y revuelve hasta que cuaje."
+   ],
+   "costo": "bajo",
+   "proteina": "huevo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "economica",
+    "pocos_ingredientes"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "salmon_ensalada_quinoa",
+   "nombre": "Salmón con ensalada de quínoa",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "salmon",
+     "g": 110
+    },
+    {
+     "id": "quinoa",
+     "g": 120
+    },
+    {
+     "id": "tomate",
+     "g": 80
+    },
+    {
+     "id": "pepino",
+     "g": 60
+    },
+    {
+     "id": "aceite",
+     "g": 4
+    }
+   ],
+   "tiempo": 25,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "horno",
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Hornea el salmón 12 a 15 minutos, hasta 63 °C en el centro.",
+    "Mezcla quínoa cocida con tomate y pepino; aliña."
+   ],
+   "costo": "alto",
+   "proteina": "pescado",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [],
+   "seguridad": [
+    "Pescado: 63 °C en el centro, o hasta que esté opaco y se separe fácilmente.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "pavo_verduras_pure",
+   "nombre": "Pavo asado con puré de zapallo",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "pavo_asado",
+     "g": 120
+    },
+    {
+     "id": "zapallo_cocido",
+     "g": 200
+    },
+    {
+     "id": "papa",
+     "g": 100
+    },
+    {
+     "id": "espinaca_cocida",
+     "g": 80
+    },
+    {
+     "id": "aceite",
+     "g": 4
+    }
+   ],
+   "tiempo": 40,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "horno",
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Asa el pavo hasta 74 °C en la parte más gruesa (el color no indica que esté seguro: usa termómetro).",
+    "Muele zapallo y papa cocidos para el puré.",
+    "Sirve con espinaca salteada."
+   ],
+   "costo": "medio",
+   "proteina": "pavo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [],
+   "seguridad": [
+    "Pollo o pavo crudo: cocínalo hasta 74 °C en la parte más gruesa. Ni el color ni el jugo transparente confirman que esté seguro; usa un termómetro de cocina.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "ensalada_completa_pollo",
+   "nombre": "Ensalada completa con pollo, choclo y palta",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "pollo",
+     "g": 120
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 80
+    },
+    {
+     "id": "tomate",
+     "g": 100
+    },
+    {
+     "id": "choclo_cocido",
+     "g": 80
+    },
+    {
+     "id": "palta",
+     "g": 50
+    },
+    {
+     "id": "aceite",
+     "g": 4
+    }
+   ],
+   "tiempo": 20,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cocina el pollo hasta 74 °C en la parte más gruesa (el color no indica que esté seguro: usa termómetro) y córtalo en tiras.",
+    "Mezcla con lechuga, tomate, choclo y palta; aliña."
+   ],
+   "costo": "medio",
+   "proteina": "pollo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [],
+   "seguridad": [
+    "Pollo o pavo crudo: cocínalo hasta 74 °C en la parte más gruesa. Ni el color ni el jugo transparente confirman que esté seguro; usa un termómetro de cocina.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "garbanzos_espinaca",
+   "nombre": "Garbanzos salteados con espinaca y huevo",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "garbanzos_cocidos",
+     "g": 150
+    },
+    {
+     "id": "espinaca_cocida",
+     "g": 120
+    },
+    {
+     "id": "huevo_duro",
+     "g": 50
+    },
+    {
+     "id": "ajo",
+     "g": 3
+    },
+    {
+     "id": "aceite",
+     "g": 6
+    }
+   ],
+   "tiempo": 15,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Saltea el ajo en el aceite, agrega los garbanzos cocidos y la espinaca 5 minutos.",
+    "Sirve con huevo duro."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "economica"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "sandwich_pollo_palta",
+   "nombre": "Sándwich de pollo y palta en pan integral",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "pan_integral",
+     "g": 96
+    },
+    {
+     "id": "pollo",
+     "g": 90
+    },
+    {
+     "id": "palta",
+     "g": 50
+    },
+    {
+     "id": "tomate",
+     "g": 60
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 20
+    }
+   ],
+   "tiempo": 10,
+   "activo": 10,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cocina el pollo hasta 74 °C en la parte más gruesa (el color no indica que esté seguro: usa termómetro) (o usa pollo ya cocido del refrigerador).",
+    "Arma el sándwich con palta, tomate y lechuga."
+   ],
+   "costo": "medio",
+   "proteina": "pollo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "chilena",
+    "deportista",
+    "once",
+    "rapida"
+   ],
+   "seguridad": [
+    "Pollo o pavo crudo: cocínalo hasta 74 °C en la parte más gruesa. Ni el color ni el jugo transparente confirman que esté seguro; usa un termómetro de cocina.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "tofu_salteado_fideos",
+   "nombre": "Fideos salteados con tofu y verduras",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "fideos",
+     "g": 160
+    },
+    {
+     "id": "tofu_firme",
+     "g": 120
+    },
+    {
+     "id": "zanahoria",
+     "g": 50
+    },
+    {
+     "id": "pimenton_rojo",
+     "g": 50
+    },
+    {
+     "id": "aceite_maravilla",
+     "g": 6
+    }
+   ],
+   "tiempo": 20,
+   "activo": 20,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece los fideos.",
+    "Dora el tofu en cubos y agrega las verduras en tiras; saltea 5 minutos y mezcla con los fideos."
+   ],
+   "costo": "medio",
+   "proteina": "soya",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "deportista",
+    "vegana"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "crema_zapallo_queso",
+   "nombre": "Crema de zapallo con queso fresco y pan",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "zapallo_cocido",
+     "g": 300
+    },
+    {
+     "id": "papa",
+     "g": 100
+    },
+    {
+     "id": "cebolla",
+     "g": 30
+    },
+    {
+     "id": "aceite",
+     "g": 4
+    },
+    {
+     "id": "queso",
+     "g": 40
+    },
+    {
+     "id": "pan_integral",
+     "g": 32
+    }
+   ],
+   "tiempo": 35,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas",
+    "licuadora"
+   ],
+   "instrucciones": [
+    "Cuece zapallo, papa y cebolla 20 minutos con agua justa.",
+    "Licúa con cuidado (deja enfriar un poco antes) y sirve con queso fresco en cubos y pan."
+   ],
+   "costo": "bajo",
+   "proteina": "lacteo",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "economica"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "lentejas_cena",
+   "nombre": "Lentejas con arroz y huevo duro",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "lentejas_cocidas",
+     "g": 170
+    },
+    {
+     "id": "arroz",
+     "g": 80
+    },
+    {
+     "id": "huevo_duro",
+     "g": 50
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 60
+    },
+    {
+     "id": "aceite",
+     "g": 4
+    }
+   ],
+   "tiempo": 45,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Calienta lentejas y arroz cocidos (del meal prep).",
+    "Sirve con huevo duro y lechuga aliñada."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "economica"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan).",
+    "Arroz y fideos cocidos: enfríalos rápido y refrigéralos dentro de 2 horas."
+   ]
+  },
+  {
+   "id": "yogur_chia_frutilla",
+   "nombre": "Yogur con chía y frutillas",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "yogur",
+     "g": 200
+    },
+    {
+     "id": "chia",
+     "g": 15
+    },
+    {
+     "id": "frutilla",
+     "g": 120
+    }
+   ],
+   "tiempo": 5,
+   "activo": 3,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Lava las frutillas y córtalas.",
+    "Mezcla el yogur con la chía y sirve con la fruta."
+   ],
+   "costo": "medio",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "once",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "pan_pavo_palta",
+   "nombre": "Pan integral con pavo, palta y tomate",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "pan_integral",
+     "g": 64
+    },
+    {
+     "id": "pavo",
+     "g": 40
+    },
+    {
+     "id": "palta",
+     "g": 40
+    },
+    {
+     "id": "tomate",
+     "g": 40
+    },
+    {
+     "id": "te",
+     "g": 200
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Arma el pan con la palta molida, el pavo y el tomate.",
+    "Acompaña con té."
+   ],
+   "costo": "medio",
+   "proteina": "pavo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "chilena",
+    "once",
+    "pocos_ingredientes",
+    "rapida",
+    "sin_lactosa"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "granola_leche_kiwi",
+   "nombre": "Granola con leche y kiwi",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "granola",
+     "g": 45
+    },
+    {
+     "id": "leche",
+     "g": 200
+    },
+    {
+     "id": "kiwi",
+     "g": 75
+    }
+   ],
+   "tiempo": 3,
+   "activo": 3,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Sirve la granola con la leche fría y el kiwi pelado en cubos."
+   ],
+   "costo": "medio",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "once",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "marraqueta_queso_mermelada",
+   "nombre": "Marraqueta con queso fresco y mermelada",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "marraqueta",
+     "g": 100
+    },
+    {
+     "id": "queso",
+     "g": 40
+    },
+    {
+     "id": "mermelada",
+     "g": 20
+    },
+    {
+     "id": "leche",
+     "g": 200
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Rellena la marraqueta con el queso fresco y un poco de mermelada.",
+    "Acompaña con la leche."
+   ],
+   "costo": "bajo",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "economica",
+    "once",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "avena_almendra_arandanos",
+   "nombre": "Avena con bebida de almendra, arándanos y linaza",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "avena",
+     "g": 60
+    },
+    {
+     "id": "bebida_almendra",
+     "g": 250
+    },
+    {
+     "id": "arandano",
+     "g": 80
+    },
+    {
+     "id": "linaza",
+     "g": 10
+    }
+   ],
+   "tiempo": 8,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cocina la avena en la bebida de almendra 3 a 5 minutos revolviendo.",
+    "Sirve con los arándanos y la linaza molida."
+   ],
+   "costo": "medio",
+   "proteina": "ninguna",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "once",
+    "pocos_ingredientes",
+    "rapida",
+    "sin_lactosa",
+    "vegana"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "batido_soya_frutilla",
+   "nombre": "Batido de soya con frutilla, plátano y avena",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "bebida_soya",
+     "g": 300
+    },
+    {
+     "id": "frutilla",
+     "g": 150
+    },
+    {
+     "id": "platano",
+     "g": 60
+    },
+    {
+     "id": "avena",
+     "g": 30
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [
+    "licuadora"
+   ],
+   "instrucciones": [
+    "Lava las frutillas y licúa todo hasta que quede homogéneo.",
+    "Tómalo de inmediato o guárdalo refrigerado hasta 24 horas."
+   ],
+   "costo": "medio",
+   "proteina": "soya",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "once",
+    "pocos_ingredientes",
+    "rapida",
+    "sin_lactosa",
+    "vegana"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "huevos_tortilla_tomate",
+   "nombre": "Huevos revueltos en tortilla de harina con tomate",
+   "momentos": [
+    "desayuno",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "huevo",
+     "g": 100
+    },
+    {
+     "id": "tortilla_harina",
+     "g": 60
+    },
+    {
+     "id": "tomate",
+     "g": 60
+    },
+    {
+     "id": "aceite",
+     "g": 3
+    }
+   ],
+   "tiempo": 10,
+   "activo": 10,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cocina los huevos batidos en el aceite hasta que estén firmes, sin partes líquidas.",
+    "Enróllalos en la tortilla tibia con el tomate picado."
+   ],
+   "costo": "bajo",
+   "proteina": "huevo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "economica",
+    "once",
+    "pocos_ingredientes",
+    "rapida",
+    "sin_lactosa"
+   ],
+   "seguridad": [
+    "Huevo: cocínalo hasta que clara y yema estén firmes (preparaciones con huevo, 71 °C).",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "hallulla_jamon_queso_te",
+   "nombre": "Hallulla con jamón y queso, y té",
+   "momentos": [
+    "once",
+    "desayuno"
+   ],
+   "ingredientes": [
+    {
+     "id": "hallulla",
+     "g": 90
+    },
+    {
+     "id": "jamon_cerdo",
+     "g": 30
+    },
+    {
+     "id": "queso_gouda",
+     "g": 20
+    },
+    {
+     "id": "te",
+     "g": 200
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Rellena la hallulla con el jamón y el queso.",
+    "Acompaña con té."
+   ],
+   "costo": "medio",
+   "proteina": "cerdo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "chilena",
+    "once",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "marraqueta_tomate_oliva",
+   "nombre": "Marraqueta con tomate, aceite de oliva y orégano, y té",
+   "momentos": [
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "marraqueta",
+     "g": 100
+    },
+    {
+     "id": "tomate",
+     "g": 120
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    },
+    {
+     "id": "oregano",
+     "g": 0.5
+    },
+    {
+     "id": "te",
+     "g": 200
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Corta el tomate en rodajas, ponlo en la marraqueta con el aceite y el orégano.",
+    "Acompaña con té."
+   ],
+   "costo": "bajo",
+   "proteina": "ninguna",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "economica",
+    "once",
+    "pocos_ingredientes",
+    "rapida",
+    "sin_lactosa",
+    "vegana"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "tostadas_palta_huevo",
+   "nombre": "Tostadas con palta y huevo duro, y té",
+   "momentos": [
+    "once",
+    "desayuno"
+   ],
+   "ingredientes": [
+    {
+     "id": "pan_molde_tostado",
+     "g": 34
+    },
+    {
+     "id": "palta",
+     "g": 50
+    },
+    {
+     "id": "huevo_duro",
+     "g": 50
+    },
+    {
+     "id": "te",
+     "g": 200
+    }
+   ],
+   "tiempo": 12,
+   "activo": 3,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece el huevo 10 minutos desde que hierve el agua, enfríalo en agua fría y pélalo.",
+    "Unta las tostadas con palta y agrega el huevo en rodajas."
+   ],
+   "costo": "bajo",
+   "proteina": "huevo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "economica",
+    "once",
+    "pocos_ingredientes",
+    "rapida",
+    "sin_lactosa"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "leche_platano_galletas",
+   "nombre": "Leche con plátano y galletas de avena",
+   "momentos": [
+    "once",
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "leche",
+     "g": 200
+    },
+    {
+     "id": "platano",
+     "g": 118
+    },
+    {
+     "id": "galletas_avena",
+     "g": 30
+    }
+   ],
+   "tiempo": 3,
+   "activo": 3,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Sirve la leche con el plátano y las galletas."
+   ],
+   "costo": "bajo",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "chilena",
+    "economica",
+    "once",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "lentejas_fideos_zapallo",
+   "nombre": "Lentejas con fideos y zapallo",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "lentejas_cocidas",
+     "g": 200
+    },
+    {
+     "id": "fideos",
+     "g": 80
+    },
+    {
+     "id": "zapallo_cocido",
+     "g": 80
+    },
+    {
+     "id": "cebolla",
+     "g": 30
+    },
+    {
+     "id": "aji_color",
+     "g": 1
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 50
+    }
+   ],
+   "tiempo": 50,
+   "activo": 20,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece las lentejas 30 a 40 minutos con el zapallo en cubos.",
+    "Sofríe la cebolla con el aceite y el ají de color y agrégala.",
+    "Suma los fideos los últimos 10 minutos. Sirve con lechuga."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": [
+    "chilena",
+    "economica",
+    "sin_lactosa",
+    "vegana"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan).",
+    "Arroz y fideos cocidos: enfríalos rápido y refrigéralos dentro de 2 horas."
+   ]
+  },
+  {
+   "id": "arroz_huevo_frito_tomate",
+   "nombre": "Arroz con huevo frito y ensalada de tomate",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "arroz",
+     "g": 180
+    },
+    {
+     "id": "huevo_frito",
+     "g": 92
+    },
+    {
+     "id": "tomate",
+     "g": 120
+    },
+    {
+     "id": "cebolla",
+     "g": 20
+    },
+    {
+     "id": "aceite",
+     "g": 3
+    }
+   ],
+   "tiempo": 25,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece el arroz 15 a 18 minutos tapado a fuego bajo.",
+    "Fríe los huevos hasta que la clara y la yema estén firmes.",
+    "Sirve con tomate y cebolla en pluma aliñados."
+   ],
+   "costo": "bajo",
+   "proteina": "huevo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "economica",
+    "sin_lactosa"
+   ],
+   "seguridad": [
+    "Huevo: cocínalo hasta que clara y yema estén firmes (preparaciones con huevo, 71 °C).",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "tortilla_papas",
+   "nombre": "Tortilla de papas con ensalada",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "papa",
+     "g": 200
+    },
+    {
+     "id": "huevo",
+     "g": 150
+    },
+    {
+     "id": "cebolla",
+     "g": 40
+    },
+    {
+     "id": "aceite",
+     "g": 8
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 60
+    }
+   ],
+   "tiempo": 35,
+   "activo": 20,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece las papas en láminas finas y escúrrelas.",
+    "Mezcla con los huevos batidos y la cebolla sofrita; cocina tapado a fuego bajo, da vuelta y cocina hasta que el centro esté firme (71 °C).",
+    "Sirve con lechuga."
+   ],
+   "costo": "bajo",
+   "proteina": "huevo",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": [
+    "economica",
+    "sin_lactosa"
+   ],
+   "seguridad": [
+    "Huevo: cocínalo hasta que clara y yema estén firmes (preparaciones con huevo, 71 °C).",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "fideos_tomate_huevo",
+   "nombre": "Fideos con salsa de tomate y huevo duro",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "fideos",
+     "g": 200
+    },
+    {
+     "id": "salsa_tomate_casera",
+     "g": 120
+    },
+    {
+     "id": "huevo_duro",
+     "g": 100
+    },
+    {
+     "id": "queso_parmesano",
+     "g": 8
+    }
+   ],
+   "tiempo": 25,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece los fideos según el envase y los huevos 10 minutos desde que hierve el agua.",
+    "Calienta la salsa y sirve con los huevos picados y el queso."
+   ],
+   "costo": "bajo",
+   "proteina": "huevo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "deportista",
+    "economica",
+    "pocos_ingredientes"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "budin_zapallo_italiano",
+   "nombre": "Budín de zapallo italiano con arroz",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "zapallo_italiano_cocido",
+     "g": 250
+    },
+    {
+     "id": "huevo",
+     "g": 100
+    },
+    {
+     "id": "queso_gouda",
+     "g": 30
+    },
+    {
+     "id": "pan_rallado",
+     "g": 15
+    },
+    {
+     "id": "arroz",
+     "g": 150
+    }
+   ],
+   "tiempo": 50,
+   "activo": 20,
+   "dificultad": "media",
+   "equipo": [
+    "horno",
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece el zapallo italiano picado y escúrrelo bien.",
+    "Mezcla con los huevos, el queso y el pan rallado; hornea 25 a 30 minutos hasta que el centro esté firme (71 °C).",
+    "Sirve con arroz."
+   ],
+   "costo": "bajo",
+   "proteina": "huevo",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "deportista",
+    "economica"
+   ],
+   "seguridad": [
+    "Huevo: cocínalo hasta que clara y yema estén firmes (preparaciones con huevo, 71 °C).",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan).",
+    "Arroz y fideos cocidos: enfríalos rápido y refrigéralos dentro de 2 horas."
+   ]
+  },
+  {
+   "id": "hamburguesa_casera_pure",
+   "nombre": "Hamburguesa casera con puré y ensalada chilena",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "hamburguesa_carne",
+     "g": 120
+    },
+    {
+     "id": "pure_papas",
+     "g": 200
+    },
+    {
+     "id": "ensalada",
+     "g": 150
+    }
+   ],
+   "tiempo": 25,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cocina la hamburguesa en un sartén caliente hasta 71 °C en el centro.",
+    "Sirve con el puré y la ensalada chilena."
+   ],
+   "costo": "medio",
+   "proteina": "vacuno",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "pocos_ingredientes"
+   ],
+   "seguridad": [
+    "Carne molida: hasta 71 °C en el centro; el color café no garantiza que esté segura.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "albondigas_arroz",
+   "nombre": "Albóndigas en salsa de tomate con arroz",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "carne_molida_10_cocida",
+     "g": 110
+    },
+    {
+     "id": "pan_rallado",
+     "g": 10
+    },
+    {
+     "id": "huevo",
+     "g": 20
+    },
+    {
+     "id": "salsa_tomate_casera",
+     "g": 100
+    },
+    {
+     "id": "arroz",
+     "g": 150
+    }
+   ],
+   "tiempo": 40,
+   "activo": 25,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Mezcla la carne molida con el huevo y el pan rallado y forma albóndigas.",
+    "Cuécelas en la salsa de tomate 20 minutos a fuego bajo, hasta 71 °C en el centro.",
+    "Sirve con arroz."
+   ],
+   "costo": "medio",
+   "proteina": "vacuno",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": [
+    "chilena",
+    "deportista",
+    "sin_lactosa"
+   ],
+   "seguridad": [
+    "Carne molida: hasta 71 °C en el centro; el color café no garantiza que esté segura.",
+    "Huevo: cocínalo hasta que clara y yema estén firmes (preparaciones con huevo, 71 °C).",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan).",
+    "Arroz y fideos cocidos: enfríalos rápido y refrigéralos dentro de 2 horas."
+   ]
+  },
+  {
+   "id": "trutro_horno_papas",
+   "nombre": "Trutro al horno con papas y ensalada de repollo",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "trutro_pollo_asado",
+     "g": 130
+    },
+    {
+     "id": "papa_horno",
+     "g": 200
+    },
+    {
+     "id": "repollo",
+     "g": 80
+    },
+    {
+     "id": "zanahoria",
+     "g": 40
+    },
+    {
+     "id": "aceite",
+     "g": 4
+    }
+   ],
+   "tiempo": 60,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "horno"
+   ],
+   "instrucciones": [
+    "Hornea los trutros y las papas a horno medio-alto 45 a 50 minutos.",
+    "Ralla repollo y zanahoria y alíñalos con el aceite."
+   ],
+   "costo": "medio",
+   "proteina": "pollo",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "deportista",
+    "sin_lactosa"
+   ],
+   "seguridad": [
+    "Pollo o pavo crudo: cocínalo hasta 74 °C en la parte más gruesa. Ni el color ni el jugo transparente confirman que esté seguro; usa un termómetro de cocina.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "sardinas_papas_ensalada",
+   "nombre": "Sardinas en salsa de tomate con papas y ensalada",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "sardinas_tomate",
+     "g": 120
+    },
+    {
+     "id": "papa",
+     "g": 200
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 60
+    },
+    {
+     "id": "tomate",
+     "g": 80
+    },
+    {
+     "id": "limon",
+     "g": 15
+    }
+   ],
+   "tiempo": 25,
+   "activo": 10,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece las papas 20 minutos.",
+    "Sirve las sardinas con las papas y la ensalada con limón.",
+    "Guarda lo que sobre de la lata en un envase tapado en el refrigerador."
+   ],
+   "costo": "bajo",
+   "proteina": "pescado",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "deportista",
+    "economica",
+    "rapida",
+    "sin_lactosa"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "carbonada_casera",
+   "nombre": "Carbonada",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "posta_negra_guisada",
+     "g": 90
+    },
+    {
+     "id": "papa",
+     "g": 150
+    },
+    {
+     "id": "zapallo_cocido",
+     "g": 80
+    },
+    {
+     "id": "zanahoria_cocida",
+     "g": 40
+    },
+    {
+     "id": "choclo_cocido",
+     "g": 40
+    },
+    {
+     "id": "arroz",
+     "g": 30
+    },
+    {
+     "id": "cebolla",
+     "g": 30
+    },
+    {
+     "id": "aceite",
+     "g": 4
+    }
+   ],
+   "tiempo": 60,
+   "activo": 25,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Sofríe la cebolla y la carne en cubos pequeños en el aceite.",
+    "Agrega agua, papas, zapallo, zanahoria y arroz; cocina 30 minutos.",
+    "Suma el choclo los últimos 10 minutos."
+   ],
+   "costo": "medio",
+   "proteina": "vacuno",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "deportista",
+    "sin_lactosa"
+   ],
+   "seguridad": [
+    "Cortes enteros de vacuno, cerdo o cordero: al menos 63 °C en el centro y 3 minutos de reposo.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan).",
+    "Arroz y fideos cocidos: enfríalos rápido y refrigéralos dentro de 2 horas."
+   ]
+  },
+  {
+   "id": "cazuela_vacuno_casera",
+   "nombre": "Cazuela de vacuno",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "tapapecho_cocido",
+     "g": 110
+    },
+    {
+     "id": "papa",
+     "g": 160
+    },
+    {
+     "id": "zapallo_cocido",
+     "g": 80
+    },
+    {
+     "id": "choclo_cocido",
+     "g": 60
+    },
+    {
+     "id": "poroto_verde_cocido",
+     "g": 40
+    },
+    {
+     "id": "arroz",
+     "g": 30
+    },
+    {
+     "id": "cilantro",
+     "g": 3
+    }
+   ],
+   "tiempo": 120,
+   "activo": 25,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece la carne en agua con sal 1 a 1,5 horas, retirando la espuma.",
+    "Agrega papas, zapallo y arroz; cocina 20 minutos.",
+    "Suma choclo y porotos verdes los últimos 8 minutos. Sirve con cilantro."
+   ],
+   "costo": "medio",
+   "proteina": "vacuno",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "deportista",
+    "sin_lactosa"
+   ],
+   "seguridad": [
+    "Cortes enteros de vacuno, cerdo o cordero: al menos 63 °C en el centro y 3 minutos de reposo.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan).",
+    "Arroz y fideos cocidos: enfríalos rápido y refrigéralos dentro de 2 horas."
+   ]
+  },
+  {
+   "id": "pastel_choclo_ensalada",
+   "nombre": "Pastel de choclo con ensalada chilena",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "pastel_choclo",
+     "g": 350
+    },
+    {
+     "id": "ensalada",
+     "g": 120
+    }
+   ],
+   "tiempo": 80,
+   "activo": 35,
+   "dificultad": "media",
+   "equipo": [
+    "horno",
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Si lo preparas en casa: pino cocido hasta 71 °C, pollo cocido hasta 74 °C y pastelera de choclo encima.",
+    "Hornea hasta dorar. Sirve con ensalada chilena."
+   ],
+   "costo": "medio",
+   "proteina": "vacuno",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "deportista",
+    "pocos_ingredientes"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "wrap_pollo_palta",
+   "nombre": "Wrap de pollo, palta y tomate",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "tortilla_harina",
+     "g": 60
+    },
+    {
+     "id": "pollo",
+     "g": 100
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 30
+    },
+    {
+     "id": "tomate",
+     "g": 50
+    },
+    {
+     "id": "palta",
+     "g": 30
+    }
+   ],
+   "tiempo": 10,
+   "activo": 10,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Usa pollo ya cocido y refrigerado (o cocínalo hasta 74 °C).",
+    "Rellena la tortilla con el pollo, la palta, el tomate y la lechuga, y enróllala."
+   ],
+   "costo": "medio",
+   "proteina": "pollo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "rapida",
+    "sin_lactosa"
+   ],
+   "seguridad": [
+    "Pollo o pavo crudo: cocínalo hasta 74 °C en la parte más gruesa. Ni el color ni el jugo transparente confirman que esté seguro; usa un termómetro de cocina."
+   ]
+  },
+  {
+   "id": "ensalada_quinoa_garbanzos",
+   "nombre": "Ensalada de quínoa, garbanzos, pepino y tomate",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "quinoa",
+     "g": 150
+    },
+    {
+     "id": "garbanzos_cocidos",
+     "g": 120
+    },
+    {
+     "id": "pepino",
+     "g": 80
+    },
+    {
+     "id": "tomate",
+     "g": 80
+    },
+    {
+     "id": "aceite",
+     "g": 8
+    },
+    {
+     "id": "limon",
+     "g": 15
+    }
+   ],
+   "tiempo": 25,
+   "activo": 10,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Lava la quínoa y cuécela 15 minutos; enfríala.",
+    "Mezcla con los garbanzos, el pepino y el tomate; aliña con aceite y limón."
+   ],
+   "costo": "medio",
+   "proteina": "legumbre",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": [
+    "rapida",
+    "sin_lactosa",
+    "vegana"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan).",
+    "Arroz y fideos cocidos: enfríalos rápido y refrigéralos dentro de 2 horas."
+   ]
+  },
+  {
+   "id": "ensalada_arroz_atun",
+   "nombre": "Ensalada de arroz con atún, choclo y pimentón",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "arroz",
+     "g": 180
+    },
+    {
+     "id": "atun_agua",
+     "g": 100
+    },
+    {
+     "id": "choclo_cocido",
+     "g": 60
+    },
+    {
+     "id": "pimenton_rojo",
+     "g": 40
+    },
+    {
+     "id": "aceite",
+     "g": 6
+    }
+   ],
+   "tiempo": 25,
+   "activo": 10,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece el arroz y enfríalo en el refrigerador antes de mezclar.",
+    "Mezcla con el atún escurrido, el choclo y el pimentón; aliña."
+   ],
+   "costo": "bajo",
+   "proteina": "pescado",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": [
+    "deportista",
+    "economica",
+    "rapida",
+    "sin_lactosa"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan).",
+    "Arroz y fideos cocidos: enfríalos rápido y refrigéralos dentro de 2 horas."
+   ]
+  },
+  {
+   "id": "cuscus_pollo_verduras",
+   "nombre": "Cuscús con pollo y verduras salteadas",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "cuscus_cocido",
+     "g": 180
+    },
+    {
+     "id": "pollo",
+     "g": 110
+    },
+    {
+     "id": "zapallo_italiano_cocido",
+     "g": 80
+    },
+    {
+     "id": "pimenton_rojo",
+     "g": 40
+    },
+    {
+     "id": "aceite",
+     "g": 6
+    }
+   ],
+   "tiempo": 20,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Hidrata el cuscús con agua hirviendo, tapado 5 minutos.",
+    "Saltea las verduras y el pollo (cocido hasta 74 °C) y mezcla."
+   ],
+   "costo": "medio",
+   "proteina": "pollo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "deportista",
+    "sin_lactosa"
+   ],
+   "seguridad": [
+    "Pollo o pavo crudo: cocínalo hasta 74 °C en la parte más gruesa. Ni el color ni el jugo transparente confirman que esté seguro; usa un termómetro de cocina.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "tempeh_arroz_brocoli",
+   "nombre": "Tempeh salteado con arroz integral y brócoli",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "tempeh",
+     "g": 120
+    },
+    {
+     "id": "arroz_integral",
+     "g": 150
+    },
+    {
+     "id": "brocoli",
+     "g": 120
+    },
+    {
+     "id": "salsa_soya",
+     "g": 10
+    },
+    {
+     "id": "aceite",
+     "g": 6
+    }
+   ],
+   "tiempo": 30,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece el arroz integral 30 a 35 minutos.",
+    "Dora el tempeh en cubos, agrega el brócoli y la salsa de soya y saltea 5 minutos."
+   ],
+   "costo": "medio",
+   "proteina": "soya",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "deportista",
+    "sin_lactosa",
+    "vegana"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "curry_garbanzos",
+   "nombre": "Curry de garbanzos con espinaca y arroz",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "garbanzos_cocidos",
+     "g": 200
+    },
+    {
+     "id": "leche_coco",
+     "g": 60
+    },
+    {
+     "id": "espinaca",
+     "g": 60
+    },
+    {
+     "id": "cebolla",
+     "g": 30
+    },
+    {
+     "id": "curry",
+     "g": 2
+    },
+    {
+     "id": "arroz",
+     "g": 150
+    }
+   ],
+   "tiempo": 30,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Sofríe la cebolla con el curry, agrega los garbanzos y la leche de coco; cocina 10 minutos.",
+    "Agrega la espinaca al final y sirve con arroz."
+   ],
+   "costo": "medio",
+   "proteina": "legumbre",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": [
+    "deportista",
+    "sin_lactosa",
+    "vegana"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan).",
+    "Arroz y fideos cocidos: enfríalos rápido y refrigéralos dentro de 2 horas."
+   ]
+  },
+  {
+   "id": "crema_lentejas_rojas",
+   "nombre": "Crema de lentejas rojas con zapallo y pan",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "lentejas_rojas_crudas",
+     "g": 70
+    },
+    {
+     "id": "zapallo",
+     "g": 150
+    },
+    {
+     "id": "cebolla",
+     "g": 30
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    },
+    {
+     "id": "pan_integral",
+     "g": 32
+    }
+   ],
+   "tiempo": 35,
+   "activo": 10,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece las lentejas rojas con el zapallo y la cebolla en agua 20 a 25 minutos.",
+    "Muele o licúa con cuidado (deja enfriar un poco antes) y sirve con pan."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "economica",
+    "rapida",
+    "sin_lactosa",
+    "vegana"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "burritos_porotos_negros",
+   "nombre": "Burritos de porotos negros con arroz y palta",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "tortilla_harina",
+     "g": 120
+    },
+    {
+     "id": "porotos_negros_cocidos",
+     "g": 150
+    },
+    {
+     "id": "arroz",
+     "g": 80
+    },
+    {
+     "id": "salsa_mexicana",
+     "g": 40
+    },
+    {
+     "id": "palta",
+     "g": 40
+    }
+   ],
+   "tiempo": 15,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Calienta los porotos y el arroz cocidos.",
+    "Rellena las tortillas con porotos, arroz, salsa y palta, y enróllalas."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "deportista",
+    "economica",
+    "sin_lactosa",
+    "vegana"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "huevos_pochados_espinaca",
+   "nombre": "Huevos pochados con espinaca y pan integral",
+   "momentos": [
+    "cena",
+    "desayuno"
+   ],
+   "ingredientes": [
+    {
+     "id": "huevo_pochado",
+     "g": 100
+    },
+    {
+     "id": "espinaca_cocida",
+     "g": 100
+    },
+    {
+     "id": "pan_integral",
+     "g": 64
+    },
+    {
+     "id": "queso",
+     "g": 30
+    }
+   ],
+   "tiempo": 15,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece los huevos en agua apenas hirviendo 4 a 5 minutos, hasta que clara y yema estén firmes.",
+    "Sirve sobre la espinaca salteada, con pan y queso fresco."
+   ],
+   "costo": "bajo",
+   "proteina": "huevo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "economica",
+    "pocos_ingredientes"
+   ],
+   "seguridad": [
+    "Huevo: cocínalo hasta que clara y yema estén firmes (preparaciones con huevo, 71 °C).",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "berenjena_horno_queso",
+   "nombre": "Berenjena al horno con tomate y queso",
+   "momentos": [
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "berenjena",
+     "g": 250
+    },
+    {
+     "id": "salsa_tomate_casera",
+     "g": 100
+    },
+    {
+     "id": "queso_mozzarella",
+     "g": 50
+    },
+    {
+     "id": "pan_integral",
+     "g": 64
+    }
+   ],
+   "tiempo": 40,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "horno"
+   ],
+   "instrucciones": [
+    "Corta la berenjena en láminas y hornéala 15 minutos.",
+    "Cubre con la salsa y el queso y gratina 10 minutos más. Sirve con pan."
+   ],
+   "costo": "medio",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "pocos_ingredientes"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "zapallo_italiano_relleno",
+   "nombre": "Zapallo italiano relleno con quínoa y queso",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "zapallo_italiano",
+     "g": 300
+    },
+    {
+     "id": "quinoa",
+     "g": 100
+    },
+    {
+     "id": "cebolla",
+     "g": 30
+    },
+    {
+     "id": "queso_gouda",
+     "g": 30
+    },
+    {
+     "id": "aceite",
+     "g": 4
+    }
+   ],
+   "tiempo": 45,
+   "activo": 20,
+   "dificultad": "media",
+   "equipo": [
+    "horno",
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Ahueca los zapallos y cuécelos 5 minutos.",
+    "Rellena con la quínoa cocida mezclada con la cebolla sofrita y la pulpa picada; cubre con queso y hornea 20 minutos."
+   ],
+   "costo": "medio",
+   "proteina": "lacteo",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan).",
+    "Arroz y fideos cocidos: enfríalos rápido y refrigéralos dentro de 2 horas."
+   ]
+  },
+  {
+   "id": "sandwich_pavo_platano",
+   "nombre": "Sándwich de pavo y plátano",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "pan_molde",
+     "g": 58
+    },
+    {
+     "id": "pavo",
+     "g": 40
+    },
+    {
+     "id": "platano",
+     "g": 118
+    }
+   ],
+   "tiempo": 3,
+   "activo": 3,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Arma el sándwich con el pavo y lleva el plátano aparte."
+   ],
+   "costo": "bajo",
+   "proteina": "pavo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "deportista",
+    "economica",
+    "pocos_ingredientes",
+    "rapida",
+    "sin_lactosa"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "batido_cultivada_frutilla",
+   "nombre": "Batido de leche cultivada con frutilla y avena",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "leche_cultivada",
+     "g": 250
+    },
+    {
+     "id": "frutilla",
+     "g": 120
+    },
+    {
+     "id": "avena",
+     "g": 25
+    }
+   ],
+   "tiempo": 5,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [
+    "licuadora"
+   ],
+   "instrucciones": [
+    "Lava las frutillas y licúa todo.",
+    "Tómalo de inmediato o refrigéralo hasta 24 horas."
+   ],
+   "costo": "bajo",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "deportista",
+    "economica",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "fideos_pollo_tomate",
+   "nombre": "Fideos con pollo y salsa de tomate",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "fideos",
+     "g": 250
+    },
+    {
+     "id": "pollo",
+     "g": 110
+    },
+    {
+     "id": "salsa_tomate_casera",
+     "g": 100
+    }
+   ],
+   "tiempo": 25,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece los fideos según el envase.",
+    "Calienta la salsa con el pollo en tiras (cocido hasta 74 °C) y mezcla."
+   ],
+   "costo": "medio",
+   "proteina": "pollo",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": [
+    "deportista",
+    "pocos_ingredientes",
+    "sin_lactosa"
+   ],
+   "seguridad": [
+    "Pollo o pavo crudo: cocínalo hasta 74 °C en la parte más gruesa. Ni el color ni el jugo transparente confirman que esté seguro; usa un termómetro de cocina.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan).",
+    "Arroz y fideos cocidos: enfríalos rápido y refrigéralos dentro de 2 horas."
+   ]
+  },
+  {
+   "id": "papas_atun_huevo",
+   "nombre": "Papas cocidas con atún, huevo y lechuga",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "papa",
+     "g": 250
+    },
+    {
+     "id": "atun_agua",
+     "g": 90
+    },
+    {
+     "id": "huevo_duro",
+     "g": 50
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 50
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    }
+   ],
+   "tiempo": 25,
+   "activo": 10,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece las papas 20 minutos y el huevo 10 minutos desde que hierve el agua.",
+    "Sirve con el atún escurrido y la lechuga aliñada."
+   ],
+   "costo": "bajo",
+   "proteina": "pescado",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "deportista",
+    "economica",
+    "rapida",
+    "sin_lactosa"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "galletas_arroz_mani",
+   "nombre": "Galletas de arroz con mantequilla de maní y plátano",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "galletas_arroz",
+     "g": 20
+    },
+    {
+     "id": "mantequilla_mani",
+     "g": 15
+    },
+    {
+     "id": "platano",
+     "g": 60
+    }
+   ],
+   "tiempo": 2,
+   "activo": 2,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Unta las galletas con la mantequilla de maní y agrega el plátano en rodajas."
+   ],
+   "costo": "bajo",
+   "proteina": "ninguna",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "economica",
+    "pocos_ingredientes",
+    "rapida",
+    "sin_lactosa",
+    "vegana"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "yogur_granola",
+   "nombre": "Yogur con granola",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "yogur",
+     "g": 170
+    },
+    {
+     "id": "granola",
+     "g": 30
+    }
+   ],
+   "tiempo": 1,
+   "activo": 1,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Sirve el yogur con la granola."
+   ],
+   "costo": "medio",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "queso_uvas",
+   "nombre": "Queso fresco con uvas",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "queso",
+     "g": 40
+    },
+    {
+     "id": "uva",
+     "g": 120
+    }
+   ],
+   "tiempo": 2,
+   "activo": 2,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Lava las uvas y sírvelas con el queso en cubos."
+   ],
+   "costo": "medio",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "pan_palta_tomate_colacion",
+   "nombre": "Pan integral con palta y tomate",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "pan_integral",
+     "g": 32
+    },
+    {
+     "id": "palta",
+     "g": 40
+    },
+    {
+     "id": "tomate",
+     "g": 40
+    }
+   ],
+   "tiempo": 3,
+   "activo": 3,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Unta el pan con la palta y agrega el tomate."
+   ],
+   "costo": "bajo",
+   "proteina": "ninguna",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "economica",
+    "pocos_ingredientes",
+    "rapida",
+    "sin_lactosa",
+    "vegana"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "frutos_secos_mandarina",
+   "nombre": "Frutos secos mixtos y mandarina",
+   "momentos": [
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "mix_frutos_secos",
+     "g": 25
+    },
+    {
+     "id": "mandarina",
+     "g": 160
+    }
+   ],
+   "tiempo": 1,
+   "activo": 1,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Lleva los frutos secos y las mandarinas."
+   ],
+   "costo": "medio",
+   "proteina": "ninguna",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "pocos_ingredientes",
+    "rapida",
+    "sin_lactosa",
+    "vegana"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "pollo_desmechado_arroz_pebre",
+   "nombre": "Pollo desmenuzado con arroz y pebre",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "pollo",
+     "g": 130
+    },
+    {
+     "id": "arroz",
+     "g": 160
+    },
+    {
+     "id": "pebre",
+     "g": 40
+    },
+    {
+     "id": "lechuga_costina",
+     "g": 50
+    }
+   ],
+   "tiempo": 40,
+   "activo": 20,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece la pechuga en agua con sal 20 a 25 minutos, hasta 74 °C en la parte más gruesa, y desmenúzala.",
+    "Sirve con arroz, pebre y lechuga."
+   ],
+   "costo": "medio",
+   "proteina": "pollo",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": [
+    "chilena",
+    "deportista",
+    "pocos_ingredientes",
+    "sin_lactosa"
+   ],
+   "seguridad": [
+    "Pollo o pavo crudo: cocínalo hasta 74 °C en la parte más gruesa. Ni el color ni el jugo transparente confirman que esté seguro; usa un termómetro de cocina.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan).",
+    "Arroz y fideos cocidos: enfríalos rápido y refrigéralos dentro de 2 horas."
+   ]
+  },
+  {
+   "id": "garbanzos_espinaca_tomate",
+   "nombre": "Guiso de garbanzos con espinaca y tomate",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "garbanzos_cocidos",
+     "g": 200
+    },
+    {
+     "id": "espinaca_cocida",
+     "g": 100
+    },
+    {
+     "id": "tomate",
+     "g": 80
+    },
+    {
+     "id": "cebolla",
+     "g": 30
+    },
+    {
+     "id": "aceite",
+     "g": 6
+    },
+    {
+     "id": "pan_integral",
+     "g": 32
+    }
+   ],
+   "tiempo": 25,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Sofríe la cebolla, agrega el tomate picado y cocina 5 minutos.",
+    "Suma los garbanzos cocidos y la espinaca; cocina 10 minutos. Sirve con pan."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": [
+    "deportista",
+    "economica",
+    "sin_lactosa",
+    "vegana"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "corvina_pure_ensalada",
+   "nombre": "Pescado blanco a la plancha con puré y ensalada chilena",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "corvina_cocida",
+     "g": 140
+    },
+    {
+     "id": "pure_papas",
+     "g": 200
+    },
+    {
+     "id": "ensalada",
+     "g": 150
+    }
+   ],
+   "tiempo": 25,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cocina el pescado 3 a 4 minutos por lado, hasta 63 °C en el centro o hasta que esté opaco y se separe fácilmente.",
+    "Sirve con puré y ensalada chilena."
+   ],
+   "costo": "alto",
+   "proteina": "pescado",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "pocos_ingredientes"
+   ],
+   "seguridad": [
+    "Pescado: 63 °C en el centro, o hasta que esté opaco y se separe fácilmente.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "choritos_papas",
+   "nombre": "Choritos al vapor con papas",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "choritos_cocidos",
+     "g": 120
+    },
+    {
+     "id": "papa",
+     "g": 200
+    },
+    {
+     "id": "cebolla",
+     "g": 30
+    },
+    {
+     "id": "limon",
+     "g": 15
+    },
+    {
+     "id": "perejil",
+     "g": 3
+    }
+   ],
+   "tiempo": 30,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Lava los choritos y bota los que estén rotos o abiertos que no se cierren al tocarlos.",
+    "Cuécelos tapados con la cebolla y un poco de agua hasta que se abran; bota los que sigan cerrados.",
+    "Sirve con papas cocidas, limón y perejil."
+   ],
+   "costo": "medio",
+   "proteina": "mariscos",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "deportista",
+    "pocos_ingredientes",
+    "sin_lactosa"
+   ],
+   "seguridad": [
+    "Mariscos: cocínalos hasta que las conchas se abran y bota los que sigan cerrados.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "porotos_blancos_zapallo",
+   "nombre": "Porotos blancos con zapallo y arroz",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "porotos_blancos_cocidos",
+     "g": 200
+    },
+    {
+     "id": "zapallo_cocido",
+     "g": 100
+    },
+    {
+     "id": "arroz",
+     "g": 80
+    },
+    {
+     "id": "cebolla",
+     "g": 30
+    },
+    {
+     "id": "aji_color",
+     "g": 1
+    },
+    {
+     "id": "aceite",
+     "g": 5
+    }
+   ],
+   "tiempo": 100,
+   "activo": 20,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Remoja los porotos la noche anterior y bota el agua; hiérvelos en agua nueva a fuego vivo 10 minutos y luego cocina 1 a 1,5 horas con el zapallo.",
+    "Sofríe la cebolla con el ají de color y agrégala. Sirve con arroz."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": true,
+   "llevar": true,
+   "etiquetas": [
+    "chilena",
+    "economica",
+    "sin_lactosa",
+    "vegana"
+   ],
+   "seguridad": [
+    "Porotos secos: remójalos, bota el agua y hiérvelos a fuego vivo al menos 10 minutos antes de seguir a fuego bajo.",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan).",
+    "Arroz y fideos cocidos: enfríalos rápido y refrigéralos dentro de 2 horas."
+   ]
+  },
+  {
+   "id": "pure_lentejas_huevo",
+   "nombre": "Lentejas guisadas con huevo frito y ensalada",
+   "momentos": [
+    "almuerzo"
+   ],
+   "ingredientes": [
+    {
+     "id": "lentejas",
+     "g": 300
+    },
+    {
+     "id": "huevo_frito",
+     "g": 46
+    },
+    {
+     "id": "ensalada",
+     "g": 120
+    }
+   ],
+   "tiempo": 50,
+   "activo": 20,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Guisa las lentejas con verduras 30 a 40 minutos.",
+    "Fríe el huevo hasta que la clara y la yema estén firmes y sirve con ensalada chilena."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "economica",
+    "pocos_ingredientes",
+    "sin_lactosa"
+   ],
+   "seguridad": [
+    "Huevo: cocínalo hasta que clara y yema estén firmes (preparaciones con huevo, 71 °C).",
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "salmon_conserva_arroz",
+   "nombre": "Arroz con salmón en conserva y palta",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "salmon_conserva",
+     "g": 90
+    },
+    {
+     "id": "arroz",
+     "g": 170
+    },
+    {
+     "id": "palta",
+     "g": 40
+    },
+    {
+     "id": "pepino",
+     "g": 60
+    },
+    {
+     "id": "limon",
+     "g": 10
+    }
+   ],
+   "tiempo": 20,
+   "activo": 10,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece el arroz y deja entibiar.",
+    "Sirve con el salmón escurrido, la palta, el pepino y limón."
+   ],
+   "costo": "medio",
+   "proteina": "pescado",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "deportista",
+    "rapida",
+    "sin_lactosa"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "tofu_curry_arroz",
+   "nombre": "Tofu al curry con zanahoria y arroz",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "tofu_firme",
+     "g": 150
+    },
+    {
+     "id": "zanahoria_cocida",
+     "g": 80
+    },
+    {
+     "id": "leche_coco",
+     "g": 40
+    },
+    {
+     "id": "curry",
+     "g": 2
+    },
+    {
+     "id": "arroz",
+     "g": 150
+    }
+   ],
+   "tiempo": 25,
+   "activo": 15,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Dora el tofu en cubos, agrega la zanahoria, la leche de coco y el curry; cocina 8 minutos.",
+    "Sirve con arroz."
+   ],
+   "costo": "medio",
+   "proteina": "soya",
+   "lotes": true,
+   "llevar": false,
+   "etiquetas": [
+    "deportista",
+    "pocos_ingredientes",
+    "sin_lactosa",
+    "vegana"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan).",
+    "Arroz y fideos cocidos: enfríalos rápido y refrigéralos dentro de 2 horas."
+   ]
+  },
+  {
+   "id": "mote_maiz_ensalada",
+   "nombre": "Ensalada de mote de maíz, porotos rojos y tomate",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "mote_maiz",
+     "g": 200
+    },
+    {
+     "id": "porotos_rojos_cocidos",
+     "g": 120
+    },
+    {
+     "id": "tomate",
+     "g": 80
+    },
+    {
+     "id": "cebolla",
+     "g": 20
+    },
+    {
+     "id": "cilantro",
+     "g": 3
+    },
+    {
+     "id": "aceite",
+     "g": 6
+    }
+   ],
+   "tiempo": 10,
+   "activo": 10,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Enjuaga y escurre el mote y los porotos.",
+    "Mezcla con tomate, cebolla y cilantro; aliña."
+   ],
+   "costo": "bajo",
+   "proteina": "legumbre",
+   "lotes": false,
+   "llevar": true,
+   "etiquetas": [
+    "economica",
+    "rapida",
+    "sin_lactosa",
+    "vegana"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "fun_pizza",
+   "nombre": "Pizza de queso",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "pizza_queso",
+     "g": 240
+    },
+    {
+     "id": "ensalada",
+     "g": 100
+    }
+   ],
+   "tiempo": 20,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [
+    "horno"
+   ],
+   "instrucciones": [
+    "Calienta la pizza según el envase o el local, hasta que esté bien caliente.",
+    "Acompaña con ensalada chilena."
+   ],
+   "costo": "medio",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "fun",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "fun_hamburguesa",
+   "nombre": "Hamburguesa con papas fritas",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "hamburguesa_rapida",
+     "g": 200
+    },
+    {
+     "id": "papas_fritas",
+     "g": 110
+    }
+   ],
+   "tiempo": 10,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Disfrútala con calma."
+   ],
+   "costo": "medio",
+   "proteina": "vacuno",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "fun",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "fun_completo",
+   "nombre": "Completo italiano",
+   "momentos": [
+    "almuerzo",
+    "cena",
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "completo_italiano",
+     "g": 225
+    }
+   ],
+   "tiempo": 10,
+   "activo": 10,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Calienta la vienesa en agua hirviendo 5 minutos.",
+    "Arma el pan con tomate, palta y mayonesa."
+   ],
+   "costo": "bajo",
+   "proteina": "cerdo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "economica",
+    "fun",
+    "once",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "fun_sushi",
+   "nombre": "Roll de salmón ahumado, queso crema y palta",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "arroz_grano_corto",
+     "g": 200
+    },
+    {
+     "id": "salmon_ahumado",
+     "g": 60
+    },
+    {
+     "id": "queso_crema",
+     "g": 20
+    },
+    {
+     "id": "palta",
+     "g": 40
+    },
+    {
+     "id": "alga_nori",
+     "g": 5
+    },
+    {
+     "id": "salsa_soya",
+     "g": 10
+    }
+   ],
+   "tiempo": 45,
+   "activo": 30,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cuece el arroz, alíñalo y enfríalo; consérvalo refrigerado si no lo usas dentro de 2 horas.",
+    "Arma los rolls sobre el alga con salmón ahumado, queso crema y palta, y córtalos."
+   ],
+   "costo": "alto",
+   "proteina": "pescado",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "fun"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "fun_asado",
+   "nombre": "Asado con ensalada chilena, pebre y marraqueta",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "asado_tira_cocido",
+     "g": 180
+    },
+    {
+     "id": "ensalada",
+     "g": 150
+    },
+    {
+     "id": "pebre",
+     "g": 30
+    },
+    {
+     "id": "marraqueta",
+     "g": 50
+    }
+   ],
+   "tiempo": 90,
+   "activo": 30,
+   "dificultad": "media",
+   "equipo": [],
+   "instrucciones": [
+    "Asa la carne hasta 63 °C en el centro y deja reposar 3 minutos (las longanizas y la carne molida, 71 °C).",
+    "No dejes la carne cruda al sol: sácala del frío justo antes de asarla."
+   ],
+   "costo": "alto",
+   "proteina": "vacuno",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "fun",
+    "pocos_ingredientes"
+   ],
+   "seguridad": [
+    "Cortes enteros de vacuno, cerdo o cordero: al menos 63 °C en el centro y 3 minutos de reposo."
+   ]
+  },
+  {
+   "id": "fun_empanada",
+   "nombre": "Empanada de pino con ensalada",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "empanada_pino",
+     "g": 250
+    },
+    {
+     "id": "ensalada",
+     "g": 100
+    }
+   ],
+   "tiempo": 10,
+   "activo": 5,
+   "dificultad": "facil",
+   "equipo": [
+    "horno"
+   ],
+   "instrucciones": [
+    "Si la recalientas, hazlo hasta que esté bien caliente en el centro (74 °C).",
+    "Acompaña con ensalada chilena."
+   ],
+   "costo": "medio",
+   "proteina": "vacuno",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "fun",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "fun_churrasco",
+   "nombre": "Churrasco italiano",
+   "momentos": [
+    "almuerzo",
+    "cena"
+   ],
+   "ingredientes": [
+    {
+     "id": "churrasco_italiano",
+     "g": 300
+    }
+   ],
+   "tiempo": 15,
+   "activo": 10,
+   "dificultad": "facil",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Cocina la carne hasta 63 °C en el centro.",
+    "Arma el pan con tomate, palta y mayonesa."
+   ],
+   "costo": "medio",
+   "proteina": "vacuno",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "fun",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  },
+  {
+   "id": "fun_helado",
+   "nombre": "Helado de vainilla",
+   "momentos": [
+    "once",
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "helado_vainilla",
+     "g": 130
+    }
+   ],
+   "tiempo": 1,
+   "activo": 1,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Sírvelo en un pocillo y disfrútalo."
+   ],
+   "costo": "bajo",
+   "proteina": "lacteo",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "economica",
+    "fun",
+    "once",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "fun_chocolate",
+   "nombre": "Chocolate amargo",
+   "momentos": [
+    "once",
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "chocolate_amargo",
+     "g": 25
+    }
+   ],
+   "tiempo": 1,
+   "activo": 1,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Disfrútalo con calma, en la cantidad indicada."
+   ],
+   "costo": "bajo",
+   "proteina": "ninguna",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "economica",
+    "fun",
+    "once",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "fun_torta",
+   "nombre": "Trozo de torta de chocolate y té",
+   "momentos": [
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "torta_chocolate",
+     "g": 95
+    },
+    {
+     "id": "te",
+     "g": 200
+    }
+   ],
+   "tiempo": 5,
+   "activo": 1,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Acompaña con té o café."
+   ],
+   "costo": "medio",
+   "proteina": "ninguna",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "fun",
+    "once",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "fun_mote_huesillos",
+   "nombre": "Mote con huesillos",
+   "momentos": [
+    "once",
+    "colacion"
+   ],
+   "ingredientes": [
+    {
+     "id": "mote_con_huesillos",
+     "g": 350
+    }
+   ],
+   "tiempo": 5,
+   "activo": 2,
+   "dificultad": "facil",
+   "equipo": [],
+   "instrucciones": [
+    "Sírvelo bien frío. Si lo preparas en casa, consérvalo refrigerado."
+   ],
+   "costo": "bajo",
+   "proteina": "ninguna",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "economica",
+    "fun",
+    "once",
+    "pocos_ingredientes",
+    "rapida"
+   ],
+   "seguridad": []
+  },
+  {
+   "id": "fun_sopaipillas",
+   "nombre": "Sopaipillas con pebre",
+   "momentos": [
+    "once"
+   ],
+   "ingredientes": [
+    {
+     "id": "sopaipilla",
+     "g": 100
+    },
+    {
+     "id": "pebre",
+     "g": 40
+    }
+   ],
+   "tiempo": 30,
+   "activo": 20,
+   "dificultad": "media",
+   "equipo": [
+    "cocina_gas"
+   ],
+   "instrucciones": [
+    "Fríe las sopaipillas en aceite caliente, con cuidado de no dejar el aceite solo en el fuego.",
+    "Sírvelas con pebre."
+   ],
+   "costo": "bajo",
+   "proteina": "ninguna",
+   "lotes": false,
+   "llevar": false,
+   "etiquetas": [
+    "chilena",
+    "economica",
+    "fun",
+    "once",
+    "pocos_ingredientes"
+   ],
+   "seguridad": [
+    "Si te sobra: enfríala y refrigérala dentro de 2 horas (1 hora si hace más de 32 °C), en envases bajos, a 4 °C o menos. Consúmela dentro de 3 a 4 días o congélala a −18 °C, y recaliéntala hasta 74 °C (los guisos y sopas, hasta que hiervan)."
+   ]
+  }
+ ],
+ "intercambios": {
+  "almidones": {
+   "ancla": "carbs",
+   "ids": [
+    "arroz",
+    "arroz_integral",
+    "papa",
+    "pure_papas",
+    "fideos",
+    "fideos_integrales",
+    "quinoa",
+    "cuscus_cocido",
+    "choclo_cocido",
+    "camote_horno",
+    "marraqueta",
+    "pan_integral",
+    "pan_amasado",
+    "hallulla",
+    "pan_molde",
+    "avena"
+   ]
+  },
+  "proteinas": {
+   "ancla": "protein",
+   "ids": [
+    "pollo",
+    "pechuga_pollo_asada",
+    "trutro_pollo_asado",
+    "pavo_asado",
+    "carne",
+    "posta_negra_guisada",
+    "carne_molida_10_cocida",
+    "lomo_cerdo_plancha",
+    "filete_cerdo_asado",
+    "salmon",
+    "tilapia_cocida",
+    "bacalao_cocido",
+    "lenguado_cocido",
+    "corvina_cocida",
+    "jurel_conserva",
+    "atun_agua",
+    "huevo_duro",
+    "huevo",
+    "omelette",
+    "tofu_firme",
+    "tempeh",
+    "lentejas_cocidas",
+    "garbanzos_cocidos",
+    "porotos_cocidos",
+    "porotos_negros_cocidos",
+    "queso",
+    "queso_cottage"
+   ]
+  },
+  "frutas": {
+   "ancla": "carbs",
+   "ids": [
+    "platano",
+    "manzana",
+    "pera",
+    "naranja",
+    "mandarina",
+    "kiwi",
+    "frutilla",
+    "durazno",
+    "uva",
+    "arandano",
+    "chirimoya",
+    "melon_tuna",
+    "sandia"
+   ]
+  },
+  "lacteos": {
+   "ancla": "protein",
+   "ids": [
+    "leche",
+    "leche_semidescremada",
+    "yogur",
+    "yogur_natural",
+    "leche_cultivada",
+    "bebida_soya",
+    "queso_cottage"
+   ]
+  },
+  "grasas": {
+   "ancla": "fat",
+   "ids": [
+    "palta",
+    "aceite",
+    "nueces",
+    "almendras",
+    "mani_tostado",
+    "mantequilla_mani"
+   ]
+  },
+  "verduras": {
+   "ancla": "gramos",
+   "ids": [
+    "ensalada",
+    "tomate",
+    "lechuga_costina",
+    "zanahoria",
+    "brocoli",
+    "zapallo_italiano_cocido",
+    "acelga_cocida",
+    "espinaca_cocida",
+    "poroto_verde_cocido",
+    "coliflor_cocida",
+    "pepino",
+    "betarraga_cocida",
+    "repollo",
+    "zapallo_cocido",
+    "champinon_cocido"
+   ]
+  }
+ },
+ "crudo_de": {
+  "arroz": "arroz_crudo",
+  "arroz_integral": "arroz_integral_crudo",
+  "fideos": "fideos_crudos",
+  "quinoa": "quinoa_cruda",
+  "lentejas_cocidas": "lentejas_crudas",
+  "porotos_cocidos": "porotos_crudos",
+  "garbanzos_cocidos": "garbanzos_crudos",
+  "porotos_negros_cocidos": "porotos_negros_crudos",
+  "papa": "papa_cruda",
+  "pure_papas": "papa_cruda",
+  "pollo": "pechuga_pollo_cruda",
+  "pechuga_pollo_asada": "pechuga_pollo_cruda",
+  "trutro_pollo_asado": "trutro_pollo_crudo",
+  "carne_molida_10_cocida": "carne_molida_10",
+  "tilapia_cocida": "tilapia",
+  "salmon": "salmon_crudo",
+  "bacalao_cocido": "bacalao",
+  "lenguado_cocido": "lenguado",
+  "corvina_cocida": "corvina",
+  "lomo_cerdo_plancha": "lomo_cerdo",
+  "posta_negra_guisada": "posta_negra",
+  "carne": "posta_negra",
+  "filete_cerdo_asado": "filete_cerdo",
+  "zapallo_cocido": "zapallo",
+  "choclo_cocido": "choclo",
+  "arveja_cocida": "arveja",
+  "poroto_verde_cocido": "poroto_verde",
+  "acelga_cocida": "acelga",
+  "espinaca_cocida": "espinaca",
+  "brocoli": "brocoli_crudo",
+  "coliflor_cocida": "coliflor",
+  "zanahoria_cocida": "zanahoria",
+  "zapallo_italiano_cocido": "zapallo_italiano",
+  "champinon_cocido": "champinon",
+  "camote_horno": "camote",
+  "huevo_duro": "huevo",
+  "huevo_revuelto": "huevo",
+  "omelette": "huevo",
+  "huevo_frito": "huevo",
+  "pavo_asado": "pechuga_pavo_cruda",
+  "betarraga_cocida": "betarraga",
+  "repollo_cocido": "repollo",
+  "papa_horno": "papa_cruda",
+  "cuscus_cocido": "cuscus",
+  "choritos_cocidos": "choritos",
+  "porotos_rojos_cocidos": "porotos_rojos_crudos",
+  "porotos_blancos_cocidos": "porotos_blancos_crudos",
+  "porotos_pintos_cocidos": "porotos_pintos_crudos",
+  "tapapecho_cocido": "tapapecho",
+  "asado_tira_cocido": "asado_tira",
+  "hamburguesa_carne": "carne_molida_10",
+  "hamburguesa_carne_20": "carne_molida_20",
+  "huevo_pochado": "huevo",
+  "carne_molida_20_cocida": "carne_molida_20",
+  "carne_molida_5_cocida": "carne_molida_5",
+  "pavo_molido_cocido": "pavo_molido",
+  "almejas_cocidas": "almejas",
+  "camarones_cocidos": "camarones",
+  "jaiba_cocida": "jaiba",
+  "ostiones_cocidos": "ostiones",
+  "cordero_asado": "cordero",
+  "costillar_cerdo_asado": "costillar_cerdo",
+  "filete_plancha": "filete",
+  "lomo_liso_plancha": "lomo_liso",
+  "lomo_vetado_plancha": "lomo_vetado",
+  "palanca_parrilla": "palanca",
+  "paleta_cerdo_asada": "paleta_cerdo",
+  "pierna_pollo_asada": "pierna_pollo_cruda",
+  "higado_pollo_cocido": "higado_pollo",
+  "higado_vacuno_frito": "higado_vacuno",
+  "albacora_cocida": "albacora",
+  "alcachofa_cocida": "alcachofa",
+  "apio_cocido": "apio",
+  "berenjena_cocida": "berenjena",
+  "esparrago_cocido": "esparrago"
+ },
+ "compra": {
+  "listo": [
+   "marraqueta",
+   "hallulla",
+   "pan_amasado",
+   "sopaipilla",
+   "empanada_pino",
+   "empanada_queso_frita",
+   "mote_con_huesillos"
+  ],
+  "cocido_listo": [
+   "pollo_entero_asado",
+   "hummus",
+   "edamame",
+   "torta_chocolate",
+   "arroz_grano_corto",
+   "fideos_integrales",
+   "fideos_huevo",
+   "fideos_sin_gluten",
+   "pollo_asado_sin_piel",
+   "guatitas_cocidas",
+   "lengua_cocida",
+   "pato_asado",
+   "pavo_asado_oscuro",
+   "pechuga_pollo_asada_piel",
+   "pierna_pollo_asada_piel",
+   "ala_pollo_asada",
+   "pechuga_pollo_frita",
+   "calamar_frito",
+   "atun_fresco",
+   "pierna_cerdo_asada",
+   "asado_carnicero",
+   "entrana_parrilla",
+   "arroz_salvaje",
+   "fideos_arroz",
+   "arveja_congelada_cocida",
+   "haba_cocida"
+  ],
+  "desglose": {
+   "pure_papas": {
+    "nota": "Proporción estimada de un puré casero (papa, leche entera y mantequilla) a partir de los nutrientes USDA.",
+    "partes": [
+     {
+      "id": "papa",
+      "frac": 0.8
+     },
+     {
+      "id": "leche_entera",
+      "frac": 0.155
+     },
+     {
+      "id": "mantequilla",
+      "frac": 0.045
+     }
+    ]
+   }
+  }
+ },
+ "nota_crudo": "Para la lista de compras, una cantidad cocida se pasa a cruda con la razón entre los nutrientes USDA del alimento cocido y del crudo (proteína en carnes, pescados y huevos; carbohidratos en cereales, legumbres y tubérculos; energía en el resto). Es una estimación: el rendimiento real depende de la cocción."
+}

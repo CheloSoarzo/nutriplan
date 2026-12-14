@@ -70,3 +70,12 @@ describe("correo con Brevo", () => {
     expect(parseFrom("hola@eat4fun.cl")).toEqual({ name: undefined, email: "hola@eat4fun.cl" });
   });
 });
+
+describe("buzón de desarrollo (corrección fase B)", () => {
+  it("/dev/correos nunca existe en producción, sea cual sea MAIL_MODE", async () => {
+    const { devMailPageAllowed } = await import("./mail");
+    for (const MAIL_MODE of ["local", "brevo", undefined])
+      expect(devMailPageAllowed({ NODE_ENV: "production", MAIL_MODE, BETTER_AUTH_URL: "http://localhost:3000" })).toBe(false);
+    expect(devMailPageAllowed({ NODE_ENV: "development" })).toBe(true);
+  });
+});

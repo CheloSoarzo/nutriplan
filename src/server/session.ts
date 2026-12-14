@@ -54,3 +54,27 @@ export function privateJson(
 
 export const unauthorized = () =>
   privateJson({ error: "Inicia sesión para continuar" }, { status: 401 });
+
+/**
+ * Las rutas que cambian datos rechazan solicitudes de otro sitio (SEG-19). Los navegadores mandan Origin en
+ * POST/PATCH/DELETE; sin Origin (clientes de prueba del servidor) se acepta, porque la cookie es SameSite=Lax.
+ */
+export function foreignOrigin(request: Request): Response | null {
+  const origin = request.headers.get("origin");
+  if (!origin) return null;
+  const allowed = new Set<string>();
+  try {
+    allowed.add(new URL(request.url).origin);
+  } catch {}
+  for (const u of [process.env.BETTER_AUTH_URL, ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? "").split(",")]) {
+    try {
+      if (u?.trim()) allowed.add(new URL(u.trim()).origin);
+    } catch {}
+  }
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  if (host) {
+    allowed.add(`https://${host}`);
+    allowed.add(`http://${host}`);
+  }
+  return allowed.has(origin) ? null : privateJson({ error: "Origen no permitido" }, { status: 403 });
+}

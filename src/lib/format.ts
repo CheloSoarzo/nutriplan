@@ -1,12 +1,12 @@
-import { CATALOG } from "@/mocks/catalog";
+import { CATALOG, PLAN_SNAPSHOT_FOODS } from "@/mocks/catalog";
 
 export function foodName(id: string): string {
-  return CATALOG[id]?.name ?? id;
+  return CATALOG[id]?.name ?? PLAN_SNAPSHOT_FOODS[id]?.name ?? id;
 }
 
 /** Unidad del alimento según el catálogo (g o ml). */
 export function unitOf(id: string): string {
-  return CATALOG[id]?.unit ?? "g";
+  return CATALOG[id]?.unit ?? PLAN_SNAPSHOT_FOODS[id]?.unit ?? "g";
 }
 
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];

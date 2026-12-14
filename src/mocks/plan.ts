@@ -3,11 +3,14 @@ import { dayTypeFor, familyOf, type Training } from "@/core/day-type";
 import { carbsPerHour } from "@/core/sport-fuel";
 import { fitPortions } from "@/core/fit";
 import { food } from "@/mocks/catalog";
+import { compatibleMeal, itemsProblem, NO_RULES, type FoodRules } from "@/core/restrictions";
+import { SWAPS } from "@/ai/swaps";
+import { daysBetween, localDate } from "@/core/dates";
 
 // Minutas base y armado del día. Los objetivos se calculan con los datos de la persona (core/targets.ts);
 // TARGETS queda como valor de referencia cuando aún no completa su perfil.
 
-export type MealItem = { foodId: string; grams: number };
+export type MealItem = { foodId: string; grams: number; measure?: string | null; state?: string };
 export type MealStatus = "registrada" | "pendiente" | "proxima";
 
 export type PlannedMeal = {
@@ -23,6 +26,20 @@ export type PlannedMeal = {
   swapped?: boolean;
   prep?: string;
   note?: string;
+  /** Comida de una minuta guardada (fase C2): datos de la versión. */
+  persisted?: {
+    planId: string;
+    version: number;
+    idx: number;
+    label: string;
+    locked: boolean;
+    recipeId: string | null;
+    instructions: string[];
+    minutes: number | null;
+    activeMinutes: number | null;
+    difficulty: string | null;
+    portable: boolean;
+  };
 };
 
 export type PlanDay = {
@@ -33,6 +50,10 @@ export type PlanDay = {
   target: Macros;
   trainings: Training[];
   meals: PlannedMeal[];
+  /** Avisos del motor de restricciones (comida sin alternativa compatible, etc.). */
+  notices?: string[];
+  /** Día de una minuta guardada (fase C2). */
+  persisted?: { planId: string; version: number; status: "ok" | "aviso" };
 };
 
 // Objetivos por tipo de día. La suma 4P+4C+9G cuadra con la energía dentro de ±2 % (ver core/nutrition.test.ts).
@@ -202,11 +223,8 @@ const duringRide = (): PlannedMeal => ({
   slot: "Durante",
   time: "En ruta",
   title: "Hidratación y carbohidratos en ruta",
-  note: "500 ml de bebida isotónica por hora y un gel a los 60 min",
-  items: [
-    { foodId: "bebida_isotonica", grams: 1000 },
-    { foodId: "gel", grams: 40 },
-  ],
+  note: "500 ml de bebida isotónica por hora",
+  items: [{ foodId: "bebida_isotonica", grams: 1000 }],
 });
 
 const toMin = (t: string) => {
@@ -233,13 +251,14 @@ function timeAround(meals: PlannedMeal[], trainings: Training[]): PlannedMeal[] 
       const h = main.durationMin / 60;
       const carbs = Math.round(carbsPerHour(main) * h);
       const iso = Math.round((500 * h) / 50) * 50; // 30 g/h desde la bebida
-      const gels = Math.max(0, Math.round((carbs - iso * 0.06) / 25));
+      // Fase C2: el gel de demostración (sin fuente) ya no se recomienda. Si la bebida no alcanza, se dice cuánto falta.
+      const missing = Math.max(0, Math.round(carbs - iso * 0.06));
       return {
         ...m,
         time: start !== null ? hhmm(start) : "En ruta",
         title: `Durante ${main.sport.toLowerCase()} (${main.durationMin} min)`,
-        note: `${carbs} g de carbohidratos: ${iso} ml de bebida isotónica${gels ? ` y ${gels} gel${gels > 1 ? "es" : ""} de 25 g` : ""}, desde los 20–30 min.`,
-        items: [{ foodId: "bebida_isotonica", grams: iso }, ...(gels ? [{ foodId: "gel", grams: gels * 40 }] : [])],
+        note: `${carbs} g de carbohidratos: ${iso} ml de bebida isotónica desde los 20–30 min${missing >= 15 ? `; faltan unos ${missing} g que puedes cubrir con alimentos que ya hayas probado entrenando (plátano, pan con miel)` : ""}.`,
+        items: [{ foodId: "bebida_isotonica", grams: iso }],
       };
     }
     return m;
@@ -291,12 +310,10 @@ function menuFor(type: DayType, variant: number): PlannedMeal[] {
   }
 }
 
-/** Fecha de hoy en Chile (yyyy-mm-dd). */
+/** Fecha de hoy en la zona de la app (America/Santiago por defecto). Se calcula en cada llamada, nunca al iniciar. */
 export function todayIso(now = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  return localDate(now);
 }
-
-export const TODAY = todayIso();
 
 /** Lunes a domingo de la semana que contiene la fecha. */
 export function weekOf(date: string): string[] {
@@ -305,15 +322,9 @@ export function weekOf(date: string): string[] {
   return Array.from({ length: 7 }, (_, i) => new Date(monday.getTime() + i * 86400000).toISOString().slice(0, 10));
 }
 
-/** Días entre dos fechas ISO. */
-export function daysBetween(a: string, b: string) {
-  return Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
-}
+export { daysBetween };
 
 const WEEKDAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
-
-/** Semana visible en la minuta: lunes a domingo de la semana actual. */
-export const WEEK_DATES = weekOf(TODAY);
 
 /** Construye el día. `overrides` = comidas que la persona cambió (ya ajustadas por el sistema a los mismos macros). */
 export function buildDay(
@@ -321,20 +332,57 @@ export function buildDay(
   all: Training[],
   overrides: Record<string, PlannedMeal> = {},
   targets: Record<DayType, Macros> = TARGETS,
+  rules: FoodRules = NO_RULES,
 ): PlanDay {
   const trainings = all.filter((t) => t.date === date).sort((a, b) => a.time.localeCompare(b.time));
   const type = dayTypeFor(trainings);
   const d = new Date(`${date}T12:00:00Z`);
   const weekday = WEEKDAYS[d.getUTCDay()];
   const target = targetFor(type, trainings, targets);
-  const menu = fitMenu(timeAround(menuFor(type, d.getUTCDate()), trainings), target);
+  const { meals: safe, notices } = applyRules(timeAround(menuFor(type, d.getUTCDate()), trainings), rules);
+  const menu = fitMenu(safe, target);
+  // Con restricciones, la minuta de demostración puede no alcanzar la proteína: se dice en vez de esconderlo.
+  if (safe !== undefined && notices.length + Object.keys(rules.blocked).length > 0) {
+    const protein = menu.flatMap((m) => m.items).reduce((a, it) => a + (food(it.foodId).per100.protein * it.grams) / 100, 0);
+    if (protein < target.protein * 0.8)
+      notices.push(
+        `Con tus restricciones, la minuta de este día llega a unos ${Math.round(protein)} g de proteína de ${target.protein} g. Estamos ampliando el catálogo; mientras, conversa con un profesional cómo completarla.`,
+      );
+  }
   const meals = menu.map((m, i) => {
     const meal: PlannedMeal = { ...m, id: `${date}-${type}-${i}` };
     const ov = overrides[meal.id];
-    if (ov) Object.assign(meal, { title: ov.title, items: ov.items, note: ov.note, prep: undefined, swapped: true });
+    // Un cambio guardado antes de declarar una alergia o restricción no se muestra si ya no es compatible.
+    if (ov && itemsProblem(ov.items, rules).ok)
+      Object.assign(meal, { title: ov.title, items: ov.items, note: ov.note, prep: undefined, swapped: true });
     return meal;
   });
-  return { date, weekday, short: weekday.slice(0, 3), type, target, trainings, meals };
+  return { date, weekday, short: weekday.slice(0, 3), type, target, trainings, meals, ...(notices.length ? { notices } : {}) };
+}
+
+/** Todas las versiones de cada momento del día (base y alternativas): candidatas para respetar restricciones. */
+function alternativesFor(slot: PlannedMeal["slot"]) {
+  const base = [breakfastOats(), breakfastEggs(), snackYogurt(), lunchChicken(), lunchPorotos(), lunchLentejas(), onceSimple(), dinnerSalmon(), dinnerPasta(), dinnerQuinoa(), postSnack()]
+    .filter((m) => m.slot === slot)
+    .map(({ title, items }) => ({ title, items }));
+  return [...(SWAPS[slot] ?? []), ...base];
+}
+
+/** Pasa la minuta por el motor de restricciones: nada bloqueado llega a la pantalla (SEG-01). */
+function applyRules(menu: PlannedMeal[], rules: FoodRules): { meals: PlannedMeal[]; notices: string[] } {
+  const notices: string[] = [];
+  const meals: PlannedMeal[] = [];
+  for (const m of menu) {
+    const ok = compatibleMeal(m, alternativesFor(m.slot), rules, (id) => food(id).name);
+    if (ok) {
+      const { adapted: _adapted, ...meal } = ok;
+      if (meal.items === m.items) meals.push(meal);
+      // En ruta: sin geles por alergia, la nota lo dice en vez de recomendar algo que no se puede.
+      else if (m.slot === "Durante") meals.push({ ...meal, title: m.title, note: `${meal.note} Solo bebida isotónica; consulta qué geles o alimentos te sirven para cubrir los carbohidratos.` });
+      else meals.push({ ...meal, prep: undefined });
+    } else notices.push(`No encontramos una alternativa compatible con tus restricciones para ${m.slot.toLowerCase()}. Cuéntanos qué sueles comer y la agregamos.`);
+  }
+  return { meals, notices };
 }
 
 /** Cada cuenta parte sin entrenamientos: todos los días son de descanso hasta que la persona agrega uno. */

@@ -10,13 +10,15 @@ export function SignInForm({
   google,
   apple,
   devMail,
+  inviteOnly = false,
 }: {
   google: boolean;
   apple: boolean;
   devMail: boolean;
+  inviteOnly?: boolean;
 }) {
   const [email, setEmail] = useState("");
-  const [state, setState] = useState<"idle" | "sending" | "sent" | "error" | "closed">(
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "error" | "closed" | "limit">(
     "idle",
   );
 
@@ -28,6 +30,8 @@ export function SignInForm({
             authClient.signIn.social({
               provider: "google",
               callbackURL: "/hoy",
+              // Cuenta nueva: directo al perfil. Igual el servidor revisa el onboarding en cada pantalla privada.
+              newUserCallbackURL: "/anamnesis",
               errorCallbackURL: "/entrar",
             })
           }
@@ -39,7 +43,7 @@ export function SignInForm({
       <button
         disabled={!apple}
         onClick={() =>
-          authClient.signIn.social({ provider: "apple", callbackURL: "/hoy" })
+          authClient.signIn.social({ provider: "apple", callbackURL: "/hoy", newUserCallbackURL: "/anamnesis" })
         }
         className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-line bg-surface text-[15px] font-semibold disabled:opacity-40"
       >
@@ -78,7 +82,7 @@ export function SignInForm({
               newUserCallbackURL: "/anamnesis",
             });
             setState(
-              !r.error ? "sent" : r.error.status === 403 ? "closed" : "error",
+              !r.error ? "sent" : r.error.status === 429 ? "limit" : r.error.status === 403 ? "closed" : "error",
             );
           }}
           className="space-y-3"
@@ -105,7 +109,14 @@ export function SignInForm({
           </Button>
           {state === "closed" && (
             <p className="text-[13px] text-ink-2" role="alert">
-              eat4fun está en prueba cerrada y este correo aún no tiene acceso.
+              {inviteOnly
+                ? "eat4fun está en beta privada y este correo aún no tiene invitación. Si te invitaron, usa el mismo correo de la invitación."
+                : "No podemos crear una cuenta con este correo. Si es un correo temporal, usa uno personal."}
+            </p>
+          )}
+          {state === "limit" && (
+            <p className="text-[13px] text-ink-2" role="alert">
+              Pediste varios enlaces seguidos. Revisa tu bandeja (también spam) o espera una hora para pedir otro.
             </p>
           )}
           {state === "error" && (

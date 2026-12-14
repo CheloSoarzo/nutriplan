@@ -1,5 +1,5 @@
-// Límites de solicitudes (requisito 6). En memoria del servidor: suficiente para desarrollo y un solo proceso.
-// En producción se moverán a PostgreSQL para que sobrevivan reinicios.
+// Límites de solicitudes (requisito 6). Revisión rápida en memoria + (fase B) revisión en PostgreSQL con lo ya
+// registrado en app.ai_usage, para que un reinicio del servidor no los reinicie (checkUserPersistent, hydrate).
 type Env = Record<string, string | undefined>;
 
 const perUser = new Map<string, number[]>();
@@ -74,5 +74,45 @@ export function spend(calls: number, tokens: number, now = Date.now()) {
 
 export function resetLimits() {
   perUser.clear();
+  hydrated = "";
   global = { day: "", requests: 0, tokens: 0 };
+}
+
+/**
+ * Mismos límites por persona contados en PostgreSQL (app.ai_usage, con RLS: cada persona cuenta lo suyo).
+ * Sobrevive reinicios. Solo cuenta solicitudes atendidas (no las limitadas ni las duplicadas).
+ */
+export async function checkUserPersistent(userId: string, env: Env = process.env): Promise<LimitResult> {
+  if (!env.DATABASE_URL) return { ok: true };
+  const l = limits(env);
+  const { asUser } = await import("./db");
+  const r = await asUser(userId, (c) =>
+    c.query<{ minute: string; day: string }>(
+      `select count(*) filter (where at > now() - interval '1 minute') as minute, count(*) as day
+         from app.ai_usage where at > now() - interval '1 day'
+          and coalesce((line->>'limited')::boolean, false) = false and coalesce((line->>'duplicate')::boolean, false) = false`,
+    ),
+  );
+  if (Number(r.rows[0].minute) >= l.perMinute) return { ok: false, reason: "minuto", retryAfterSec: 60 };
+  if (Number(r.rows[0].day) >= l.perDay) return { ok: false, reason: "dia", retryAfterSec: 3600 };
+  return { ok: true };
+}
+
+let hydrated = "";
+/** Tras un reinicio, recupera el uso global del día desde PostgreSQL (una vez por día y proceso). */
+export async function hydrateGlobal(now = Date.now(), env: Env = process.env) {
+  const day = today(now);
+  if (!env.DATABASE_URL || hydrated === day) return;
+  hydrated = day;
+  const { readMetrics } = await import("./metrics");
+  let requests = 0;
+  let tokens = 0;
+  for (const l of await readMetrics(`${day}T00:00:00.000Z`)) {
+    if (!l.at.startsWith(day)) continue;
+    requests += l.calls ?? 0;
+    tokens += (l.promptTokens ?? 0) + (l.completionTokens ?? 0);
+  }
+  if (global.day !== day) global = { day, requests: 0, tokens: 0 };
+  global.requests = Math.max(global.requests, requests);
+  global.tokens = Math.max(global.tokens, tokens);
 }

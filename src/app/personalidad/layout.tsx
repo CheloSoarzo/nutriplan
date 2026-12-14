@@ -1,7 +1,7 @@
-import { requireUserPage } from "@/server/require-user";
+import { requireProfilePage } from "@/server/require-user";
 
-// Pantalla con datos personales: solo con sesión iniciada.
+// Pantalla con datos personales: solo con sesión iniciada y después del perfil y los consentimientos.
 export default async function Protected({ children }: { children: React.ReactNode }) {
-  await requireUserPage();
+  await requireProfilePage();
   return children;
 }

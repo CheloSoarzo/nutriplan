@@ -17,7 +17,7 @@ export type MetricLine = Omit<CallStats, "tools"> & {
   /** Solicitud repetida: se devolvió la respuesta anterior sin llamar al modelo. */
   duplicate?: boolean;
   /** Se respondió sin IA porque se llegó a un tope de presupuesto. */
-  overBudget?: "proyecto" | "usuario";
+  overBudget?: "proyecto" | "usuario" | "grupo";
 };
 const FILE = "metrics.jsonl";
 
@@ -262,13 +262,13 @@ export function summarize(
   };
 }
 
-export async function readMetrics(): Promise<MetricLine[]> {
+/** `since` (fase E1, BD-13): el presupuesto lee solo desde el inicio del mes y el límite diario desde el día, con el
+ * índice ai_usage(at); sin `since` se lee todo (resumen de métricas). */
+export async function readMetrics(since?: string): Promise<MetricLine[]> {
   if (process.env.DATABASE_URL) {
     const { db } = await import("./db");
     // Función con permisos acotados: devuelve solo las métricas (sin contenido), de todos los usuarios.
-    const r = await db().query("select line from app.usage_lines($1)", [
-      new Date(0).toISOString(),
-    ]);
+    const r = await db().query("select line from app.usage_lines($1)", [since ?? new Date(0).toISOString()]);
     return r.rows.map((x) => x.line as MetricLine);
   }
   return readLines<MetricLine>(FILE);

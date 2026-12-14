@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PROFILE, type CommunicationProfile } from "@/core/personality";
 import { BODY_EVALS, MEASUREMENTS } from "@/mocks/demo";
-import { SEED_TRAININGS, TODAY, buildDay } from "@/mocks/plan";
+import { SEED_TRAININGS, buildDay, todayIso } from "@/mocks/plan";
+
+const TODAY = todayIso();
 import { mealMacros } from "@/lib/meals";
 import {
   allowedNumbers,
@@ -17,6 +19,7 @@ import {
   externalAllowed,
 } from "./orchestrator";
 import { pickTools } from "./mock-provider";
+import { claimsChange } from "./plan-intents";
 import { TOOL_SPECS, contextFigures, excludedFoods, runTool } from "./tools";
 import { getProvider } from "./providers";
 import {
@@ -274,8 +277,16 @@ describe("orquestador", () => {
       externalAllowed(ext, true, {
         AI_DATA_MODE: "reales",
         AI_VERIFIED_PROVIDERS: "falso",
+        E4F_AI_PUBLIC: "1",
       }).ok,
     ).toBe(true);
+    // A6: sin E4F_AI_PUBLIC=1 la IA en la nube queda apagada con datos reales, aunque esté verificada y haya permiso.
+    expect(
+      externalAllowed(ext, true, {
+        AI_DATA_MODE: "reales",
+        AI_VERIFIED_PROVIDERS: "falso",
+      }).ok,
+    ).toBe(false);
     const r = await respond(ask("¿qué ceno?"), {
       provider: ext,
       env: { AI_DATA_MODE: "reales" },
@@ -659,11 +670,12 @@ describe("errores vistos con Groq real (10/12)", () => {
       ).text,
     ).toBe("Llevas 745 kcal y 88 g de carbos; pesas 78,4 kg.");
     expect(fillFigures("{consumido_carbohidratos} gramos", f).text).toBe(
-      "88 g",
+      "88 g de carbohidratos",
     );
     // "g" dentro de otra palabra no se toca
+    // (cierre A5: además dice qué macro es, aunque la IA escriba otra palabra después)
     expect(fillFigures("{consumido_carbohidratos} grasas", f).text).toBe(
-      "88 g grasas",
+      "88 g de carbohidratos grasas",
     );
   });
 
@@ -678,7 +690,7 @@ describe("errores vistos con Groq real (10/12)", () => {
         "Te faltan {objetivo_carbohidratos - consumido_carbohidratos}.",
         f,
       ),
-    ).toEqual({ text: "Te faltan 124 g.", unknown: [] });
+    ).toEqual({ text: "Te faltan 124 g de carbohidratos.", unknown: [] });
     expect(
       fillFigures("{objetivo_kcal - consumido_carbohidratos}", f).unknown,
     ).toHaveLength(1);
@@ -828,13 +840,13 @@ describe("segunda prueba con Groq real (10/12)", () => {
         "Llevas {objetivo_carbohidratos}- {restante_carbohidratos}.",
         f,
       ).text,
-    ).toBe("Llevas 88 g.");
+    ).toBe("Llevas 88 g de carbohidratos.");
     expect(
       fillFigures(
         "Llevas {objetivo_carbohidratos} − {restante_carbohidratos}.",
         f,
       ).text,
-    ).toBe("Llevas 88 g.");
+    ).toBe("Llevas 88 g de carbohidratos.");
     expect(
       validateFinal({ mensaje: "Llevas 212- 124 g." }, f, ['{"a":212,"b":124}'])
         .ok,
@@ -1197,7 +1209,7 @@ describe("IA de pago: Gemini 2.5 Flash-Lite y alternativas (0.4.0)", () => {
               {
                 id: "t1",
                 name: "estimar_comida_texto",
-                args: { texto: "arroz 150 g, pollo 120 g, salsa rara 20 g" },
+                args: { texto: "arroz 150 g, pollo 120 g" },
               },
             ],
             usage: { promptTokens: 1500, completionTokens: 60 },
@@ -1245,6 +1257,71 @@ describe("IA de pago: Gemini 2.5 Flash-Lite y alternativas (0.4.0)", () => {
     expect(reply.tools).toContain("estimar_comida_texto");
     expect(reply.text).toMatch(/\d+ kcal/);
     expect(stats.promptTokens).toBe(3200);
+  });
+  it("A5: con un alimento sin sumar, la suma parcial no se presenta como total del plato", async () => {
+    const calls: ChatMessage[][] = [];
+    const vision: ChatProvider = {
+      id: "gemini",
+      external: true,
+      vision: true,
+      model: "gemini-2.5-flash-lite",
+      async chat(messages): Promise<ProviderReply> {
+        calls.push(messages);
+        if (calls.length === 1)
+          return {
+            content: "",
+            toolCalls: [
+              {
+                id: "t1",
+                name: "estimar_comida_texto",
+                args: { texto: "arroz 150 g, pollo 120 g, salsa rara 20 g" },
+              },
+            ],
+            usage: { promptTokens: 1500, completionTokens: 60 },
+          };
+        return {
+          content: "",
+          toolCalls: [
+            {
+              id: "t2",
+              name: "responder",
+              args: {
+                mensaje:
+                  "Veo arroz y pollo: son {estimado_kcal}, con porciones estimadas.",
+              },
+            },
+          ],
+          usage: { promptTokens: 1700, completionTokens: 40 },
+        };
+      },
+    };
+    const img = "data:image/jpeg;base64,AAAA";
+    const { reply, stats } = await respondFull(
+      {
+        messages: [
+          { role: "user", content: "antes" },
+          { role: "assistant", content: "x".repeat(900) },
+          { role: "user", content: "¿Cuánto tiene este plato?" },
+        ],
+        snapshot: snap,
+        profile: DEFAULT_PROFILE,
+        consentExternal: true,
+        image: img,
+      },
+      { provider: vision, env: {} },
+    );
+    const users = calls[0].filter((m) => m.role === "user");
+    expect(users.at(-1)).toMatchObject({ images: [img] });
+    expect(users.slice(0, -1).some((m) => "images" in m)).toBe(false);
+    // El historial antiguo va recortado.
+    const old = calls[0].find(
+      (m) => m.role === "assistant" && m.content.startsWith("xxx"),
+    );
+    expect(old!.content.length).toBeLessThanOrEqual(400);
+    // {estimado_kcal} no existe cuando falta sumar algo: la IA no puede dar un total; responde el motor con «parcial».
+    expect(reply.text).not.toMatch(/son \d[\d.]* kcal, con porciones/);
+    expect(reply.text).toMatch(/parcial|falta|no lo sum/i);
+    expect(stats.calls).toBeGreaterThanOrEqual(2);
   });
   it("con gramos explícitos el motor usa esos gramos y avisa lo que no conoce", () => {
     const r = runTool(
@@ -1516,10 +1593,10 @@ describe("cuarta prueba con Gemini real (10/12)", () => {
       snap,
     );
     const rec = (r.data as { reconocidos: string[] }).reconocidos.join(" | ");
-    expect(rec).toMatch(/Brócoli al vapor 100 g/);
-    expect(rec).toMatch(/Posta negra a la plancha 150 g/);
+    expect(rec).toMatch(/Brócoli cocido 100 g/);
+    expect(rec).toMatch(/Posta negra a la plancha \(corte top round\) 150 g/);
     expect(rec).toMatch(/pollo.*120 g/i);
-    expect(rec).toMatch(/Salmón al horno 90 g/);
+    expect(rec).toMatch(/Salmón del Atlántico de cultivo al horno 90 g/);
     expect((r.data as { no_reconocidos: string[] }).no_reconocidos).toEqual([]);
   });
   it("1) «otra idea para la cena, sin carne roja»: si la IA responde vacío, se reintenta una vez y no cae al respaldo", async () => {
@@ -1611,5 +1688,95 @@ describe("cuarta prueba con Gemini real (10/12)", () => {
       SWAPS.Cena.filter((o) => !o.items.some((i) => i.foodId === "carne"))
         .length,
     ).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe("modo de datos en producción (SEG-04)", () => {
+  it("en producción siempre exige consentimiento, aunque AI_DATA_MODE diga «ficticios» o falte", async () => {
+    const { aiDataMode, externalAllowed } = await import("./orchestrator");
+    const ext = { id: "gemini", external: true, chat: async () => ({ content: "", toolCalls: [] }) } as never;
+    expect(aiDataMode({ NODE_ENV: "production" })).toBe("reales");
+    expect(aiDataMode({ NODE_ENV: "production", AI_DATA_MODE: "ficticios" })).toBe("reales");
+    expect(externalAllowed(ext, false, { NODE_ENV: "production", AI_DATA_MODE: "ficticios", AI_VERIFIED_PROVIDERS: "gemini" }).ok).toBe(false);
+    expect(externalAllowed(ext, true, { NODE_ENV: "production", AI_VERIFIED_PROVIDERS: "gemini", E4F_AI_PUBLIC: "1" }).ok).toBe(true);
+    // A6: apagada por defecto en producción.
+    expect(externalAllowed(ext, true, { NODE_ENV: "production", AI_VERIFIED_PROVIDERS: "gemini" }).ok).toBe(false);
+    expect(externalAllowed(ext, true, { NODE_ENV: "production" }).ok).toBe(false);
+  });
+});
+
+describe("veracidad con la minuta guardada (14/12: «ya está listo el cambio» sin cambio real)", () => {
+  const plan = {
+    id: "p1",
+    start: TODAY,
+    end: TODAY,
+    days: [
+      {
+        date: TODAY,
+        meals: [
+          { ref: "p1:1:0", slot: "desayuno", label: "Desayuno", title: "Marraqueta con huevo revuelto y palta", locked: false, kcal: 820 },
+          { ref: "p1:1:1", slot: "almuerzo", label: "Almuerzo", title: "Cazuela de ave", locked: false, kcal: 609 },
+          { ref: "p1:1:2", slot: "once", label: "Once", title: "Completo italiano", locked: true, kcal: 548 },
+        ],
+      },
+    ],
+  };
+  const withPlan: UserSnapshot = { ...snap, plan };
+  const convo = (...texts: string[]) => ({
+    messages: texts.map((content, i) => ({ role: (i % 2 ? "assistant" : "user") as "user" | "assistant", content })),
+    snapshot: withPlan,
+    profile: DEFAULT_PROFILE,
+    consentExternal: false,
+  });
+
+  it("el contexto y el resumen del día usan la minuta guardada, no la de ejemplo", async () => {
+    const p = scripted([() => ({ content: "Ok.", toolCalls: [] })]);
+    await respond(convo("¿Qué almuerzo hoy con pollo?"), { provider: p });
+    expect(p.calls[0][0].content).toContain("Almuerzo: Cazuela de ave");
+    const r = runTool("resumen_del_dia", {}, withPlan);
+    expect(JSON.stringify(r.data)).toContain("Cazuela de ave");
+    expect(JSON.stringify(r.data)).not.toMatch(/Porotos con riendas/);
+  });
+
+  it("proponer un cambio con minuta guardada abre la comida real y no ofrece un cambio local", () => {
+    const r = runTool("proponer_cambio_comida", { momento: "almuerzo", preferencia: "pollo" }, withPlan);
+    expect(r.actions).toEqual([{ kind: "open", label: "Cambiar almuerzo de hoy", href: "/comida/p1:1:1?cambiar=pollo" }]);
+    expect(r.summary).toMatch(/nada cambia hasta que lo confirmes/);
+  });
+
+  it("«Sí, cámbialo» no pasa por la IA: ofrece el botón real y dice que aún no cambió nada", async () => {
+    const p = scripted([() => ({ content: "Bacán, ya está listo el cambio.", toolCalls: [] })]);
+    const r = await respond(convo("¿Qué almuerzo hoy con pollo?", "Podemos cambiar tu almuerzo por pollo con quinoa.", "Sí, cámbialo"), { provider: p });
+    expect(p.calls).toHaveLength(0);
+    expect(r.text).toMatch(/Todavía no cambié nada: tu almuerzo de hoy sigue siendo Cazuela de ave/);
+    expect(r.actions[0]).toMatchObject({ kind: "open" });
+    // El botón lleva lo pedido («con pollo») para dejar la opción lista para confirmar.
+    expect((r.actions[0] as { href: string }).href).toMatch(/^\/comida\/p1:1:1\?cambiar=.*pollo/);
+  });
+
+  it("si la IA dice que ya cambió algo, la respuesta se corrige y no queda verificada", async () => {
+    const p = scripted([() => ({ content: "Bacán, ya está listo el cambio a pollo con quinoa para tu almuerzo.", toolCalls: [] })]);
+    const r = await respond(convo("Ya, pon pollo en el almuerzo"), { provider: p });
+    expect(r.text).not.toMatch(/listo el cambio/);
+    expect(r.text).toMatch(/Todavía no cambié nada/);
+    expect(r.verified).toBe(false);
+    expect(r.actions).toHaveLength(1);
+    expect(r.actions[0]).toMatchObject({ kind: "open" });
+    expect((r.actions[0] as { href: string }).href).toMatch(/^\/comida\/p1:1:1\?cambiar=/);
+  });
+
+  it("claimsChange: detecta afirmaciones falsas y deja pasar las propuestas", () => {
+    expect(claimsChange("Bacán, ya está listo el cambio a Pollo")).toBe(true);
+    expect(claimsChange("Listo, cambié tu almuerzo")).toBe(true);
+    expect(claimsChange("Ya registré tu almuerzo")).toBe(true);
+    expect(claimsChange("Podemos cambiar tu almuerzo por pollo. ¿Te tinca?")).toBe(false);
+    expect(claimsChange("Ya lo guardé en tu memoria", true)).toBe(false);
+  });
+});
+
+describe("cambio desde el chat (14/12, segunda vuelta)", () => {
+  it("la guardia atrapa el presente («te cambio…», «con este cambio…»)", () => {
+    expect(claimsChange("Bacán, te cambio la cazuela por Pollo con quinoa y brócoli.")).toBe(true);
+    expect(claimsChange("Con este cambio te quedan 1.995 kcal.")).toBe(true);
   });
 });

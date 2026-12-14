@@ -5,12 +5,19 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
-import { currentWeight } from "@/lib/body-now";
+import { useRouter } from "next/navigation";
 import { usePrototype } from "./prototype-provider";
-import { TODAY } from "@/mocks/plan";
-import type { AssistantReply } from "@/ai/types";
+import type { AssistantAction, AssistantReply } from "@/ai/types";
+
+/** Propuesta de registro del asistente → pantalla de confirmación editable (nada se guarda sin confirmar). */
+export function proposalHref(a: Extract<AssistantAction, { kind: "logMeal" }>): string {
+  const json = JSON.stringify({ date: a.date, slot: a.slot, origin: a.origin, items: a.items });
+  const b64 = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return `/registro/resultado?propuesta=${b64}`;
+}
 
 /** `local` = no quedó guardado en el servidor (por ejemplo, un error de conexión). */
 export type ChatMsg = {
@@ -38,27 +45,43 @@ type Ctx = {
   send: (text: string, image?: string) => Promise<void>;
   apply: (msgIndex: number, actionIndex: number) => void;
   clear: () => void;
+  /**
+   * Desde qué mensaje empieza «esta apertura» de la app. La tarjeta de Hoy muestra solo desde aquí (parte en blanco
+   * cada vez que se abre o se vuelve a la app); la conversación completa queda en /asistente.
+   */
+  sessionStart: number;
 };
 
 const AssistantContext = createContext<Ctx | null>(null);
 
 // Conversación compartida entre el dashboard y la pantalla del asistente. Vive en memoria: no se guarda en el teléfono.
 export function AssistantProvider({ children }: { children: React.ReactNode }) {
-  const {
-    profile,
-    trainings,
-    bodyEvals,
-    measurements,
-    mealOverrides,
-    setMealOverride,
-    addTraining,
-    aiCloudConsent,
-    targets,
-    body,
-  } = usePrototype();
+  const { setMealOverride, addTraining } = usePrototype();
+  const router = useRouter();
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState<ProviderInfo | null>(null);
+  const [sessionStart, setSessionStart] = useState(0);
+  const count = useRef(0);
+  count.current = msgs.length;
+
+  // Al volver a la app (después de al menos un minuto fuera), la tarjeta de Hoy vuelve a partir en blanco.
+  useEffect(() => {
+    let hiddenAt: number | null = null;
+    const onVis = () => {
+      if (document.visibilityState === "hidden") hiddenAt = Date.now();
+      else if (hiddenAt != null && Date.now() - hiddenAt >= 60_000) setSessionStart(count.current);
+    };
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setSessionStart(count.current);
+    };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("pageshow", onShow);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("pageshow", onShow);
+    };
+  }, []);
 
   // Estado del asistente y conversación guardada en el servidor para esta sesión.
   useEffect(() => {
@@ -74,7 +97,11 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
           vision: j.vision === true,
         });
         if (Array.isArray(j.history) && j.history.length)
+        {
+          // Lo guardado es de antes de abrir la app: va a la conversación completa, no a la tarjeta de Hoy.
+          if (!count.current) setSessionStart(j.history.length);
           setMsgs((m) => (m.length ? m : j.history));
+        }
       })
       .catch(() => {});
   }, []);
@@ -99,19 +126,8 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
           cache: "no-store",
           body: JSON.stringify({
             message: q,
+            // El contexto (perfil, objetivos, diario, agua) lo arma el servidor: el teléfono solo manda el mensaje.
             ...(image ? { image } : {}),
-            snapshot: {
-              today: TODAY,
-              trainings,
-              bodyEvals,
-              measurements,
-              overrides: mealOverrides,
-              targets,
-              weightKg: currentWeight(body, bodyEvals, measurements),
-              competition: body?.competition ?? null,
-            },
-            profile,
-            consentExternal: aiCloudConsent,
           }),
         });
         const json = (await res.json().catch(() => null)) as {
@@ -133,22 +149,16 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
         setBusy(false);
       }
     },
-    [
-      busy,
-      trainings,
-      bodyEvals,
-      measurements,
-      mealOverrides,
-      profile,
-      aiCloudConsent,
-      targets,
-      body,
-    ],
+    [busy],
   );
 
   const apply = (msgIndex: number, actionIndex: number) => {
     const a = msgs[msgIndex]?.reply?.actions[actionIndex];
     if (!a || msgs[msgIndex].applied?.includes(actionIndex)) return;
+    // Registrar no se marca como aplicado aquí: se abre la confirmación y solo el servidor confirma el guardado.
+    if (a.kind === "logMeal") return router.push(proposalHref(a));
+    // Abrir una pantalla de la minuta: la confirmación y el guardado ocurren allí, nunca se marca «Listo» aquí.
+    if (a.kind === "open") return router.push(a.href);
     if (a.kind === "swap") setMealOverride(a.mealId, a.meal);
     else addTraining(a.training);
     setMsgs((all) =>
@@ -169,11 +179,12 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   };
   const clear = () => {
     setMsgs([]);
+    setSessionStart(0);
     void fetch("/api/chat", { method: "DELETE" }).catch(() => {});
   };
 
   return (
-    <AssistantContext.Provider value={{ msgs, busy, info, send, apply, clear }}>
+    <AssistantContext.Provider value={{ msgs, busy, info, send, apply, clear, sessionStart }}>
       {children}
     </AssistantContext.Provider>
   );

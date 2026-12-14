@@ -236,6 +236,6 @@ export const DEFAULT_PROFILE: CommunicationProfile = {
   situationalSwearing: false,
   authorizedTerms: ["compadre", "crack"],
   blockedWords: [],
-  adultConfirmed: true,
+  adultConfirmed: false, // Se confirma explícitamente en «Cómo te hablamos» (SEG-24).
   strongTermConsent: false,
 };

@@ -1,12 +1,14 @@
 "use client";
 
+import { useToday } from "@/components/use-today";
+import { TimeInput24 } from "@/components/time-input";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, FileUp, Layers, Link2, Trash2, Undo2, Watch } from "lucide-react";
 import { usePrototype, useDay } from "@/components/prototype-provider";
 import { SPORTS as SPORT_LIST, familyOf } from "@/core/day-type";
 import { DAY_TYPE_LABEL, formatNumber, type Macros, type DayType } from "@/core/nutrition";
-import { TODAY, buildDay } from "@/mocks/plan";
+import { buildDay } from "@/mocks/plan";
 import { Button, Card, Chip, PageHeader, SectionTitle, cx } from "@/components/ui";
 import { render } from "@/core/personality";
 import { shortDate } from "@/lib/format";
@@ -14,15 +16,17 @@ import { shortDate } from "@/lib/format";
 // Pantalla 12 — Registro de entrenamiento
 const SPORTS = SPORT_LIST.map((s) => s.name);
 
+// Ninguna integración con relojes o plataformas está conectada todavía: se registra a mano (sin simular conexiones).
 const CONNECTIONS = [
-  { name: "Polar", state: "Conectado (simulado)", tone: "ok" },
-  { name: "Garmin", state: "Adaptador listo · falta autorización comercial", tone: "wait" },
-  { name: "Suunto · Wahoo", state: "Adaptadores listos · sin solicitar acceso", tone: "wait" },
-  { name: "Apple Salud · Health Connect", state: "Con la app (Capacitor)", tone: "later" },
-  { name: "Strava", state: "Postergado: importa tus archivos", tone: "later" },
-] as const;
+  { name: "Polar", state: "Próximamente · sin conexión", tone: "later" },
+  { name: "Garmin", state: "Próximamente · requiere autorización de Garmin", tone: "later" },
+  { name: "Suunto · Wahoo", state: "Próximamente · sin conexión", tone: "later" },
+  { name: "Apple Salud · Health Connect", state: "Próximamente · requiere la app instalable", tone: "later" },
+  { name: "Strava", state: "Próximamente · sin conexión", tone: "later" },
+] as { name: string; state: string; tone: "ok" | "wait" | "later" }[];
 
 export default function Entrenamiento() {
+  const TODAY = useToday();
   const { profile, addTraining, removeTraining, trainings } = usePrototype();
   const today = useDay(TODAY);
   const [sport, setSport] = useState("Pesas");
@@ -58,7 +62,7 @@ export default function Entrenamiento() {
     const dKcal = afterDay.target.kcal - saved.beforeTarget.kcal;
     const dCarbs = afterDay.target.carbs - saved.beforeTarget.carbs;
     return (
-      <main>
+      <div>
         <PageHeader title="Entrenamiento listo" back="/hoy" />
         <Card className="rise">
           <p className="text-[18px] font-semibold leading-snug">{render(dCarbs > 0 ? "entreno_completado" : "entreno_sin_cambio", profile, { carbs: dCarbs })}</p>
@@ -94,12 +98,12 @@ export default function Entrenamiento() {
             </Button>
           </div>
         </Card>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main>
+    <div>
       <PageHeader title="Entrenamiento" subtitle="Registrar sesión" back="/hoy" />
 
       <div className="flex flex-wrap gap-2">
@@ -114,10 +118,10 @@ export default function Entrenamiento() {
 
       <Card className="mt-4 space-y-5">
         {isEndurance && (
-          <label className="flex items-center justify-between text-[14px]">
+          <div className="flex items-center justify-between text-[14px]">
             <span>Hora</span>
-            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="h-11 rounded-xl bg-surface-2 px-3 text-[15px] font-semibold" aria-label="Hora" />
-          </label>
+            <TimeInput24 label="Hora" value={time} onChange={setTime} />
+          </div>
         )}
         <Slider label="Duración" value={duration} unit="min" min={10} max={300} step={5} onChange={setDuration} />
         {isEndurance && <Slider label="Distancia" value={distance} unit="km" min={1} max={180} step={1} onChange={setDistance} />}
@@ -149,7 +153,7 @@ export default function Entrenamiento() {
             {isEndurance ? (
               <input inputMode="numeric" placeholder="—" value={elev} onChange={(e) => setElev(e.target.value)} className="w-full bg-transparent text-[15px] font-semibold outline-none" />
             ) : (
-              <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="w-full bg-transparent text-[15px] font-semibold outline-none" aria-label="Hora" />
+              <TimeInput24 label="Hora" value={time} onChange={setTime} />
             )}
           </label>
         </div>
@@ -214,7 +218,7 @@ export default function Entrenamiento() {
           </div>
         ))}
       </Card>
-    </main>
+    </div>
   );
 }
 

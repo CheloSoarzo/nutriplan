@@ -1,0 +1,14 @@
+# eat4fun — acceso restringido / mantenimiento (puesta en marcha, punto 6). Se incluye dentro del bloque del sitio con:
+#     import /etc/caddy/eat4fun/mantenimiento.caddy
+# Todo el público recibe 503 con Retry-After (también POST, PUT, DELETE: ninguna escritura llega a la app). Solo pasa
+# la IP pública del propietario, que Cloudflare informa en Cf-Connecting-Ip. REQUISITO: el servidor solo acepta 80/443
+# desde los rangos de Cloudflare (si no, cualquiera podría enviar ese encabezado); Cloudflare lo reescribe siempre.
+# Mercado Pago recibe 503 y reintenta sus avisos más tarde (el servidor consulta cada orden antes de activar).
+# IP_DEL_PROPIETARIO se reemplaza al aplicar (procedimiento de puesta en marcha). Revertir = quitar la línea import y recargar.
+@e4f_publico not header Cf-Connecting-Ip IP_DEL_PROPIETARIO
+handle @e4f_publico {
+	header Retry-After "600"
+	header Cache-Control "no-store"
+	header Content-Type "text/html; charset=utf-8"
+	respond `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>eat4fun en mantenimiento</title><body style="font-family:system-ui;max-width:32rem;margin:4rem auto;padding:0 1rem"><h1>Volvemos en un rato</h1><p>Estamos actualizando eat4fun. Tus datos están guardados. Intenta de nuevo en unos minutos.</p></body></html>` 503
+}

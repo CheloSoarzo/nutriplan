@@ -1,12 +1,14 @@
 "use client";
 
+import { useToday } from "@/components/use-today";
+import { TimeInput24 } from "@/components/time-input";
 import { useState } from "react";
 import { ArrowRight, Check, Undo2, X } from "lucide-react";
 import { usePrototype } from "./prototype-provider";
 import { Button, Card, Chip, cx } from "./ui";
 import { SPORTS, familyOf } from "@/core/day-type";
 import { DAY_TYPE_LABEL, formatNumber } from "@/core/nutrition";
-import { TARGETS, TODAY, buildDay } from "@/mocks/plan";
+import { TARGETS, buildDay } from "@/mocks/plan";
 
 const EFFORT = [
   { label: "Suave", rpe: 4 },
@@ -17,20 +19,21 @@ const EFFORT = [
 
 /** Hoja para agregar un entrenamiento a un día. Al guardarlo, el día deja de ser descanso y la minuta se recalcula. */
 export function AddTraining({ date, onClose }: { date: string; onClose: () => void }) {
-  const { trainings, addTraining, removeTraining, targets } = usePrototype();
+  const TODAY = useToday();
+  const { trainings, addTraining, removeTraining, targets, rules, planBlocked } = usePrototype();
   const [sport, setSport] = useState("Pesas");
   const [time, setTime] = useState("19:00");
   const [duration, setDuration] = useState(60);
   const [rpe, setRpe] = useState(6);
   const [competition, setCompetition] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
-  const [beforeDay] = useState(() => buildDay(date, trainings, {}, targets ?? TARGETS));
+  const [beforeDay] = useState(() => buildDay(date, trainings, {}, targets ?? TARGETS, rules));
   const before = beforeDay.type;
 
   const draft = { id: "x", date, sport, time, durationMin: duration, rpe, competition, done: false };
-  const previewDay = buildDay(date, [...trainings, draft], {}, targets ?? TARGETS);
+  const previewDay = buildDay(date, [...trainings, draft], {}, targets ?? TARGETS, rules);
   const preview = previewDay.type;
-  const afterDay = savedId ? buildDay(date, trainings, {}, targets ?? TARGETS) : previewDay;
+  const afterDay = savedId ? buildDay(date, trainings, {}, targets ?? TARGETS, rules) : previewDay;
   const after = afterDay.type;
   const dKcal = afterDay.target.kcal - beforeDay.target.kcal;
   const dCarbs = afterDay.target.carbs - beforeDay.target.carbs;
@@ -54,7 +57,9 @@ export function AddTraining({ date, onClose }: { date: string; onClose: () => vo
           <Chip tone="accent">{DAY_TYPE_LABEL[after]}</Chip>
         </div>
         <p className="tabular text-[14px] text-ink-2">
-          {dKcal === 0
+          {planBlocked
+            ? "Quedó guardado en tus entrenamientos."
+            : dKcal === 0
             ? "Tu objetivo del día sigue igual; la minuta ajustó los horarios alrededor de la sesión."
             : `Tu objetivo pasa a ${formatNumber(afterDay.target.kcal)} kcal (${dKcal > 0 ? "+" : ""}${formatNumber(dKcal)}) y ${afterDay.target.carbs} g de carbohidratos (${dCarbs > 0 ? "+" : ""}${dCarbs} g). La minuta del día ya se ajustó.`}
         </p>
@@ -88,10 +93,10 @@ export function AddTraining({ date, onClose }: { date: string; onClose: () => vo
         ))}
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <label className="rounded-2xl bg-surface-2 px-3 py-2">
+        <div className="rounded-2xl bg-surface-2 px-3 py-2">
           <span className="block text-[12px] text-ink-3">Hora</span>
-          <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="w-full bg-transparent text-[16px] font-semibold outline-none" />
-        </label>
+          <TimeInput24 label="Hora" value={time} onChange={setTime} />
+        </div>
         <label className="rounded-2xl bg-surface-2 px-3 py-2">
           <span className="block text-[12px] text-ink-3">Duración</span>
           <span className="flex items-center gap-1">
@@ -131,7 +136,7 @@ export function AddTraining({ date, onClose }: { date: string; onClose: () => vo
       <p className={cx("rounded-2xl p-3 text-[13px]", preview === before ? "bg-surface-2 text-ink-2" : "bg-accent/20 text-ink")}>
         {familyOf(sport) === "bajo impacto"
           ? `${sport} no cambia el día: sigue siendo ${DAY_TYPE_LABEL[before].toLowerCase()}.`
-          : `Este día pasa de ${DAY_TYPE_LABEL[before].toLowerCase()} a ${DAY_TYPE_LABEL[preview].toLowerCase()}: ${formatNumber(previewDay.target.kcal)} kcal.`}
+          : `Este día pasa de ${DAY_TYPE_LABEL[before].toLowerCase()} a ${DAY_TYPE_LABEL[preview].toLowerCase()}${planBlocked ? "." : `: ${formatNumber(previewDay.target.kcal)} kcal.`}`}
       </p>
       <Button className="w-full" onClick={save} disabled={duration < 10}>
         Agregar al día

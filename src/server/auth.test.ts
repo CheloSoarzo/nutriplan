@@ -20,10 +20,16 @@ describe("signupAllowed (prueba cerrada)", () => {
 });
 
 describe("isAdmin", () => {
-  it("reconoce correos y dominios", () => {
-    const env = { ADMIN_EMAILS: "@eat4fun.cl" };
-    expect(isAdmin({ id: "1", email: "Hola@eat4fun.cl", name: "" }, env)).toBe(true);
-    expect(isAdmin({ id: "1", email: "hola@otro.cl", name: "" }, env)).toBe(false);
+  it("solo correos completos: un dominio, aunque sea propio, ya no da administración (fase E)", () => {
+    const env = { ADMIN_EMAILS: "@eat4fun.cl, Chelo@eat4fun.cl, eat4fun.cl, mal@" };
+    expect(isAdmin({ id: "1", email: "hola@eat4fun.cl", name: "" }, env)).toBe(false);
+    expect(isAdmin({ id: "2", email: "chelo@EAT4FUN.cl ", name: "" }, env)).toBe(true);
+    expect(isAdmin({ id: "3", email: "hola@otro.cl", name: "" }, env)).toBe(false);
     expect(isAdmin(null, env)).toBe(false);
+  });
+  it("un dominio de correo público nunca da administración (fase E1)", () => {
+    const env = { ADMIN_EMAILS: "@gmail.com, jefa@gmail.com" };
+    expect(isAdmin({ id: "1", email: "cualquiera@gmail.com", name: "" }, env)).toBe(false);
+    expect(isAdmin({ id: "2", email: "jefa@gmail.com", name: "" }, env)).toBe(true);
   });
 });

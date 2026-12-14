@@ -1,3 +1,4 @@
+import type { FoodRules } from "@/core/restrictions";
 // Tipos del asistente. Formato de mensajes y herramientas compatible con OpenAI (Ollama, Groq, Gemini, Cloudflare lo hablan).
 import type { BodyEval, Measurement } from "@/core/body";
 import type { Training } from "@/core/day-type";
@@ -83,7 +84,46 @@ export type UserSnapshot = {
   competition?: { name: string; date: string; expectedMin: number } | null;
   /** Memoria del asistente para esta persona (la pone el servidor, no el teléfono). */
   memory?: MemoryItem[];
+  /** Alergias, restricciones y gustos (los pone el servidor desde el perfil guardado, no el teléfono). */
+  rules?: FoodRules;
+  /** Sin plan calórico automático (situación de salud que requiere un profesional, o perfil incompleto). */
+  planBlocked?: boolean;
+  /** Diario real por fecha (hoy y ayer), armado por el servidor desde PostgreSQL. El teléfono no lo puede cambiar. */
+  diary?: Record<string, DiaryDay>;
+  /** Minuta guardada vigente (fase C2), armada por el servidor: solo fechas, momentos, títulos y referencias. */
+  plan?: PlanContext | null;
+  /**
+   * Porción estándar y valores por 100 g del catálogo completo (cierre A5: sopaipillas, charquicán y otras
+   * preparaciones chilenas). La pone el servidor; null si el alimento no tiene macros completos (no se inventan).
+   */
+  catalogPortion?: (id: string) => CatalogPortion | null;
 };
+
+export type CatalogPortion = {
+  name: string;
+  per100: { kcal: number; protein: number; carbs: number; fat: number };
+  portion: { name: string; g: number };
+};
+
+export type PlanContext = {
+  id: string;
+  start: string;
+  end: string;
+  days: { date: string; meals: { ref: string; slot: string; label: string; title: string; locked: boolean; kcal?: number }[] }[];
+};
+
+/** Lo registrado en un día, tal como lo calculó el servidor. */
+export type DiaryDay = {
+  consumed: Macros;
+  target: Macros | null;
+  /** Calorías que quedan según el servidor (la misma cifra que Hoy y el diario). */
+  remainingKcal?: number | null;
+  meals: { slot: string; title: string | null; kcal: number; foods: string[] }[];
+  waterMl: number;
+};
+
+/** Ítem propuesto para registrar: referencia del catálogo y gramos (o un alimento sin datos que hay que resolver). */
+export type LogItemProposal = { ref?: string; label: string; grams?: number; count?: number };
 
 /** Algo que el asistente recuerda de la persona. Nunca datos clínicos: esos van en la anamnesis. */
 export type MemoryKind = "preferencia" | "evita" | "objetivo" | "contexto";
@@ -100,7 +140,12 @@ export type ReplyMode = "ia" | "respaldo" | "sistema";
 /** Acción que propone el asistente; la persona la confirma con un toque. */
 export type AssistantAction =
   | { kind: "swap"; label: string; mealId: string; meal: PlannedMeal }
-  | { kind: "addTraining"; label: string; training: Omit<Training, "id"> };
+  | { kind: "addTraining"; label: string; training: Omit<Training, "id"> }
+  /** Registrar en el diario: abre la confirmación editable; solo se guarda cuando la persona confirma. */
+  | { kind: "logMeal"; label: string; date: string; slot: string; origin: "asistente" | "foto"; items: LogItemProposal[] }
+  /** Abrir una pantalla de la app (generador, cambio de comida, descarga, compras). La pantalla pide la confirmación y
+   *  solo el servidor guarda: el asistente nunca escribe en la base de datos ni dice que algo quedó guardado. */
+  | { kind: "open"; label: string; href: string };
 
 export type AssistantReply = {
   text: string;

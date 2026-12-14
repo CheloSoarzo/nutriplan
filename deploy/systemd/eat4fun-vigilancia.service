@@ -1,0 +1,8 @@
+[Unit]
+Description=Vigilancia de eat4fun
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/eat4fun/respaldo.env
+ExecStart=/bin/sh -c '"$E4F_DIR"/releases/actual/deploy/ops/vigilancia.sh'
+Nice=10

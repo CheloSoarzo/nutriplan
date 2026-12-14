@@ -1,0 +1,1154 @@
+{
+  "_nota": "Clasificación eat4fun de alérgenos y etiquetas de dieta según el tipo de alimento (USDA no publica alérgenos). Se aplica en orden: categoría, subcategoría y luego cada alimento. 'info': 'completa' cuando el alimento es de un solo ingrediente; 'incompleta' cuando es un producto elaborado cuya receta o fábrica varía: con alergias, un alimento incompleto no se recomienda. No garantiza ausencia de trazas. Borrador sin revisión profesional.",
+  "por_categoria": {
+    "huevos": {
+      "contiene": [
+        "huevo",
+        "origen_animal"
+      ]
+    },
+    "lacteos": {
+      "contiene": [
+        "lacteos",
+        "origen_animal"
+      ]
+    },
+    "pescados_mariscos": {
+      "contiene": [
+        "pescado",
+        "origen_animal"
+      ]
+    },
+    "panes": {
+      "contiene": [
+        "gluten"
+      ],
+      "puede_contener": [
+        "huevo",
+        "lacteos",
+        "soya",
+        "sesamo",
+        "frutos_secos"
+      ],
+      "info": "incompleta"
+    }
+  },
+  "por_subcategoria": {
+    "vacuno": {
+      "contiene": [
+        "carne",
+        "carne_roja",
+        "origen_animal"
+      ]
+    },
+    "ternera": {
+      "contiene": [
+        "carne",
+        "carne_roja",
+        "origen_animal"
+      ]
+    },
+    "cordero": {
+      "contiene": [
+        "carne",
+        "carne_roja",
+        "origen_animal"
+      ]
+    },
+    "cerdo": {
+      "contiene": [
+        "carne",
+        "carne_roja",
+        "cerdo",
+        "origen_animal"
+      ]
+    },
+    "pollo": {
+      "contiene": [
+        "carne",
+        "ave",
+        "origen_animal"
+      ]
+    },
+    "pavo": {
+      "contiene": [
+        "carne",
+        "ave",
+        "origen_animal"
+      ]
+    },
+    "otras aves": {
+      "contiene": [
+        "carne",
+        "ave",
+        "origen_animal"
+      ]
+    },
+    "fiambres": {
+      "contiene": [
+        "carne",
+        "origen_animal"
+      ],
+      "puede_contener": [
+        "lacteos",
+        "soya",
+        "gluten"
+      ],
+      "info": "incompleta"
+    },
+    "embutidos": {
+      "contiene": [
+        "carne",
+        "origen_animal"
+      ],
+      "puede_contener": [
+        "lacteos",
+        "soya",
+        "gluten"
+      ],
+      "info": "incompleta"
+    },
+    "mariscos": {
+      "contiene": [
+        "mariscos",
+        "origen_animal"
+      ]
+    },
+    "frutos secos": {
+      "contiene": [
+        "frutos_secos"
+      ]
+    },
+    "mani": {
+      "contiene": [
+        "mani"
+      ]
+    },
+    "derivados de soya": {
+      "contiene": [
+        "soya"
+      ]
+    },
+    "galletas": {
+      "contiene": [
+        "gluten"
+      ],
+      "puede_contener": [
+        "huevo",
+        "lacteos",
+        "soya",
+        "sesamo",
+        "frutos_secos",
+        "mani"
+      ],
+      "info": "incompleta"
+    },
+    "pasteleria": {
+      "contiene": [
+        "gluten",
+        "huevo",
+        "lacteos",
+        "origen_animal"
+      ],
+      "puede_contener": [
+        "soya",
+        "frutos_secos",
+        "mani"
+      ],
+      "info": "incompleta"
+    },
+    "masas": {
+      "contiene": [
+        "gluten"
+      ],
+      "puede_contener": [
+        "lacteos",
+        "huevo",
+        "soya"
+      ],
+      "info": "incompleta"
+    },
+    "pastas": {
+      "contiene": [
+        "gluten"
+      ],
+      "puede_contener": [
+        "huevo"
+      ]
+    },
+    "harinas": {
+      "contiene": [
+        "gluten"
+      ]
+    },
+    "comida rapida": {
+      "contiene": [
+        "gluten"
+      ],
+      "puede_contener": [
+        "huevo",
+        "lacteos",
+        "soya",
+        "sesamo"
+      ],
+      "info": "incompleta"
+    },
+    "snacks": {
+      "puede_contener": [
+        "gluten",
+        "lacteos",
+        "soya",
+        "frutos_secos",
+        "mani",
+        "sesamo"
+      ],
+      "info": "incompleta"
+    },
+    "salsas": {
+      "info": "incompleta",
+      "puede_contener": [
+        "huevo",
+        "lacteos",
+        "soya",
+        "gluten",
+        "mostaza"
+      ]
+    },
+    "alcoholicas": {
+      "contiene": [
+        "alcohol"
+      ]
+    },
+    "postres": {
+      "info": "incompleta",
+      "puede_contener": [
+        "lacteos",
+        "huevo",
+        "gluten",
+        "frutos_secos",
+        "soya"
+      ]
+    },
+    "postres lacteos": {
+      "info": "incompleta",
+      "puede_contener": [
+        "huevo",
+        "frutos_secos",
+        "mani",
+        "gluten",
+        "soya"
+      ]
+    },
+    "cereales de desayuno": {
+      "info": "incompleta",
+      "puede_contener": [
+        "gluten",
+        "lacteos",
+        "soya",
+        "frutos_secos",
+        "mani"
+      ]
+    }
+  },
+  "por_id": {
+    "avena": {
+      "contiene": [],
+      "puede_contener": [
+        "gluten"
+      ]
+    },
+    "avena_cocida": {
+      "contiene": [],
+      "puede_contener": [
+        "gluten"
+      ]
+    },
+    "salvado_avena": {
+      "contiene": [],
+      "puede_contener": [
+        "gluten"
+      ]
+    },
+    "granola": {
+      "contiene": [],
+      "puede_contener": [
+        "gluten",
+        "frutos_secos",
+        "mani",
+        "lacteos",
+        "soya",
+        "sesamo"
+      ],
+      "info": "incompleta"
+    },
+    "trigo_inflado": {
+      "contiene": [
+        "gluten"
+      ],
+      "info": "incompleta"
+    },
+    "trigo": {
+      "contiene": [
+        "gluten"
+      ]
+    },
+    "cebada_cruda": {
+      "contiene": [
+        "gluten"
+      ]
+    },
+    "cebada_cocida": {
+      "contiene": [
+        "gluten"
+      ]
+    },
+    "bulgur": {
+      "contiene": [
+        "gluten"
+      ]
+    },
+    "bulgur_cocido": {
+      "contiene": [
+        "gluten"
+      ]
+    },
+    "cuscus": {
+      "contiene": [
+        "gluten"
+      ]
+    },
+    "cuscus_cocido": {
+      "contiene": [
+        "gluten"
+      ]
+    },
+    "espelta": {
+      "contiene": [
+        "gluten"
+      ]
+    },
+    "germen_trigo": {
+      "contiene": [
+        "gluten"
+      ]
+    },
+    "salvado_trigo": {
+      "contiene": [
+        "gluten"
+      ]
+    },
+    "semola": {
+      "contiene": [
+        "gluten"
+      ]
+    },
+    "harina_arroz": {
+      "contiene": [],
+      "puede_contener": [
+        "gluten"
+      ]
+    },
+    "maicena": {
+      "contiene": [],
+      "puede_contener": [
+        "gluten"
+      ]
+    },
+    "harina_maiz_masa": {
+      "contiene": [],
+      "puede_contener": [
+        "gluten"
+      ]
+    },
+    "semola_maiz": {
+      "contiene": [],
+      "puede_contener": [
+        "gluten"
+      ]
+    },
+    "tapioca": {
+      "contiene": []
+    },
+    "mijo": {
+      "contiene": [],
+      "puede_contener": [
+        "gluten"
+      ]
+    },
+    "mijo_cocido": {
+      "contiene": [],
+      "puede_contener": [
+        "gluten"
+      ]
+    },
+    "fideos_huevo": {
+      "contiene": [
+        "gluten",
+        "huevo",
+        "origen_animal"
+      ],
+      "puede_contener": []
+    },
+    "fideos_sin_gluten": {
+      "contiene": [],
+      "puede_contener": [
+        "gluten",
+        "huevo"
+      ]
+    },
+    "fideos_arroz": {
+      "contiene": [],
+      "puede_contener": [
+        "gluten"
+      ]
+    },
+    "tortilla_maiz": {
+      "contiene": [],
+      "puede_contener": [
+        "gluten"
+      ],
+      "info": "incompleta"
+    },
+    "croissant": {
+      "contiene": [
+        "gluten",
+        "lacteos",
+        "huevo",
+        "origen_animal"
+      ]
+    },
+    "galletas_maria": {
+      "contiene": [
+        "gluten"
+      ]
+    },
+    "galletas_mantequilla": {
+      "contiene": [
+        "gluten",
+        "lacteos",
+        "origen_animal"
+      ]
+    },
+    "galletas_chips_chocolate": {
+      "contiene": [
+        "gluten",
+        "huevo",
+        "lacteos",
+        "origen_animal"
+      ]
+    },
+    "masa_hojaldre": {
+      "contiene": [
+        "gluten"
+      ],
+      "puede_contener": [
+        "lacteos",
+        "huevo",
+        "soya"
+      ]
+    },
+    "galletas_arroz": {
+      "contiene": [],
+      "puede_contener": [
+        "gluten",
+        "sesamo",
+        "soya"
+      ],
+      "info": "incompleta"
+    },
+    "pretzels": {
+      "contiene": [
+        "gluten"
+      ],
+      "info": "incompleta"
+    },
+    "barra_cereal": {
+      "contiene": [],
+      "puede_contener": [
+        "gluten",
+        "frutos_secos",
+        "mani",
+        "lacteos",
+        "soya",
+        "sesamo"
+      ],
+      "info": "incompleta"
+    },
+    "mix_snack": {
+      "contiene": [
+        "frutos_secos",
+        "mani"
+      ],
+      "info": "incompleta"
+    },
+    "cabritas": {
+      "contiene": [],
+      "puede_contener": [],
+      "info": "completa"
+    },
+    "papas_fritas_bolsa": {
+      "contiene": [],
+      "puede_contener": [
+        "gluten",
+        "lacteos",
+        "soya"
+      ],
+      "info": "incompleta"
+    },
+    "nachos": {
+      "contiene": [],
+      "puede_contener": [
+        "gluten",
+        "lacteos",
+        "soya"
+      ],
+      "info": "incompleta"
+    },
+    "mix_frutos_secos": {
+      "contiene": [
+        "frutos_secos",
+        "mani"
+      ]
+    },
+    "coco_deshidratado": {
+      "contiene": []
+    },
+    "leche_coco": {
+      "contiene": []
+    },
+    "agua_coco": {
+      "contiene": []
+    },
+    "tahini": {
+      "contiene": [
+        "sesamo"
+      ]
+    },
+    "sesamo": {
+      "contiene": [
+        "sesamo"
+      ]
+    },
+    "aceite_sesamo": {
+      "contiene": [
+        "sesamo"
+      ]
+    },
+    "aceite_maiz": {
+      "contiene": []
+    },
+    "hummus": {
+      "contiene": [
+        "sesamo"
+      ]
+    },
+    "soya_cruda": {
+      "contiene": [
+        "soya"
+      ]
+    },
+    "soya_cocida": {
+      "contiene": [
+        "soya"
+      ]
+    },
+    "edamame": {
+      "contiene": [
+        "soya"
+      ]
+    },
+    "bebida_soya": {
+      "contiene": [
+        "soya"
+      ],
+      "info": "incompleta"
+    },
+    "aceite_soya": {
+      "contiene": [
+        "soya"
+      ]
+    },
+    "salsa_soya": {
+      "contiene": [
+        "soya",
+        "gluten"
+      ]
+    },
+    "porotos_horneados_conserva": {
+      "contiene": [],
+      "puede_contener": [
+        "gluten",
+        "mostaza"
+      ],
+      "info": "incompleta"
+    },
+    "bebida_almendra": {
+      "contiene": [
+        "frutos_secos"
+      ],
+      "info": "incompleta"
+    },
+    "bebida_arroz": {
+      "contiene": [],
+      "info": "incompleta",
+      "puede_contener": [
+        "gluten",
+        "soya",
+        "frutos_secos"
+      ]
+    },
+    "chocolate_polvo": {
+      "contiene": [],
+      "puede_contener": [
+        "lacteos",
+        "soya",
+        "gluten"
+      ],
+      "info": "incompleta"
+    },
+    "leche_chocolate": {
+      "info": "incompleta",
+      "puede_contener": [
+        "soya"
+      ]
+    },
+    "yogur_frutas": {
+      "info": "incompleta"
+    },
+    "yogur_vainilla": {
+      "info": "incompleta"
+    },
+    "manjar": {
+      "info": "incompleta"
+    },
+    "crema_chantilly": {
+      "info": "incompleta"
+    },
+    "leche_condensada": {
+      "info": "incompleta"
+    },
+    "pavo": {
+      "contiene": [
+        "carne",
+        "ave",
+        "origen_animal"
+      ]
+    },
+    "jamon_cerdo_light": {
+      "contiene": [
+        "carne",
+        "carne_roja",
+        "cerdo",
+        "origen_animal"
+      ]
+    },
+    "jamon_cerdo": {
+      "contiene": [
+        "carne",
+        "carne_roja",
+        "cerdo",
+        "origen_animal"
+      ]
+    },
+    "salame": {
+      "contiene": [
+        "carne",
+        "carne_roja",
+        "cerdo",
+        "origen_animal"
+      ]
+    },
+    "mortadela": {
+      "contiene": [
+        "carne",
+        "carne_roja",
+        "cerdo",
+        "ave",
+        "origen_animal"
+      ]
+    },
+    "vienesa": {
+      "contiene": [
+        "carne",
+        "carne_roja",
+        "cerdo",
+        "origen_animal"
+      ]
+    },
+    "vienesa_pollo": {
+      "contiene": [
+        "carne",
+        "ave",
+        "origen_animal"
+      ]
+    },
+    "vienesa_pavo": {
+      "contiene": [
+        "carne",
+        "ave",
+        "origen_animal"
+      ]
+    },
+    "salchicha_italiana": {
+      "contiene": [
+        "carne",
+        "carne_roja",
+        "cerdo",
+        "origen_animal"
+      ]
+    },
+    "prieta": {
+      "contiene": [
+        "carne",
+        "carne_roja",
+        "cerdo",
+        "origen_animal"
+      ]
+    },
+    "pate_pollo": {
+      "contiene": [
+        "carne",
+        "ave",
+        "origen_animal"
+      ]
+    },
+    "salmon_conserva": {
+      "info": "completa"
+    },
+    "sardinas_tomate": {
+      "info": "incompleta"
+    },
+    "calamar_frito": {
+      "contiene": [
+        "mariscos",
+        "gluten",
+        "origen_animal"
+      ],
+      "puede_contener": [
+        "huevo",
+        "lacteos"
+      ],
+      "info": "incompleta"
+    },
+    "surimi": {
+      "contiene": [
+        "pescado",
+        "origen_animal"
+      ],
+      "puede_contener": [
+        "mariscos",
+        "huevo",
+        "gluten",
+        "soya"
+      ],
+      "info": "incompleta"
+    },
+    "manteca": {
+      "contiene": [
+        "cerdo",
+        "origen_animal"
+      ]
+    },
+    "margarina": {
+      "contiene": [],
+      "puede_contener": [
+        "lacteos",
+        "soya"
+      ],
+      "info": "incompleta"
+    },
+    "miel": {
+      "contiene": [
+        "origen_animal"
+      ]
+    },
+    "chocolate_leche": {
+      "contiene": [
+        "lacteos",
+        "origen_animal"
+      ],
+      "puede_contener": [
+        "frutos_secos",
+        "mani",
+        "soya",
+        "gluten"
+      ],
+      "info": "incompleta"
+    },
+    "chocolate_amargo": {
+      "contiene": [],
+      "puede_contener": [
+        "lacteos",
+        "frutos_secos",
+        "mani",
+        "soya"
+      ],
+      "info": "incompleta"
+    },
+    "chocolate_semiamargo": {
+      "contiene": [],
+      "puede_contener": [
+        "lacteos",
+        "frutos_secos",
+        "mani",
+        "soya"
+      ],
+      "info": "incompleta"
+    },
+    "chocolate_blanco": {
+      "contiene": [
+        "lacteos",
+        "origen_animal"
+      ],
+      "puede_contener": [
+        "frutos_secos",
+        "mani",
+        "soya"
+      ],
+      "info": "incompleta"
+    },
+    "crema_avellanas": {
+      "contiene": [
+        "frutos_secos",
+        "lacteos",
+        "origen_animal"
+      ],
+      "puede_contener": [
+        "soya"
+      ],
+      "info": "incompleta"
+    },
+    "caramelos_masticables": {
+      "contiene": [],
+      "puede_contener": [
+        "lacteos",
+        "soya"
+      ],
+      "info": "incompleta"
+    },
+    "caramelos_duros": {
+      "contiene": [],
+      "info": "incompleta"
+    },
+    "marshmallow": {
+      "contiene": [
+        "origen_animal"
+      ],
+      "info": "incompleta"
+    },
+    "gomitas": {
+      "contiene": [
+        "origen_animal"
+      ],
+      "info": "incompleta"
+    },
+    "jalea": {
+      "contiene": [
+        "origen_animal"
+      ],
+      "info": "incompleta"
+    },
+    "flan": {
+      "contiene": [
+        "huevo",
+        "lacteos",
+        "origen_animal"
+      ],
+      "info": "completa",
+      "puede_contener": []
+    },
+    "mousse_chocolate": {
+      "contiene": [
+        "huevo",
+        "lacteos",
+        "origen_animal"
+      ],
+      "info": "completa",
+      "puede_contener": []
+    },
+    "arroz_con_leche": {
+      "contiene": [
+        "lacteos",
+        "origen_animal"
+      ]
+    },
+    "postre_chocolate": {
+      "contiene": [
+        "lacteos",
+        "origen_animal"
+      ]
+    },
+    "sorbete_naranja": {
+      "contiene": [
+        "lacteos",
+        "origen_animal"
+      ]
+    },
+    "mayonesa": {
+      "contiene": [
+        "huevo",
+        "origen_animal"
+      ],
+      "puede_contener": [
+        "mostaza"
+      ]
+    },
+    "vinagreta": {
+      "contiene": [],
+      "puede_contener": [],
+      "info": "completa"
+    },
+    "salsa_cesar": {
+      "contiene": [
+        "huevo",
+        "pescado",
+        "lacteos",
+        "origen_animal"
+      ]
+    },
+    "salsa_ranch": {
+      "contiene": [
+        "lacteos",
+        "huevo",
+        "origen_animal"
+      ]
+    },
+    "pesto": {
+      "contiene": [
+        "lacteos",
+        "frutos_secos",
+        "origen_animal"
+      ]
+    },
+    "mostaza": {
+      "contiene": [
+        "mostaza"
+      ],
+      "info": "completa",
+      "puede_contener": []
+    },
+    "salsa_tomate": {
+      "contiene": []
+    },
+    "caldo_pollo": {
+      "contiene": [
+        "carne",
+        "ave",
+        "origen_animal"
+      ],
+      "info": "completa",
+      "puede_contener": []
+    },
+    "caldo_pollo_listo": {
+      "contiene": [
+        "carne",
+        "ave",
+        "origen_animal"
+      ],
+      "puede_contener": [
+        "gluten",
+        "soya",
+        "lacteos",
+        "apio"
+      ],
+      "info": "incompleta"
+    },
+    "sopa_pollo_fideos": {
+      "contiene": [
+        "gluten",
+        "huevo",
+        "carne",
+        "ave",
+        "origen_animal"
+      ],
+      "puede_contener": [
+        "soya",
+        "lacteos",
+        "apio"
+      ],
+      "info": "incompleta"
+    },
+    "pizza_queso": {
+      "contiene": [
+        "gluten",
+        "lacteos",
+        "origen_animal"
+      ]
+    },
+    "hamburguesa_rapida": {
+      "contiene": [
+        "gluten",
+        "carne",
+        "carne_roja",
+        "origen_animal"
+      ]
+    },
+    "hamburguesa_queso_rapida": {
+      "contiene": [
+        "gluten",
+        "lacteos",
+        "carne",
+        "carne_roja",
+        "origen_animal"
+      ]
+    },
+    "papas_fritas": {
+      "contiene": [],
+      "puede_contener": [
+        "gluten"
+      ]
+    },
+    "pollo_frito_apanado": {
+      "contiene": [
+        "gluten",
+        "carne",
+        "ave",
+        "origen_animal"
+      ]
+    },
+    "nuggets_pollo": {
+      "contiene": [
+        "gluten",
+        "carne",
+        "ave",
+        "origen_animal"
+      ]
+    },
+    "levadura": {
+      "contiene": []
+    },
+    "polvos_hornear": {
+      "contiene": []
+    },
+    "vainilla": {
+      "contiene": [
+        "alcohol"
+      ]
+    },
+    "cerveza": {
+      "contiene": [
+        "gluten",
+        "alcohol"
+      ]
+    },
+    "apio": {
+      "contiene": [
+        "apio"
+      ]
+    },
+    "apio_cocido": {
+      "contiene": [
+        "apio"
+      ]
+    },
+    "marraqueta": {
+      "puede_contener": [
+        "soya",
+        "sesamo",
+        "lacteos",
+        "huevo"
+      ],
+      "info": "incompleta"
+    },
+    "hallulla": {
+      "puede_contener": [
+        "soya",
+        "sesamo",
+        "lacteos",
+        "huevo"
+      ],
+      "info": "incompleta"
+    },
+    "pan_amasado": {
+      "puede_contener": [
+        "soya",
+        "sesamo",
+        "lacteos",
+        "huevo"
+      ],
+      "info": "incompleta"
+    },
+    "empanada_pino": {
+      "puede_contener": [
+        "soya",
+        "sesamo",
+        "lacteos",
+        "huevo"
+      ],
+      "info": "incompleta"
+    },
+    "empanada_queso_frita": {
+      "puede_contener": [
+        "soya",
+        "sesamo",
+        "lacteos",
+        "huevo"
+      ],
+      "info": "incompleta"
+    },
+    "sopaipilla": {
+      "puede_contener": [
+        "soya",
+        "sesamo",
+        "lacteos",
+        "huevo"
+      ],
+      "info": "incompleta"
+    },
+    "completo_italiano": {
+      "puede_contener": [
+        "soya",
+        "sesamo",
+        "lacteos",
+        "huevo"
+      ],
+      "info": "incompleta"
+    },
+    "churrasco_italiano": {
+      "puede_contener": [
+        "soya",
+        "sesamo",
+        "lacteos",
+        "huevo"
+      ],
+      "info": "incompleta"
+    },
+    "chacarero": {
+      "puede_contener": [
+        "soya",
+        "sesamo",
+        "lacteos",
+        "huevo"
+      ],
+      "info": "incompleta"
+    },
+    "lomito_italiano": {
+      "puede_contener": [
+        "soya",
+        "sesamo",
+        "lacteos",
+        "huevo"
+      ],
+      "info": "incompleta"
+    },
+    "barros_luco": {
+      "puede_contener": [
+        "soya",
+        "sesamo",
+        "lacteos",
+        "huevo"
+      ],
+      "info": "incompleta"
+    },
+    "sanguche_ave_palta": {
+      "puede_contener": [
+        "soya",
+        "sesamo",
+        "lacteos",
+        "huevo"
+      ],
+      "info": "incompleta"
+    }
+  },
+  "_nota_recetas": "En las recetas de referencia, los alérgenos salen de sus ingredientes. Las entradas de por_id con el id de una receta SE SUMAN (por ejemplo, el pan comprado puede llevar mejoradores con soya)."
+}

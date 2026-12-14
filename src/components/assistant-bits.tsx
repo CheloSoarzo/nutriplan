@@ -29,7 +29,8 @@ export function AssistantActions({
   return (
     <div className="mt-2 flex flex-wrap gap-2">
       {actions.map((a, j) => {
-        const done = msg.applied?.includes(j);
+        // Registrar abre la confirmación editable; nunca se marca «Listo» desde aquí (lo confirma el servidor).
+        const done = a.kind !== "logMeal" && a.kind !== "open" && msg.applied?.includes(j);
         return (
           <button
             key={a.label}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowUp, ChevronRight, Sparkles } from "lucide-react";
-import { providerLabel, useAssistant } from "./assistant-provider";
+import { useAssistant } from "./assistant-provider";
 import {
   AssistantActions,
   AssistantNotice,
@@ -20,14 +20,17 @@ export function AssistantCard({
   intro: string;
   suggestions: string[];
 }) {
-  const { msgs, busy, info, send } = useAssistant();
+  const { msgs: all, busy, send, sessionStart } = useAssistant();
+  // Solo lo de esta apertura de la app; lo anterior está en «Ver conversación completa».
+  const start = Math.min(sessionStart, all.length);
+  const msgs = all.slice(start);
   const [q, setQ] = useState("");
   // Últimos dos intercambios, para no alargar el dashboard.
   const lastUser = msgs
     .map((m, i) => (m.role === "user" ? i : -1))
     .filter((i) => i >= 0);
   const from = lastUser.length > 2 ? lastUser[lastUser.length - 2] : 0;
-  const recent = msgs.slice(from).map((m, k) => ({ m, i: from + k }));
+  const recent = msgs.slice(from).map((m, k) => ({ m, i: start + from + k }));
   const lastReply = [...msgs].reverse().find((m) => m.role === "assistant");
   const chips =
     !busy && lastReply?.reply?.suggestions?.length
@@ -42,20 +45,13 @@ export function AssistantCard({
 
   return (
     <section aria-label="Asistente" className="mt-3">
-      <Card className="border-accent/50">
-        <div className="flex items-center gap-2">
-          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-accent-ink">
-            <Sparkles className="size-4" />
-          </span>
-          <p className="flex-1 text-[15px] font-semibold">Tu asistente</p>
-          <span className="text-[11px] font-medium text-ink-3">
-            {providerLabel(info?.provider)}
-          </span>
-        </div>
-
-        <div className="mt-3 space-y-2" aria-live="polite">
+      <Card className="border-accent/50 p-3.5">
+        <div className="space-y-2" aria-live="polite">
           {recent.length === 0 && (
-            <p className="text-[15px] leading-snug text-ink-2">{intro}</p>
+            <p className="flex items-start gap-2 text-[15px] leading-snug text-ink-2">
+              <Sparkles className="mt-0.5 size-4 shrink-0 text-accent-strong" aria-hidden />
+              <span>{intro}</span>
+            </p>
           )}
           {recent.map(({ m, i }) =>
             m.role === "user" ? (
@@ -119,19 +115,19 @@ export function AssistantCard({
         </form>
 
         <div className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4">
-          {chips.map((s) => (
+          {chips.slice(0, 2).map((s) => (
             <button
               key={s}
               disabled={busy}
               onClick={() => submit(s)}
-              className="h-11 shrink-0 rounded-full border border-line px-3.5 text-[13px] font-medium text-ink-2 disabled:opacity-50"
+              className="h-9 shrink-0 rounded-full bg-surface-2 px-3 text-[13px] font-medium text-ink-2 disabled:opacity-50"
             >
               {s}
             </button>
           ))}
         </div>
 
-        {msgs.length > 0 && (
+        {all.length > 0 && (
           <Link
             href="/asistente"
             className={cx(

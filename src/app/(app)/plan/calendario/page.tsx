@@ -1,5 +1,6 @@
 "use client";
 
+import { useToday } from "@/components/use-today";
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -9,7 +10,7 @@ import { dayTypeFor, type Training } from "@/core/day-type";
 import { CalendarPlus, ChevronLeft, ChevronRight, Dumbbell, Flag, Plus, Ruler, Trash2, UtensilsCrossed } from "lucide-react";
 import { Card, PageHeader, SectionTitle, Segmented, cx } from "@/components/ui";
 import { DAY_TYPE_LABEL, type DayType } from "@/core/nutrition";
-import { TODAY } from "@/mocks/plan";
+
 import type { BodyEval } from "@/core/body";
 import { competitionPrep } from "@/core/sport-fuel";
 import { FuelSteps } from "@/components/fuel-steps";
@@ -60,6 +61,7 @@ export default function Calendario() {
 }
 
 function Cal() {
+  const TODAY = useToday();
   const dia = useSearchParams().get("dia");
   const { trainings, removeTraining, bodyEvals, measurements, body } = usePrototype();
   const weight = currentWeight(body, bodyEvals, measurements) ?? 70;
@@ -78,13 +80,14 @@ function Cal() {
   const comp = body?.competition && body.competition.date >= TODAY ? body.competition : null;
 
   return (
-    <main>
+    <div>
       <PageHeader title="Plan" subtitle={`${MONTHS[month - 1][0].toUpperCase()}${MONTHS[month - 1].slice(1)} de ${year}`} />
       <Segmented
         active="/plan/calendario"
         items={[
           { href: "/plan", label: "Minuta" },
           { href: "/plan/calendario", label: "Calendario" },
+          { href: "/plan/semana", label: "Semana" },
         ]}
       />
 
@@ -217,6 +220,6 @@ function Cal() {
       <button disabled className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line py-3 text-[13px] text-ink-3">
         <CalendarPlus className="size-4" /> Suscribirse desde Google o Apple Calendar (enlace ICS privado, próxima fase)
       </button>
-    </main>
+    </div>
   );
 }

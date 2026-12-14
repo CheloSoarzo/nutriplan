@@ -1,5 +1,6 @@
 "use client";
 
+import { useToday } from "@/components/use-today";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowUp, RotateCcw, Sparkles } from "lucide-react";
@@ -9,7 +10,6 @@ import { AssistantActions, AssistantNotice, ComposerExtras, TypingDots } from "@
 import { Chip, PageHeader, cx } from "@/components/ui";
 import { render } from "@/core/personality";
 import { DAY_TYPE_LABEL, formatNumber } from "@/core/nutrition";
-import { TODAY } from "@/mocks/plan";
 
 function Avatar() {
   return (
@@ -19,28 +19,32 @@ function Avatar() {
   );
 }
 
-export function AssistantChat() {
-  const { profile } = usePrototype();
+/** `panel`: dentro del panel lateral de escritorio (sin encabezado propio y con el campo al pie del panel). */
+export function AssistantChat({ panel = false }: { panel?: boolean }) {
+  const TODAY = useToday();
+  const { profile, planBlocked } = usePrototype();
   const { msgs, busy, info, send, clear } = useAssistant();
   const params = useSearchParams();
   const day = useDay(TODAY);
   const [input, setInput] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
-  const sentInitial = useRef(false);
+  const prefilled = useRef(false);
 
-  const intro = render("intro_asistente", profile, { tipo: DAY_TYPE_LABEL[day.type].toLowerCase(), kcal: formatNumber(day.target.kcal) }, { variant: Number(TODAY.slice(8)) });
+  const intro = planBlocked
+    ? "Puedo ayudarte a registrar lo que comes y responder dudas generales. Tus objetivos los define tu profesional de salud."
+    : render("intro_asistente", profile, { tipo: DAY_TYPE_LABEL[day.type].toLowerCase(), kcal: formatNumber(day.target.kcal) }, { variant: Number(TODAY.slice(8)) });
   const lastReply = [...msgs].reverse().find((m) => m.role === "assistant");
   const suggestions = lastReply?.reply?.suggestions?.length
     ? lastReply.reply.suggestions
     : [day.trainings[0] ? `¿Qué como antes de ${day.trainings[0].sport.toLowerCase()}?` : "¿Por qué menos carbohidratos hoy?", "Cámbiame la cena", "¿Cómo va mi progreso?"];
 
+  // Un enlace con ?q= solo deja el texto escrito: la persona decide si lo envía (no se envía solo, corrección fase A).
   useEffect(() => {
     const q = params.get("q");
-    if (q && !sentInitial.current) {
-      sentInitial.current = true;
-      void send(q);
+    if (q && !prefilled.current) {
+      prefilled.current = true;
+      setInput(q.slice(0, 500));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
 
   useEffect(() => {
@@ -48,13 +52,19 @@ export function AssistantChat() {
   }, [msgs, busy]);
 
   return (
-    <main className="flex min-h-[calc(100dvh-140px)] flex-col">
-      <PageHeader
-        title="Asistente"
-        subtitle="Conversa contigo; los números los calcula eat4fun"
-        back="/hoy"
-        right={<Chip>{providerLabel(info?.provider)}</Chip>}
-      />
+    <div className={cx("flex flex-col", panel ? "min-h-full pt-4" : "min-h-[calc(100dvh-140px)] lg:min-h-[calc(100dvh-var(--topbar-h)-80px)]")}>
+      {panel ? (
+        <p className="mb-3 text-caption text-ink-3">
+          Los números los calcula eat4fun. {providerLabel(info?.provider)}.
+        </p>
+      ) : (
+        <PageHeader
+          title="Asistente"
+          subtitle="Conversa contigo; los números los calcula eat4fun"
+          back="/hoy"
+          right={<Chip>{providerLabel(info?.provider)}</Chip>}
+        />
+      )}
 
       <div className="flex-1 space-y-3 pb-4" aria-live="polite">
         <div className="flex gap-2">
@@ -112,7 +122,10 @@ export function AssistantChat() {
           setInput("");
           void send(t);
         }}
-        className="sticky bottom-[calc(env(safe-area-inset-bottom)+84px)] flex items-center gap-2 rounded-full border border-line bg-surface p-1.5 shadow-lg shadow-black/5"
+        className={cx(
+          "sticky flex items-center gap-2 rounded-full border border-line bg-surface p-1.5 shadow-lg shadow-black/5",
+          panel ? "bottom-4" : "bottom-[calc(env(safe-area-inset-bottom)+84px)] lg:bottom-6",
+        )}
       >
         <input
           value={input}
@@ -134,6 +147,6 @@ export function AssistantChat() {
           <ArrowUp className="size-5" />
         </button>
       </form>
-    </main>
+    </div>
   );
 }

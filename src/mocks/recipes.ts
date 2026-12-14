@@ -130,7 +130,6 @@ export const RECIPES: Record<string, Recipe> = {
     steps: [
       "Prepara dos caramayolas con 500 ml de bebida isotónica cada una.",
       "Toma sorbos cada 15 a 20 minutos, sin esperar a tener sed.",
-      "Come el gel a los 60 minutos con agua.",
     ],
     tip: "Prueba siempre en entrenamientos lo que vas a usar en competencia.",
   },

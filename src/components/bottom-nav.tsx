@@ -30,16 +30,17 @@ const TABS = [
 
 const QUICK = [
   { href: "/registro?modo=camara", label: "Foto del plato", icon: Camera, primary: true },
-  { href: "/registro?modo=voz", label: "Voz", icon: Mic },
+  { href: "/registro?modo=voz", label: "Voz", icon: Mic, demoOnly: true },
   { href: "/registro?modo=texto", label: "Texto", icon: Type },
-  { href: "/registro?modo=codigo", label: "Código de barras", icon: ScanBarcode },
+  { href: "/registro?modo=codigo", label: "Código de barras", icon: ScanBarcode, demoOnly: true },
   { href: "/entrenamiento", label: "Entrenamiento", icon: Dumbbell },
   { href: "/progreso/inbody", label: "Bioimpedancia", icon: Activity },
   { href: "/medidas", label: "Medidas", icon: Ruler },
   { href: "/asistente", label: "Asistente", icon: Sparkles },
 ];
 
-export function BottomNav() {
+/** `demo`: muestra también voz y código de barras, que aún son simulados (solo desarrollo o presentaciones). */
+export function BottomNav({ demo = false }: { demo?: boolean }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -47,6 +48,7 @@ export function BottomNav() {
     setOpen(false);
   }, [pathname]);
 
+  const keyboard = useKeyboardOpen();
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
   const left = TABS.slice(0, 2);
   const right = TABS.slice(2);
@@ -54,11 +56,11 @@ export function BottomNav() {
   return (
     <>
       {/* En Hoy el asistente ya está dentro del dashboard; en el resto de pantallas queda el botón flotante. */}
-      {pathname !== "/asistente" && pathname !== "/hoy" && (
+      {!keyboard && pathname !== "/asistente" && pathname !== "/hoy" && (
         <Link
           href="/asistente"
           aria-label="Abrir asistente"
-          className="fixed bottom-[calc(env(safe-area-inset-bottom)+92px)] right-[max(calc(env(safe-area-inset-right)+16px),calc(50vw-224px+16px))] z-30 grid size-12 place-items-center rounded-full border border-line bg-surface text-ink shadow-lg shadow-black/10"
+          className="fixed bottom-[calc(env(safe-area-inset-bottom)+92px)] right-[calc(env(safe-area-inset-right)+16px)] md:right-8 z-30 grid size-12 place-items-center rounded-full border border-line bg-surface text-ink shadow-lg shadow-black/10"
         >
           <Sparkles className="size-5" />
         </Link>
@@ -67,11 +69,11 @@ export function BottomNav() {
       {open && (
         <div className="fixed inset-0 z-40" role="dialog" aria-label="Registro rápido">
           <button aria-label="Cerrar" className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setOpen(false)} />
-          <div className="rise absolute inset-x-0 bottom-0 mx-auto max-w-md rounded-t-[28px] border border-line bg-surface px-5 pb-[calc(env(safe-area-inset-bottom)+104px)] pt-3">
+          <div className="rise absolute inset-x-0 bottom-0 mx-auto max-w-md rounded-t-sheet md:max-w-xl border border-line bg-surface px-5 pb-[calc(env(safe-area-inset-bottom)+104px)] pt-3">
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line" />
             <p className="mb-3 text-[13px] font-semibold uppercase tracking-[0.08em] text-ink-3">Registro rápido</p>
             <div className="grid grid-cols-4 gap-2.5">
-              {QUICK.map((q) => (
+              {QUICK.filter((q) => demo || !("demoOnly" in q)).map((q) => (
                 <Link
                   key={q.href}
                   href={q.href}
@@ -90,8 +92,8 @@ export function BottomNav() {
         </div>
       )}
 
-      <nav aria-label="Navegación principal" className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-md border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur-xl">
-        <div className="grid grid-cols-5 items-center px-2 pt-1.5">
+      <nav aria-label="Navegación principal" hidden={keyboard} className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur-xl">
+        <div className="mx-auto grid max-w-xl grid-cols-5 items-center px-2 pt-1.5">
           {left.map((t) => (
             <TabLink key={t.href} {...t} active={isActive(t.href)} />
           ))}
@@ -141,4 +143,39 @@ function QuickButton({ open, onToggle }: { open: boolean; onToggle: () => void }
       {open ? <X className="size-7" /> : <Plus className="size-7 stroke-[2.6]" />}
     </button>
   );
+}
+
+/**
+ * Teclado en pantalla abierto (corrección C2): hay un campo de texto con foco y la ventana visible se achicó (iOS
+ * achica visualViewport; Android, la ventana). Así la barra y el botón flotante no tapan el campo ni el teclado.
+ */
+function useKeyboardOpen() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    let max = vv?.height ?? window.innerHeight;
+    const typing = () => {
+      const el = document.activeElement as HTMLElement | null;
+      if (!el) return false;
+      if (el.tagName === "TEXTAREA" || el.isContentEditable) return true;
+      return el.tagName === "INPUT" && !["checkbox", "radio", "range", "button", "submit", "file", "color"].includes((el as HTMLInputElement).type);
+    };
+    const check = () => {
+      const h = vv?.height ?? window.innerHeight;
+      if (!typing()) max = Math.max(max, h);
+      setOpen(typing() && h < max * 0.75);
+    };
+    const later = () => setTimeout(check, 50);
+    vv?.addEventListener("resize", check);
+    window.addEventListener("resize", check);
+    document.addEventListener("focusin", later);
+    document.addEventListener("focusout", later);
+    return () => {
+      vv?.removeEventListener("resize", check);
+      window.removeEventListener("resize", check);
+      document.removeEventListener("focusin", later);
+      document.removeEventListener("focusout", later);
+    };
+  }, []);
+  return open;
 }

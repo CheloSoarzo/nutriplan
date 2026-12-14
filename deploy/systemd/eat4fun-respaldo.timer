@@ -1,0 +1,9 @@
+[Unit]
+Description=Respaldo cifrado diario de eat4fun (programación)
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

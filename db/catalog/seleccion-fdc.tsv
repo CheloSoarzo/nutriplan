@@ -1,0 +1,588 @@
+# Selección curada de USDA FoodData Central (SR Legacy, abril 2018; dominio público CC0).
+# Columnas: fdc_id, id permanente eat4fun, nombre en Chile, sinónimos (;), categoría, subcategoría, estado.
+# Los valores nutricionales NO se escriben aquí: los toma scripts/catalog-build.mjs del archivo oficial.
+# estado: crudo | cocido | procesado
+fdc_id	id	nombre	sinonimos	categoria	subcategoria	estado
+171688	manzana	Manzana con cáscara	manzana roja;manzana verde;manzanas	frutas	frutas frescas	crudo
+171689	manzana_sin_cascara	Manzana sin cáscara	manzana pelada	frutas	frutas frescas	crudo
+173944	platano	Plátano	banana;banano;platanos;guineo	frutas	frutas frescas	crudo
+169118	pera	Pera	peras	frutas	frutas frescas	crudo
+169097	naranja	Naranja	naranjas	frutas	frutas frescas	crudo
+169105	mandarina	Mandarina	mandarinas;clementina	frutas	frutas frescas	crudo
+167762	frutilla	Frutilla	fresa;fresas;frutillas	frutas	frutas frescas	crudo
+167755	frambuesa	Frambuesa	frambuesas	frutas	frutas frescas	crudo
+171711	arandano	Arándano	arandanos;blueberry;mirtilo	frutas	frutas frescas	crudo
+173946	mora	Mora	moras;zarzamora	frutas	frutas frescas	crudo
+174683	uva	Uva	uvas;uva verde;uva roja	frutas	frutas frescas	crudo
+169928	durazno	Durazno	melocoton;duraznos	frutas	frutas frescas	crudo
+169914	nectarin	Nectarín	nectarina;nectarines	frutas	frutas frescas	crudo
+171697	damasco	Damasco	albaricoque;damascos	frutas	frutas frescas	crudo
+169949	ciruela	Ciruela	ciruelas	frutas	frutas frescas	crudo
+171719	cereza	Cereza	cerezas;guinda	frutas	frutas frescas	crudo
+169124	pina	Piña	anana;ananas;pinas	frutas	frutas frescas	crudo
+169910	mango	Mango	mangos	frutas	frutas frescas	crudo
+169926	papaya	Papaya	papayas	frutas	frutas frescas	crudo
+167765	sandia	Sandía	sandias	frutas	frutas frescas	crudo
+169092	melon_calameno	Melón calameño	melon;cantalupo	frutas	frutas frescas	crudo
+169911	melon_tuna	Melón tuna	melon verde;melon honeydew	frutas	frutas frescas	crudo
+168153	kiwi	Kiwi	kiwis	frutas	frutas frescas	crudo
+167746	limon	Limón	limones	frutas	frutas frescas	crudo
+168155	lima	Lima	limon de pica;limas	frutas	frutas frescas	crudo
+173953	chirimoya	Chirimoya	chirimoyas	frutas	frutas frescas	crudo
+169134	granada	Granada	granadas	frutas	frutas frescas	crudo
+169941	caqui	Caqui	kaki;persimon	frutas	frutas frescas	crudo
+173021	higo	Higo	higos;breva	frutas	frutas frescas	crudo
+168163	membrillo	Membrillo	membrillos	frutas	frutas frescas	crudo
+173044	guayaba	Guayaba	guayabas	frutas	frutas frescas	crudo
+169108	maracuya	Maracuyá	fruta de la pasion;granadilla	frutas	frutas frescas	crudo
+168176	feijoa	Feijoa	guayaba chilena	frutas	frutas frescas	crudo
+173033	pomelo	Pomelo	toronja;pomelos	frutas	frutas frescas	crudo
+171705	palta	Palta	aguacate;paltas;palta hass	frutas	frutas frescas	crudo
+170169	coco	Coco fresco	pulpa de coco	frutas	frutas frescas	crudo
+167747	jugo_limon	Jugo de limón	zumo de limon	frutas	jugos	crudo
+169098	jugo_naranja	Jugo de naranja natural	zumo de naranja;jugo de naranja exprimido	frutas	jugos	crudo
+168162	ciruela_seca	Ciruela seca	ciruela deshidratada;pasa ciruela	frutas	frutas secas	procesado
+173941	damasco_seco	Huesillo de damasco	damasco seco;orejones	frutas	frutas secas	procesado
+169934	huesillo	Huesillo	durazno seco;durazno deshidratado;huesillos	frutas	frutas secas	procesado
+174665	higo_seco	Higo seco	higos secos	frutas	frutas secas	procesado
+171726	datil	Dátil	datiles	frutas	frutas secas	procesado
+171723	arandano_seco	Arándano rojo deshidratado	cranberry seco	frutas	frutas secas	procesado
+169930	durazno_conserva_jugo	Durazno en conserva en su jugo	duraznos en conserva	frutas	conservas	procesado
+169112	durazno_conserva_almibar	Durazno en conserva en almíbar	duraznos en almibar	frutas	conservas	procesado
+169126	pina_conserva	Piña en conserva en su jugo	pina en conserva	frutas	conservas	procesado
+168586	coco_rallado	Coco rallado endulzado	coco rallado	frutas	frutas secas	procesado
+168165	pasas	Pasas	pasas morenas;uvas pasas	frutas	frutas secas	procesado
+168164	pasas_rubias	Pasas rubias	pasas doradas	frutas	frutas secas	procesado
+169094	aceituna_negra	Aceituna negra	aceitunas;aceituna	verduras	conservas	procesado
+170457	tomate	Tomate	tomates;jitomate	verduras	verduras frescas	crudo
+170000	cebolla	Cebolla	cebollas	verduras	verduras frescas	crudo
+170005	cebollin	Cebollín	cebolla de verdeo;cebolleta;cebolla larga	verduras	verduras frescas	crudo
+170499	chalota	Chalota	chalotas;echalote	verduras	verduras frescas	crudo
+169230	ajo	Ajo	ajos;diente de ajo	verduras	verduras frescas	crudo
+170393	zanahoria	Zanahoria	zanahorias	verduras	verduras frescas	crudo
+170394	zanahoria_cocida	Zanahoria cocida	zanahoria hervida	verduras	verduras cocidas	cocido
+169247	lechuga_costina	Lechuga costina (romana)	lechuga romana;lechuga costina;lechuga	verduras	verduras frescas	crudo
+169248	lechuga_escarola	Lechuga tipo iceberg	lechuga iceberg;lechuga americana;escarola	verduras	verduras frescas	crudo
+168429	lechuga_milanesa	Lechuga milanesa	lechuga mantecosa	verduras	verduras frescas	crudo
+169387	rucula	Rúcula	rucola;arugula	verduras	verduras frescas	crudo
+168462	espinaca	Espinaca	espinacas	verduras	verduras frescas	crudo
+168463	espinaca_cocida	Espinaca cocida	espinacas cocidas	verduras	verduras cocidas	cocido
+169991	acelga	Acelga	acelgas	verduras	verduras frescas	crudo
+170401	acelga_cocida	Acelga cocida	acelgas cocidas	verduras	verduras cocidas	cocido
+170379	brocoli_crudo	Brócoli crudo	brocoli crudo;brocolis	verduras	verduras frescas	crudo
+169967	brocoli	Brócoli cocido	brocoli al vapor;brocoli hervido	verduras	verduras cocidas	cocido
+169986	coliflor	Coliflor	coliflores	verduras	verduras frescas	crudo
+170397	coliflor_cocida	Coliflor cocida	coliflor hervida	verduras	verduras cocidas	cocido
+169975	repollo	Repollo	repollo blanco;col	verduras	verduras frescas	crudo
+169977	repollo_morado	Repollo morado	col morada;repollo rojo	verduras	verduras frescas	crudo
+169976	repollo_cocido	Repollo cocido	col cocida	verduras	verduras cocidas	cocido
+170383	repollito_bruselas	Repollito de Bruselas	coles de bruselas;repollitos	verduras	verduras frescas	crudo
+168409	pepino	Pepino	pepinos;pepino ensalada	verduras	verduras frescas	crudo
+170108	pimenton_rojo	Pimentón rojo	pimiento rojo;morron rojo;pimenton	verduras	verduras frescas	crudo
+170427	pimenton_verde	Pimentón verde	pimiento verde;morron verde	verduras	verduras frescas	crudo
+169383	pimenton_amarillo	Pimentón amarillo	pimiento amarillo	verduras	verduras frescas	crudo
+170497	aji_verde	Ají verde	aji;chile verde;aji cristal	verduras	verduras frescas	crudo
+170106	aji_rojo	Ají rojo	chile rojo;aji cacho de cabra	verduras	verduras frescas	crudo
+168576	aji_jalapeno	Ají jalapeño	jalapeno	verduras	verduras frescas	crudo
+169291	zapallo_italiano	Zapallo italiano	calabacin;zucchini;zapallito italiano	verduras	verduras frescas	crudo
+169292	zapallo_italiano_cocido	Zapallo italiano cocido	calabacin cocido	verduras	verduras cocidas	cocido
+170489	zapallo	Zapallo	zapallo camote;calabaza;auyama	verduras	verduras frescas	crudo
+170490	zapallo_cocido	Zapallo cocido	calabaza cocida;zapallo al horno	verduras	verduras cocidas	cocido
+169295	zapallo_butternut	Zapallo butternut	calabaza butternut;zapallo anco	verduras	verduras frescas	crudo
+169228	berenjena	Berenjena	berenjenas	verduras	verduras frescas	crudo
+169229	berenjena_cocida	Berenjena cocida	berenjena hervida	verduras	verduras cocidas	cocido
+169961	poroto_verde	Poroto verde	porotos verdes;ejotes;judia verde;vainitas	verduras	verduras frescas	crudo
+169141	poroto_verde_cocido	Poroto verde cocido	porotos verdes cocidos	verduras	verduras cocidas	cocido
+168574	haba	Haba	habas;habas frescas	verduras	verduras frescas	crudo
+170378	haba_cocida	Haba cocida	habas cocidas	verduras	verduras cocidas	cocido
+170419	arveja	Arveja	arvejas;guisante;guisantes;chicharo	verduras	verduras frescas	crudo
+170420	arveja_cocida	Arveja cocida	arvejas cocidas	verduras	verduras cocidas	cocido
+170017	arveja_congelada_cocida	Arveja congelada cocida	arvejas congeladas	verduras	verduras cocidas	cocido
+169998	choclo	Choclo	maiz;elote;mazorca;choclos	verduras	verduras frescas	crudo
+169999	choclo_cocido	Choclo cocido	maiz cocido;choclo hervido	verduras	verduras cocidas	cocido
+169214	choclo_conserva	Choclo en conserva	maiz en lata;choclo en lata	verduras	conservas	procesado
+169145	betarraga	Betarraga	remolacha;betabel;betarragas	verduras	verduras frescas	crudo
+169146	betarraga_cocida	Betarraga cocida	remolacha cocida	verduras	verduras cocidas	cocido
+169988	apio	Apio	apio en rama	verduras	verduras frescas	crudo
+169989	apio_cocido	Apio cocido	apio hervido	verduras	verduras cocidas	cocido
+168389	esparrago	Espárrago	esparragos	verduras	verduras frescas	crudo
+168390	esparrago_cocido	Espárrago cocido	esparragos cocidos	verduras	verduras cocidas	cocido
+169205	alcachofa	Alcachofa	alcachofas;alcaucil	verduras	verduras frescas	crudo
+168386	alcachofa_cocida	Alcachofa cocida	alcachofas cocidas	verduras	verduras cocidas	cocido
+169251	champinon	Champiñón	champinones;hongos;hongo paris	verduras	verduras frescas	crudo
+169252	champinon_cocido	Champiñón cocido	champinones cocidos	verduras	verduras cocidas	cocido
+169242	hongo_shiitake	Hongo shiitake	shiitake	verduras	verduras frescas	crudo
+169255	hongo_portobello	Hongo portobello	portobello;portabella	verduras	verduras frescas	crudo
+168580	hongo_ostra	Hongo ostra	gírgola;hongos ostra	verduras	verduras frescas	crudo
+169246	puerro	Puerro	puerros;porro	verduras	verduras frescas	crudo
+169385	hinojo	Hinojo	hinojos	verduras	verduras frescas	crudo
+169276	rabanito	Rabanito	rabano;rabanitos;rabanos	verduras	verduras frescas	crudo
+170068	berro	Berro	berros	verduras	verduras frescas	crudo
+168421	kale	Kale	col rizada;berza	verduras	verduras frescas	crudo
+169997	cilantro	Cilantro	culantro	verduras	hierbas frescas	crudo
+170416	perejil	Perejil	perejil fresco	verduras	hierbas frescas	crudo
+172232	albahaca	Albahaca	albahaca fresca	verduras	hierbas frescas	crudo
+169231	jengibre	Jengibre	kion	verduras	verduras frescas	crudo
+170402	chayote	Chayote	cayota	verduras	verduras frescas	crudo
+168571	nopal	Nopal	nopales	verduras	verduras frescas	crudo
+168569	palmito	Palmito	palmitos;corazon de palma	verduras	conservas	procesado
+170051	tomate_conserva	Tomate en conserva	tomate pelado en lata;tomates en conserva	verduras	conservas	procesado
+170459	pasta_tomate	Pasta de tomate	concentrado de tomate;pure de tomate concentrado	verduras	conservas	procesado
+170054	salsa_tomate	Salsa de tomate	salsa de tomates;tomate triturado	condimentos	salsas	procesado
+168558	pepinillo	Pepinillo en vinagre	pepinillos;encurtido	verduras	conservas	procesado
+170026	papa_cruda	Papa cruda	patata;papa con cascara	verduras	papas y tuberculos	crudo
+170438	papa	Papa cocida	papas cocidas;papa hervida;papas sancochadas;papas	verduras	papas y tuberculos	cocido
+170093	papa_horno	Papa al horno	papas al horno;papa asada	verduras	papas y tuberculos	cocido
+168555	pure_papas	Puré de papas	pure;pure casero	verduras	papas y tuberculos	cocido
+169264	papas_fritas_horno	Papas prefritas al horno	papas congeladas horneadas	verduras	papas y tuberculos	procesado
+168482	camote	Camote	batata;boniato;camotes	verduras	papas y tuberculos	crudo
+168483	camote_horno	Camote al horno	batata asada	verduras	papas y tuberculos	cocido
+169985	yuca	Yuca	mandioca	verduras	papas y tuberculos	crudo
+168457	cochayuyo	Alga kelp	kelp;huiro	verduras	algas	crudo
+170496	alga_wakame	Alga wakame	wakame	verduras	algas	crudo
+168458	alga_nori	Alga nori	nori;luche	verduras	algas	crudo
+172420	lentejas_crudas	Lentejas secas	lenteja seca	legumbres	legumbres secas	crudo
+172421	lentejas_cocidas	Lentejas cocidas	lentejas hervidas;lenteja cocida;lenteja;lentejas	legumbres	legumbres cocidas	cocido
+174284	lentejas_rojas_crudas	Lentejas rojas secas	lenteja roja;lentejas turcas	legumbres	legumbres secas	crudo
+173756	garbanzos_crudos	Garbanzos secos		legumbres	legumbres secas	crudo
+173757	garbanzos_cocidos	Garbanzos cocidos	garbanzo cocido;garbanzo;garbanzos	legumbres	legumbres cocidas	cocido
+173800	garbanzos_conserva	Garbanzos en conserva	garbanzos en lata	legumbres	conservas	procesado
+175189	porotos_crudos	Porotos secos (tórtola/coscorrón)	judias;porotos coscorron;porotos tortola	legumbres	legumbres secas	crudo
+173736	porotos_cocidos	Porotos cocidos	frijoles cocidos;porotos hervidos;poroto cocido;porotos;poroto;frijoles	legumbres	legumbres cocidas	cocido
+173734	porotos_negros_crudos	Porotos negros secos	frijoles negros;caraotas	legumbres	legumbres secas	crudo
+173735	porotos_negros_cocidos	Porotos negros cocidos	frijoles negros cocidos	legumbres	legumbres cocidas	cocido
+175199	porotos_pintos_crudos	Porotos pintos secos	frijol pinto	legumbres	legumbres secas	crudo
+175200	porotos_pintos_cocidos	Porotos pintos cocidos	frijol pinto cocido	legumbres	legumbres cocidas	cocido
+173749	porotos_blancos_crudos	Porotos blancos secos	alubias;porotos blancos;frijol blanco	legumbres	legumbres secas	crudo
+173750	porotos_blancos_cocidos	Porotos blancos cocidos	alubias cocidas	legumbres	legumbres cocidas	cocido
+173744	porotos_rojos_crudos	Porotos rojos secos	frijol rojo;porotos rojos	legumbres	legumbres secas	crudo
+173740	porotos_rojos_cocidos	Porotos rojos cocidos	frijol rojo cocido	legumbres	legumbres cocidas	cocido
+174285	porotos_rojos_conserva	Porotos rojos en conserva	porotos en lata	legumbres	conservas	procesado
+175182	porotos_horneados_conserva	Porotos horneados en conserva	baked beans	legumbres	conservas	procesado
+173753	habas_secas_cocidas	Habas secas cocidas	habas secas	legumbres	legumbres cocidas	cocido
+172428	arvejas_partidas_crudas	Arvejas partidas secas	arveja seca;arvejas secas	legumbres	legumbres secas	crudo
+172429	arvejas_partidas_cocidas	Arvejas partidas cocidas	arvejas secas cocidas	legumbres	legumbres cocidas	cocido
+172423	lupino	Lupino crudo	lupinos;altramuz;chocho	legumbres	legumbres secas	crudo
+172424	lupino_cocido	Lupino cocido	altramuz cocido	legumbres	legumbres cocidas	cocido
+174270	soya_cruda	Soya en grano	soja;porotos de soya	legumbres	legumbres secas	crudo
+174271	soya_cocida	Soya cocida	soja cocida	legumbres	legumbres cocidas	cocido
+168411	edamame	Edamame cocido	soya verde;edamames	legumbres	legumbres cocidas	cocido
+172475	tofu_firme	Tofu firme	tofu;queso de soya	legumbres	derivados de soya	procesado
+172476	tofu_blando	Tofu blando	tofu suave;tofu sedoso	legumbres	derivados de soya	procesado
+174272	tempeh	Tempeh	tempe	legumbres	derivados de soya	procesado
+172456	bebida_soya	Bebida de soya fortificada	leche de soya;bebida de soja	bebidas	bebidas vegetales	procesado
+172454	hummus	Hummus casero	humus;pasta de garbanzos	legumbres	preparaciones	cocido
+172430	mani_crudo	Maní crudo	cacahuate;cacahuete;mani	frutos_secos	mani	crudo
+173806	mani_tostado	Maní tostado sin sal	cacahuate tostado;mani sin sal	frutos_secos	mani	procesado
+174262	mani_salado	Maní tostado con sal	mani salado	frutos_secos	mani	procesado
+174266	mantequilla_mani	Mantequilla de maní	crema de mani;pasta de mani;peanut butter	frutos_secos	mani	procesado
+174277	salsa_soya	Salsa de soya	sillao;shoyu;salsa de soja	condimentos	salsas	procesado
+170187	nueces	Nuez	nueces;nuez mariposa;nuez de castilla	frutos_secos	frutos secos	crudo
+170567	almendras	Almendra	almendras	frutos_secos	frutos secos	crudo
+170158	almendras_tostadas	Almendra tostada sin sal	almendras tostadas	frutos_secos	frutos secos	procesado
+170162	castanas_caju	Castaña de cajú	anacardo;caju;cashew;castanas de caju	frutos_secos	frutos secos	crudo
+170571	castanas_caju_tostadas	Castaña de cajú tostada sin sal	caju tostado	frutos_secos	frutos secos	procesado
+170184	pistachos	Pistacho	pistachos	frutos_secos	frutos secos	crudo
+170185	pistachos_tostados	Pistacho tostado sin sal	pistachos tostados	frutos_secos	frutos secos	procesado
+170581	avellanas	Avellana europea	avellanas;avellana	frutos_secos	frutos secos	crudo
+170182	nuez_pecana	Nuez pecana	pecanas;pecan	frutos_secos	frutos secos	crudo
+170178	macadamia	Nuez de macadamia	macadamias	frutos_secos	frutos secos	crudo
+170569	castana_brasil	Castaña de Brasil	nuez de brasil	frutos_secos	frutos secos	crudo
+170591	pinones	Piñón (pine nut)	pinones de pino;pine nuts	frutos_secos	frutos secos	crudo
+170168	castana_cocida	Castaña cocida	castanas cocidas	frutos_secos	frutos secos	cocido
+170190	castana_asada	Castaña asada	castanas asadas	frutos_secos	frutos secos	cocido
+170585	mix_frutos_secos	Mix de frutos secos con maní, tostado sin sal	mix de frutos secos;frutos secos mixtos;mezcla de nueces	frutos_secos	frutos secos	procesado
+170170	coco_deshidratado	Coco deshidratado sin azúcar	coco seco	frutos_secos	frutos secos	procesado
+170173	leche_coco	Leche de coco en conserva	leche de coco	bebidas	bebidas vegetales	procesado
+170174	agua_coco	Agua de coco	agua de coco natural	bebidas	jugos	crudo
+170554	chia	Semillas de chía	chia	semillas	semillas	crudo
+169414	linaza	Linaza	semillas de lino;linaza entera	semillas	semillas	crudo
+170150	sesamo	Sésamo	ajonjoli;semillas de sesamo	semillas	semillas	crudo
+170562	maravilla	Semillas de maravilla	pepitas de girasol;semillas de girasol;maravilla	semillas	semillas	crudo
+170563	maravilla_tostada	Semillas de maravilla tostadas sin sal	girasol tostado	semillas	semillas	procesado
+170556	pepitas_zapallo	Pepitas de zapallo	semillas de calabaza;pepitas	semillas	semillas	crudo
+170148	canamo	Semillas de cáñamo peladas	hemp	semillas	semillas	crudo
+170189	tahini	Tahini	tahina;pasta de sesamo	semillas	semillas	procesado
+169705	avena	Avena	avena en hojuelas;avena tradicional;avena instantanea;hojuelas de avena	cereales	avena	crudo
+173905	avena_cocida	Avena cocida en agua	porridge;avena con agua	cereales	avena	cocido
+168872	salvado_avena	Salvado de avena	afrecho de avena	cereales	avena	crudo
+171646	granola	Granola casera	granola	cereales	cereales de desayuno	procesado
+173912	arroz_inflado	Arroz inflado	cereal de arroz inflado	cereales	cereales de desayuno	procesado
+173913	trigo_inflado	Trigo inflado	cereal de trigo inflado	cereales	cereales de desayuno	procesado
+168877	arroz_crudo	Arroz blanco grano largo crudo	arroz grado 2;arroz crudo;arroz sin cocer	cereales	arroz	crudo
+168878	arroz	Arroz blanco cocido	arroz graneado;arroz cocido;arroz blanco	cereales	arroz	cocido
+168882	arroz_grano_corto	Arroz grano corto cocido	arroz para sushi;arroz grano redondo	cereales	arroz	cocido
+169703	arroz_integral_crudo	Arroz integral crudo		cereales	arroz	crudo
+169704	arroz_integral	Arroz integral cocido	arroz integral cocido;arroz integral	cereales	arroz	cocido
+168897	arroz_salvaje	Arroz salvaje cocido	wild rice	cereales	arroz	cocido
+168874	quinoa_cruda	Quínoa cruda		cereales	granos	crudo
+168917	quinoa	Quínoa cocida	quinoa cocida;quinua cocida;quinua;quinoa	cereales	granos	cocido
+170284	cebada_cruda	Cebada perlada cruda	cebada	cereales	granos	crudo
+170285	cebada_cocida	Cebada perlada cocida	cebada cocida	cereales	granos	cocido
+170688	bulgur	Bulgur crudo	trigo burgol;burgol	cereales	granos	crudo
+170287	bulgur_cocido	Bulgur cocido	burgol cocido	cereales	granos	cocido
+169699	cuscus	Cuscús crudo	couscous;cuscus	cereales	granos	crudo
+169700	cuscus_cocido	Cuscús cocido	couscous cocido	cereales	granos	cocido
+169702	mijo	Mijo crudo	mijo	cereales	granos	crudo
+168871	mijo_cocido	Mijo cocido	mijo hervido	cereales	granos	cocido
+169745	espelta	Espelta cruda	escanda	cereales	granos	crudo
+169701	mote_maiz	Mote de maíz en conserva	mote de maiz;maiz pelado;hominy	cereales	granos	procesado
+169727	pasta_fresca	Pasta fresca	pasta fresca refrigerada	cereales	pastas	crudo
+169736	fideos_crudos	Fideos secos	fideos secos;pasta seca;tallarines secos;spaghetti crudo	cereales	pastas	crudo
+169737	fideos	Fideos cocidos	tallarines cocidos;pasta cocida;spaghetti cocido;espagueti cocido;tallarines;fideos	cereales	pastas	cocido
+168916	fideos_integrales	Fideos integrales cocidos	pasta integral	cereales	pastas	cocido
+169732	fideos_huevo	Fideos al huevo cocidos	tallarines al huevo	cereales	pastas	cocido
+168900	fideos_sin_gluten	Fideos de maíz sin gluten cocidos	pasta sin gluten	cereales	pastas	cocido
+168914	fideos_arroz	Fideos de arroz cocidos	tallarines de arroz	cereales	pastas	cocido
+168936	harina_trigo	Harina de trigo blanca	harina;harina sin polvos;harina 000	cereales	harinas	procesado
+168895	harina_con_polvos	Harina con polvos de hornear	harina leudante	cereales	harinas	procesado
+169714	harina_arroz	Harina de arroz	harina de arroz blanco	cereales	harinas	procesado
+169698	maicena	Maicena	almidon de maiz;fecula de maiz	cereales	harinas	procesado
+169696	harina_maiz_masa	Harina de maíz precocida	harina de maiz;masa harina	cereales	harinas	procesado
+168933	semola	Sémola	semola de trigo	cereales	harinas	procesado
+171654	semola_maiz	Sémola de maíz (polenta) cruda	polenta;semola de maiz	cereales	harinas	procesado
+169717	tapioca	Tapioca	perlas de tapioca	cereales	harinas	procesado
+168892	germen_trigo	Germen de trigo	germen	cereales	granos	crudo
+169722	salvado_trigo	Afrecho de trigo	salvado de trigo;afrecho	cereales	granos	crudo
+168893	harina_integral	Harina integral	harina de trigo integral	cereales	harinas	procesado
+174924	pan_molde	Pan de molde blanco	pan de molde;pan blanco;pan sandwich;pan lactal	panes	pan de molde	procesado
+174925	pan_molde_tostado	Pan de molde blanco tostado	tostada;tostadas	panes	pan de molde	procesado
+172688	pan_integral	Pan de molde integral	pan integral;pan de molde integral	panes	pan de molde	procesado
+168013	pan_multigrano	Pan multigrano	pan de granos;pan multicereal	panes	pan de molde	procesado
+172684	pan_centeno	Pan de centeno	pan centeno	panes	otros panes	procesado
+172675	pan_frances_vienes	Pan tipo baguette (USDA french or vienna)	baguette;pan de masa madre	panes	otros panes	procesado
+172796	pan_completo	Pan de completo o hamburguesa	pan de hot dog;pan de hamburguesa;pan para completo	panes	otros panes	procesado
+174915	pan_pita	Pan pita	pan arabe;pita	panes	otros panes	procesado
+174916	pan_pita_integral	Pan pita integral	pan arabe integral	panes	otros panes	procesado
+175037	tortilla_harina	Tortilla de harina de trigo	tortilla de trigo;wrap;rapiditas	panes	tortillas	procesado
+175036	tortilla_maiz	Tortilla de maíz	tortillas de maiz	panes	tortillas	procesado
+174987	croissant	Croissant	medialuna;cachito	panes	pasteleria	procesado
+172746	galletas_soda	Galletas de soda	galletas saladas;crackers;galletas de agua	panes	galletas	procesado
+171867	galletas_maria	Galletas tipo María	galleta maria	panes	galletas	procesado
+174950	galletas_mantequilla	Galletas de mantequilla	galletas de mantequilla	panes	galletas	procesado
+172725	galletas_avena	Galletas de avena	galleta de avena	panes	galletas	procesado
+172716	galletas_chips_chocolate	Galletas con chips de chocolate	cookies	panes	galletas	procesado
+172718	galletas_rellenas_chocolate	Galletas de chocolate rellenas	galletas tipo oreo	panes	galletas	procesado
+172739	pan_crujiente_centeno	Galleta crujiente de centeno	crispbread	panes	galletas	procesado
+174928	pan_rallado	Pan rallado	pan molido	panes	otros panes	procesado
+172751	crutones	Crutones	croutons	panes	otros panes	procesado
+172704	queque	Queque de mantequilla	queque;bizcochuelo	panes	pasteleria	procesado
+172707	bizcocho	Bizcocho casero	biscocho;bizcocho esponjoso	panes	pasteleria	cocido
+172697	torta_chocolate	Bizcocho de chocolate sin cobertura	torta de chocolate	panes	pasteleria	cocido
+172711	cheesecake	Cheesecake	pie de queso;tarta de queso	panes	pasteleria	procesado
+175011	pie_manzana	Pie de manzana	tarta de manzana	panes	pasteleria	procesado
+172713	brownie	Brownie	brownies	panes	pasteleria	procesado
+172758	donut	Donut glaseado	dona;berlin glaseado;donas	panes	pasteleria	procesado
+172759	berlin	Berlín relleno de mermelada	berlines	panes	pasteleria	procesado
+172765	muffin	Muffin de arándano	muffins;magdalena	panes	pasteleria	procesado
+175009	panqueque	Panqueque casero	panqueques;pancake;crepe	panes	pasteleria	cocido
+175039	waffle	Waffle casero	wafles	panes	pasteleria	cocido
+172738	masa_hojaldre	Masa de hojaldre horneada	hojaldre	panes	masas	procesado
+172791	masa_filo	Masa filo	pasta filo	panes	masas	procesado
+175043	levadura	Levadura seca	levadura en polvo;levadura de panaderia	condimentos	reposteria	procesado
+172803	polvos_hornear	Polvos de hornear	polvo de hornear	condimentos	reposteria	procesado
+171401	manteca	Manteca de cerdo	manteca;grasa de cerdo	otros	aceites y grasas	procesado
+173468	sal	Sal	sal de mesa;sal fina	condimentos	especias	procesado
+171287	huevo	Huevo de gallina	huevo;huevos;huevo entero	huevos	huevos	crudo
+173424	huevo_duro	Huevo duro	huevo cocido;huevos duros	huevos	huevos	cocido
+173423	huevo_frito	Huevo frito	huevos fritos	huevos	huevos	cocido
+172187	huevo_revuelto	Huevos revueltos	huevo revuelto	huevos	huevos	cocido
+172186	huevo_pochado	Huevo pochado	huevo escalfado	huevos	huevos	cocido
+172185	omelette	Omelette	tortilla de huevo;omelet	huevos	huevos	cocido
+172183	clara_huevo	Clara de huevo	claras	huevos	huevos	crudo
+172184	yema_huevo	Yema de huevo	yemas	huevos	huevos	crudo
+172191	huevo_codorniz	Huevo de codorniz	huevos de codorniz	huevos	huevos	crudo
+171265	leche_entera	Leche entera	leche;leche entera liquida	lacteos	leches	procesado
+171267	leche_semidescremada	Leche semidescremada (2 %)	leche semi;leche semidescremada	lacteos	leches	procesado
+170872	leche_1	Leche descremada 1 %	leche light	lacteos	leches	procesado
+171269	leche	Leche descremada	leche descremada;leche sin grasa	lacteos	leches	procesado
+170879	leche_chocolate	Leche con chocolate	leche chocolatada;chocolatada	lacteos	leches	procesado
+170876	leche_polvo_entera	Leche en polvo entera	leche en polvo	lacteos	leches	procesado
+172195	leche_polvo_descremada	Leche en polvo descremada	leche en polvo light	lacteos	leches	procesado
+170878	leche_evaporada	Leche evaporada descremada	leche evaporada	lacteos	leches	procesado
+171275	leche_condensada	Leche condensada	leche condensada azucarada	lacteos	leches	procesado
+173461	manjar	Manjar (dulce de leche)	dulce de leche;manjar	lacteos	postres lacteos	procesado
+171284	yogur_natural	Yogur natural entero	yogurt natural;yoghurt natural	lacteos	yogures	procesado
+170886	yogur_natural_descremado	Yogur natural semidescremado	yogur bajo en grasa	lacteos	yogures	procesado
+170894	yogur	Yogur griego natural descremado	yogur griego;yogurt griego	lacteos	yogures	procesado
+171304	yogur_griego_entero	Yogur griego natural entero	griego entero	lacteos	yogures	procesado
+169898	yogur_frutas	Yogur con frutas descremado	yogurt de frutilla;yogur batido	lacteos	yogures	procesado
+170888	yogur_vainilla	Yogur de vainilla	yogurt sabor	lacteos	yogures	procesado
+170874	leche_cultivada	Leche cultivada (buttermilk)	suero de mantequilla	lacteos	yogures	procesado
+172223	queso	Queso fresco (tipo latino)	queso fresco;queso blanco fresco	lacteos	quesos	procesado
+172179	queso_cottage	Queso cottage	cottage;requeson	lacteos	quesos	procesado
+173417	queso_cottage_light	Queso cottage 1 %	cottage light	lacteos	quesos	procesado
+170851	ricotta	Ricotta	ricota	lacteos	quesos	procesado
+170845	queso_mozzarella	Queso mozzarella	mozzarella;muzzarella	lacteos	quesos	procesado
+170847	queso_mozzarella_light	Queso mozzarella semidescremado	mozzarella light	lacteos	quesos	procesado
+171241	queso_gouda	Queso gauda	gouda;queso de sandwich;queso laminado	lacteos	quesos	procesado
+173419	queso_edam	Queso edam	edam	lacteos	quesos	procesado
+173414	queso_cheddar	Queso cheddar	cheddar	lacteos	quesos	procesado
+171247	queso_parmesano	Queso parmesano rallado	parmesano;queso rallado	lacteos	quesos	procesado
+173420	queso_feta	Queso feta	feta	lacteos	quesos	procesado
+173418	queso_crema	Queso crema	queso untable;queso philadelphia	lacteos	quesos	procesado
+172175	queso_azul	Queso azul	roquefort	lacteos	quesos	procesado
+172178	queso_camembert	Queso camembert	camembert	lacteos	quesos	procesado
+172177	queso_brie	Queso brie	brie	lacteos	quesos	procesado
+173433	queso_cabra	Queso de cabra	queso de cabra semiduro	lacteos	quesos	procesado
+171251	queso_suizo	Queso suizo	emmental	lacteos	quesos	procesado
+170850	queso_provolone	Queso provolone	provolone	lacteos	quesos	procesado
+173430	mantequilla	Mantequilla sin sal	mantequilla	lacteos	mantequillas	procesado
+173410	mantequilla_con_sal	Mantequilla con sal	mantequilla salada	lacteos	mantequillas	procesado
+171314	ghee	Ghee (mantequilla clarificada)	mantequilla clarificada	lacteos	mantequillas	procesado
+170857	crema	Crema de leche	crema;crema liquida;nata	lacteos	cremas	procesado
+170859	crema_batir	Crema para batir	crema espesa;crema para batir	lacteos	cremas	procesado
+170860	crema_chantilly	Crema chantilly en spray	chantilly;crema batida	lacteos	cremas	procesado
+171257	crema_acida	Crema ácida	sour cream;crema agria	lacteos	cremas	procesado
+167575	helado_vainilla	Helado de vainilla	helado;helado de crema	lacteos	postres lacteos	procesado
+168809	helado_chocolate	Helado de chocolate	helado chocolate	lacteos	postres lacteos	procesado
+168810	helado_frutilla	Helado de frutilla	helado de fresa	lacteos	postres lacteos	procesado
+171077	pechuga_pollo_cruda	Pechuga de pollo sin piel cruda	pechuga;pechuga deshuesada;filete de pollo	carnes	pollo	crudo
+171534	pollo	Pechuga de pollo a la plancha	pechuga a la plancha;pollo a la plancha;pechuga grillada	carnes	pollo	cocido
+171477	pechuga_pollo_asada	Pechuga de pollo asada sin piel	pechuga al horno	carnes	pollo	cocido
+171075	pechuga_pollo_asada_piel	Pechuga de pollo asada con piel	pechuga con piel	carnes	pollo	cocido
+171078	pechuga_pollo_frita	Pechuga de pollo frita sin apanar	pollo frito	carnes	pollo	cocido
+173627	trutro_pollo_crudo	Trutro corto de pollo sin piel crudo	muslo de pollo;trutro corto	carnes	pollo	crudo
+172388	trutro_pollo_asado	Trutro corto de pollo asado sin piel	muslo asado	carnes	pollo	cocido
+173625	trutro_pollo_asado_piel	Trutro corto de pollo asado con piel	muslo con piel	carnes	pollo	cocido
+173614	pierna_pollo_cruda	Trutro largo de pollo sin piel crudo	pierna de pollo;trutro largo;pata de pollo	carnes	pollo	crudo
+172376	pierna_pollo_asada	Trutro largo de pollo asado sin piel	pierna asada	carnes	pollo	cocido
+173612	pierna_pollo_asada_piel	Trutro largo de pollo asado con piel	pierna con piel	carnes	pollo	cocido
+172380	trutro_entero_asado	Trutro entero de pollo asado sin piel	trutro entero	carnes	pollo	cocido
+173630	ala_pollo_asada	Ala de pollo asada	alitas;alas de pollo	carnes	pollo	cocido
+171450	pollo_entero_asado	Pollo asado con piel	pollo asado;pollo al horno;pollo entero	carnes	pollo	cocido
+171054	pollo_asado_sin_piel	Pollo asado sin piel (mezcla de presas)	pollo;pollo cocido;pollo desmenuzado	carnes	pollo	cocido
+171052	pollo_crudo	Pollo crudo sin piel (mezcla de presas)	pollo crudo	carnes	pollo	crudo
+171116	pollo_molido	Pollo molido crudo	carne molida de pollo	carnes	pollo	crudo
+171117	pollo_molido_cocido	Pollo molido cocido	pollo molido salteado	carnes	pollo	cocido
+171110	pollo_conserva	Pollo en conserva	pollo en lata	carnes	pollo	procesado
+171060	higado_pollo	Hígado de pollo crudo	higados de pollo	carnes	pollo	crudo
+171061	higado_pollo_cocido	Hígado de pollo cocido	higado de pollo	carnes	pollo	cocido
+171098	pechuga_pavo_cruda	Pechuga de pavo cruda	pavo;pechuga de pavo	carnes	pavo	crudo
+171491	pavo_asado	Pavo asado, carne blanca	pavo al horno	carnes	pavo	cocido
+171091	pavo_asado_oscuro	Pavo asado, carne oscura	tuto de pavo	carnes	pavo	cocido
+171505	pavo_molido	Pavo molido crudo	carne molida de pavo	carnes	pavo	crudo
+172851	pavo_molido_cocido	Pavo molido 93 % magro cocido	pavo molido salteado	carnes	pavo	cocido
+172411	pato_asado	Pato asado	pato	carnes	otras aves	cocido
+172941	pavo	Pechuga de pavo laminada (fiambre)	jamon de pavo;pavo laminado	carnes	fiambres	procesado
+173863	jamon_cerdo_light	Jamón de cerdo laminado bajo en grasa	jamon light;jamon acaramelado	carnes	fiambres	procesado
+173864	jamon_cerdo	Jamón de cerdo laminado	jamon;jamon sandwich	carnes	fiambres	procesado
+172938	salame	Salame	salami	carnes	fiambres	procesado
+171637	mortadela	Mortadela tipo bologna	bologna;mortadela	carnes	fiambres	procesado
+172968	vienesa	Vienesa	salchicha;hot dog;vienesas;salchichas	carnes	embutidos	procesado
+171624	vienesa_pollo	Vienesa de pollo	salchicha de pollo	carnes	embutidos	procesado
+171625	vienesa_pavo	Vienesa de pavo	salchicha de pavo	carnes	embutidos	procesado
+171631	salchicha_italiana	Salchicha italiana de cerdo cruda	salchicha de cerdo	carnes	embutidos	crudo
+171618	prieta	Prieta (morcilla)	morcilla;prietas	carnes	embutidos	procesado
+172928	pate_pollo	Paté de hígado de pollo	pate	carnes	fiambres	procesado
+168277	tocino	Tocino crudo	tocineta;bacon;panceta	carnes	cerdo	crudo
+167914	tocino_cocido	Tocino cocido	bacon frito	carnes	cerdo	cocido
+168249	filete_cerdo	Filete de cerdo crudo	solomillo de cerdo;lomito de cerdo	carnes	cerdo	crudo
+168250	filete_cerdo_asado	Filete de cerdo asado	lomito de cerdo asado	carnes	cerdo	cocido
+168230	lomo_cerdo	Lomo de cerdo crudo	lomo vetado de cerdo;chuleta de lomo	carnes	cerdo	crudo
+168232	lomo_cerdo_plancha	Lomo de cerdo a la plancha	chuleta de cerdo;lomo de cerdo asado	carnes	cerdo	cocido
+167845	paleta_cerdo	Paleta de cerdo cruda	paleta;pulpa de cerdo	carnes	cerdo	crudo
+167846	paleta_cerdo_asada	Paleta de cerdo asada	pernil asado	carnes	cerdo	cocido
+168225	pierna_cerdo_asada	Pierna de cerdo asada	pernil de cerdo	carnes	cerdo	cocido
+167853	costillar_cerdo	Costillar de cerdo crudo	costillas de cerdo;costillar	carnes	cerdo	crudo
+169178	costillar_cerdo_asado	Costillar de cerdo asado	costillar al horno	carnes	cerdo	cocido
+167902	cerdo_molido	Carne molida de cerdo cruda	cerdo molido	carnes	cerdo	crudo
+171757	posta_negra	Posta negra cruda (corte top round)	posta cruda	carnes	vacuno	crudo
+168649	carne	Posta negra a la plancha (corte top round)	posta negra;posta;posta a la plancha;bistec;bistec de posta;carne a la plancha;bife	carnes	vacuno	cocido
+170235	posta_negra_guisada	Posta negra guisada (corte top round)	carne guisada;posta al jugo	carnes	vacuno	cocido
+171762	pollo_ganso	Pollo ganso crudo (corte eye of round)	pollo ganso;peceto	carnes	vacuno	crudo
+170633	pollo_ganso_asado	Pollo ganso asado (corte eye of round)	peceto asado;asado de pollo ganso	carnes	vacuno	cocido
+170629	posta_rosada_asada	Posta rosada asada (corte bottom round)	posta rosada	carnes	vacuno	cocido
+171812	filete	Filete de vacuno crudo (corte tenderloin)	filete;lomito;solomillo	carnes	vacuno	crudo
+171811	filete_plancha	Filete de vacuno a la plancha (corte tenderloin)	filete a la plancha;lomito a la plancha	carnes	vacuno	cocido
+174002	lomo_liso	Lomo liso crudo (corte top loin)	lomo liso;bife angosto;entrecot	carnes	vacuno	crudo
+168632	lomo_liso_plancha	Lomo liso a la plancha (corte top loin)	lomo liso asado	carnes	vacuno	cocido
+172143	lomo_vetado	Lomo vetado crudo (corte rib eye)	lomo vetado;ojo de bife;rib eye	carnes	vacuno	crudo
+172142	lomo_vetado_plancha	Lomo vetado a la parrilla (corte rib eye)	lomo vetado asado	carnes	vacuno	cocido
+174776	palanca	Palanca cruda (corte flank)	palanca;vacio	carnes	vacuno	crudo
+174774	palanca_parrilla	Palanca a la parrilla (corte flank)	palanca asada	carnes	vacuno	cocido
+168744	entrana_parrilla	Entraña a la parrilla (corte inside skirt)	entrana;entrana asada	carnes	vacuno	cocido
+168656	tapapecho	Tapapecho crudo (corte brisket)	tapapecho;pecho de vacuno	carnes	vacuno	crudo
+169469	tapapecho_cocido	Tapapecho cocido (corte brisket)	tapapecho al horno	carnes	vacuno	cocido
+170796	asado_tira	Asado de tira crudo, magro (corte short ribs)	costillas de vacuno;asado de tira	carnes	vacuno	crudo
+171222	asado_tira_cocido	Asado de tira cocido con grasa (corte short ribs)	asado de tira asado	carnes	vacuno	cocido
+170615	asado_carnicero	Carne de olla guisada (corte chuck)	carne para cazuela;carne de olla;huachalomo	carnes	vacuno	cocido
+171790	carne_molida_5	Carne molida 5 % grasa cruda	carne molida especial;carne molida baja en grasa	carnes	vacuno	crudo
+174030	carne_molida_10	Carne molida 10 % grasa cruda	carne molida;carne picada	carnes	vacuno	crudo
+174036	carne_molida_20	Carne molida 20 % grasa cruda	carne molida corriente	carnes	vacuno	crudo
+174028	carne_molida_5_cocida	Carne molida 5 % grasa cocida	carne molida salteada magra	carnes	vacuno	cocido
+171794	carne_molida_10_cocida	Carne molida 10 % grasa cocida	carne molida cocida;pino de carne	carnes	vacuno	cocido
+171799	carne_molida_20_cocida	Carne molida 20 % grasa cocida	carne molida corriente cocida	carnes	vacuno	cocido
+174031	hamburguesa_carne	Hamburguesa de vacuno 10 % grasa a la parrilla	hamburguesa casera;medallon de carne	carnes	vacuno	cocido
+171797	hamburguesa_carne_20	Hamburguesa de vacuno 20 % grasa a la parrilla	hamburguesa	carnes	vacuno	cocido
+169451	higado_vacuno	Hígado de vacuno crudo	higado	carnes	vacuno	crudo
+168627	higado_vacuno_frito	Hígado de vacuno a la plancha	higado encebollado	carnes	vacuno	cocido
+170598	lengua_cocida	Lengua de vacuno cocida	lengua	carnes	vacuno	cocido
+174769	guatitas_cocidas	Guatitas cocidas	guatitas;mondongo;callos;tripa	carnes	vacuno	cocido
+175269	ternera	Ternera cruda (pierna)	ternera;carne de ternera	carnes	ternera	crudo
+175270	ternera_guisada	Ternera guisada (pierna)	ternera cocida	carnes	ternera	cocido
+175291	ternera_molida_cocida	Ternera molida cocida	ternera molida	carnes	ternera	cocido
+172486	cordero	Pierna de cordero cruda	cordero;pierna de cordero	carnes	cordero	crudo
+172487	cordero_asado	Pierna de cordero asada	cordero asado;cordero al palo	carnes	cordero	cocido
+174370	cordero_molido	Cordero molido crudo	carne molida de cordero	carnes	cordero	crudo
+175167	salmon_crudo	Salmón del Atlántico de cultivo crudo	salmon crudo;salmon fresco	pescados_mariscos	pescados	crudo
+175168	salmon	Salmón del Atlántico de cultivo al horno	salmon al horno;salmon a la plancha;salmon cocido;salmon	pescados_mariscos	pescados	cocido
+173687	salmon_ahumado	Salmón ahumado	salmon ahumado	pescados_mariscos	pescados	procesado
+173724	salmon_conserva	Salmón en conserva	salmon en lata	pescados_mariscos	conservas de pescado	procesado
+173709	atun_agua	Atún en agua	atun en lata;atun al agua;atun	pescados_mariscos	conservas de pescado	procesado
+173708	atun_aceite	Atún en aceite	atun en aceite	pescados_mariscos	conservas de pescado	procesado
+172006	atun_fresco	Atún fresco a la plancha	atun fresco	pescados_mariscos	pescados	cocido
+175121	jurel_conserva	Jurel en conserva	jurel;jurel en lata	pescados_mariscos	conservas de pescado	procesado
+175139	sardinas_aceite	Sardinas en aceite	sardinas;sardina	pescados_mariscos	conservas de pescado	procesado
+175140	sardinas_tomate	Sardinas en salsa de tomate	sardinas en tomate	pescados_mariscos	conservas de pescado	procesado
+174183	anchoas	Anchoas en aceite	anchoas;boquerones	pescados_mariscos	conservas de pescado	procesado
+175176	tilapia	Tilapia cruda	tilapia	pescados_mariscos	pescados	crudo
+175177	tilapia_cocida	Tilapia al horno	tilapia cocida	pescados_mariscos	pescados	cocido
+171955	bacalao	Bacalao fresco crudo	bacalao	pescados_mariscos	pescados	crudo
+171956	bacalao_cocido	Bacalao fresco al horno	bacalao cocido	pescados_mariscos	pescados	cocido
+173717	trucha	Trucha arcoíris de cultivo cruda	trucha	pescados_mariscos	pescados	crudo
+173718	trucha_cocida	Trucha arcoíris de cultivo al horno	trucha cocida	pescados_mariscos	pescados	cocido
+174196	lenguado	Lenguado crudo	lenguado;platija	pescados_mariscos	pescados	crudo
+174197	lenguado_cocido	Lenguado al horno	lenguado cocido	pescados_mariscos	pescados	cocido
+173703	albacora	Pez espada crudo	albacora;pez espada	pescados_mariscos	pescados	crudo
+173704	albacora_cocida	Pez espada a la plancha	albacora a la plancha	pescados_mariscos	pescados	cocido
+175142	corvina	Pescado blanco tipo lubina crudo (sea bass)	lubina;sea bass;pescado blanco;corvina	pescados_mariscos	pescados	crudo
+173694	corvina_cocida	Pescado blanco tipo lubina al horno (sea bass)	lubina al horno;pescado blanco al horno;corvina cocida	pescados_mariscos	pescados	cocido
+175119	caballa	Caballa cruda	caballa;macarela	pescados_mariscos	pescados	crudo
+174210	camarones	Camarones crudos	camaron;camarones;gambas;langostinos	pescados_mariscos	mariscos	crudo
+171971	camarones_cocidos	Camarones cocidos	camarones al vapor;camarones salteados	pescados_mariscos	mariscos	cocido
+174216	choritos	Choritos crudos	choritos;chorito;mejillones;choros	pescados_mariscos	mariscos	crudo
+174217	choritos_cocidos	Choritos cocidos	choritos al vapor;mejillones cocidos	pescados_mariscos	mariscos	cocido
+174214	almejas	Almejas crudas	almeja;almejas	pescados_mariscos	mariscos	crudo
+171975	almejas_cocidas	Almejas cocidas	almejas al vapor	pescados_mariscos	mariscos	cocido
+171976	almejas_conserva	Almejas en conserva	almejas en lata	pescados_mariscos	mariscos	procesado
+174204	jaiba	Jaiba cruda	jaiba;cangrejo	pescados_mariscos	mariscos	crudo
+174205	jaiba_cocida	Jaiba cocida	carne de jaiba	pescados_mariscos	mariscos	cocido
+174223	calamar	Calamar crudo	calamares;calamar	pescados_mariscos	mariscos	crudo
+171982	calamar_frito	Calamar frito	calamares fritos;rabas	pescados_mariscos	mariscos	cocido
+174218	pulpo	Pulpo crudo	pulpo	pescados_mariscos	mariscos	crudo
+174249	pulpo_cocido	Pulpo cocido	pulpo al olivo	pescados_mariscos	mariscos	cocido
+174220	ostiones	Ostiones crudos	ostiones;vieiras	pescados_mariscos	mariscos	crudo
+167742	ostiones_cocidos	Ostiones al vapor	ostiones cocidos	pescados_mariscos	mariscos	cocido
+174219	ostras	Ostras crudas	ostra;ostras	pescados_mariscos	mariscos	crudo
+173702	surimi	Surimi	kanikama;palitos de cangrejo	pescados_mariscos	mariscos	procesado
+171413	aceite	Aceite de oliva	aceite de oliva;aceite oliva;oliva	otros	aceites y grasas	procesado
+172336	aceite_canola	Aceite de canola	aceite de raps;aceite canola	otros	aceites y grasas	procesado
+171025	aceite_maravilla	Aceite de maravilla	aceite de girasol;aceite maravilla;aceite vegetal	otros	aceites y grasas	procesado
+171029	aceite_maiz	Aceite de maíz	aceite maiz	otros	aceites y grasas	procesado
+171411	aceite_soya	Aceite de soya	aceite de soja	otros	aceites y grasas	procesado
+171412	aceite_coco	Aceite de coco	aceite coco	otros	aceites y grasas	procesado
+171016	aceite_sesamo	Aceite de sésamo	aceite de ajonjoli	otros	aceites y grasas	procesado
+173573	aceite_palta	Aceite de palta	aceite de aguacate	otros	aceites y grasas	procesado
+172347	margarina	Margarina con sal	margarina	otros	aceites y grasas	procesado
+171009	mayonesa	Mayonesa	mayo;mayonesa casera	condimentos	salsas	procesado
+171417	vinagreta	Vinagreta casera (aceite y vinagre)	alino;vinagreta	condimentos	salsas	procesado
+169055	salsa_cesar	Aderezo césar	salsa cesar	condimentos	salsas	procesado
+173592	salsa_ranch	Aderezo ranch	salsa ranch	condimentos	salsas	procesado
+172237	vinagre	Vinagre blanco	vinagre	condimentos	vinagres	procesado
+172240	vinagre_vino	Vinagre de vino tinto	vinagre tinto	condimentos	vinagres	procesado
+172241	aceto_balsamico	Aceto balsámico	vinagre balsamico	condimentos	vinagres	procesado
+173469	vinagre_manzana	Vinagre de manzana	vinagre de sidra	condimentos	vinagres	procesado
+172234	mostaza	Mostaza	mostaza amarilla	condimentos	salsas	procesado
+172238	alcaparras	Alcaparras	alcaparra	condimentos	conservas	procesado
+173472	rabano_picante	Rábano picante preparado	wasabi de mesa	condimentos	salsas	procesado
+170931	pimienta	Pimienta negra	pimienta	condimentos	especias	procesado
+170933	pimienta_blanca	Pimienta blanca	pimienta blanca molida	condimentos	especias	procesado
+170923	comino	Comino	comino molido	condimentos	especias	procesado
+171328	oregano	Orégano seco	oregano	condimentos	especias	procesado
+171329	aji_color	Ají de color (pimentón dulce)	paprika;pimenton dulce;aji de color	condimentos	especias	procesado
+170932	aji_cayena	Ají cayena	cayena;aji en polvo	condimentos	especias	procesado
+171319	chile_polvo	Chile en polvo (mezcla)	chili en polvo	condimentos	especias	procesado
+172231	curcuma	Cúrcuma	curcuma;palillo	condimentos	especias	procesado
+170924	curry	Curry en polvo	curry	condimentos	especias	procesado
+171320	canela	Canela molida	canela	condimentos	especias	procesado
+171321	clavo_olor	Clavo de olor	clavos de olor	condimentos	especias	procesado
+171326	nuez_moscada	Nuez moscada	moscada	condimentos	especias	procesado
+170917	laurel	Laurel	hoja de laurel	condimentos	especias	procesado
+171333	romero	Romero seco	romero	condimentos	especias	procesado
+173473	romero_fresco	Romero fresco	romero en rama	condimentos	especias	crudo
+170938	tomillo	Tomillo seco	tomillo	condimentos	especias	procesado
+171325	ajo_polvo	Ajo en polvo	ajo granulado	condimentos	especias	procesado
+171327	cebolla_polvo	Cebolla en polvo	cebolla deshidratada	condimentos	especias	procesado
+170926	jengibre_polvo	Jengibre en polvo	jengibre molido	condimentos	especias	procesado
+171316	anis	Anís en grano	anis	condimentos	especias	procesado
+173474	menta	Menta fresca	hierbabuena;menta	condimentos	especias	crudo
+172233	eneldo	Eneldo fresco	eneldo	condimentos	especias	crudo
+171317	albahaca_seca	Albahaca seca	albahaca deshidratada	condimentos	especias	procesado
+173471	vainilla	Esencia de vainilla	extracto de vainilla;vainilla	condimentos	reposteria	procesado
+169655	azucar	Azúcar	azucar blanca;azucar granulada	otros	dulces	procesado
+168833	azucar_rubia	Azúcar rubia	azucar morena;azucar mascabo	otros	dulces	procesado
+169656	azucar_flor	Azúcar flor	azucar glas;azucar impalpable	otros	dulces	procesado
+169640	miel	Miel	miel de abeja	otros	dulces	procesado
+169641	mermelada	Mermelada	mermeladas;dulce de fruta	otros	dulces	procesado
+168819	mermelada_naranja	Mermelada de naranja	marmalade	otros	dulces	procesado
+169661	jarabe_arce	Jarabe de arce	miel de maple;maple	otros	dulces	procesado
+168836	jarabe_maiz	Jarabe de maíz	glucosa liquida	otros	dulces	procesado
+169593	cacao_polvo	Cacao en polvo sin azúcar	cacao amargo;cacao	otros	dulces	procesado
+174122	chocolate_polvo	Chocolate en polvo para bebida	cacao para leche;chocolate en polvo	bebidas	bebidas calientes	procesado
+170273	chocolate_amargo	Chocolate amargo 70-85 % cacao	chocolate amargo;chocolate negro	otros	dulces	procesado
+170272	chocolate_semiamargo	Chocolate semiamargo 60-69 % cacao	chocolate semi amargo	otros	dulces	procesado
+167587	chocolate_leche	Chocolate de leche	chocolate	otros	dulces	procesado
+167571	chocolate_blanco	Chocolate blanco	chocolate blanco	otros	dulces	procesado
+168000	crema_avellanas	Crema de avellanas con cacao	nutella;crema de cacao	otros	dulces	procesado
+167974	caramelos_masticables	Caramelos masticables	calugas;caramelos blandos	otros	dulces	procesado
+167990	caramelos_duros	Caramelos duros	dulces;caramelos	otros	dulces	procesado
+167995	marshmallow	Malvaviscos	marshmallows;masmelos	otros	dulces	procesado
+167991	gomitas	Gomitas	gomas;dulces de goma	otros	dulces	procesado
+169596	jalea	Jalea preparada	gelatina;jalea	otros	postres	procesado
+167574	flan	Flan de caramelo casero	flan;leche asada	otros	postres	cocido
+168777	mousse_chocolate	Mousse de chocolate casero	mousse	otros	postres	cocido
+168782	arroz_con_leche	Arroz con leche (listo para comer, USDA)	postre de arroz	otros	postres	procesado
+168778	postre_chocolate	Postre de chocolate listo	budin de chocolate;pudding de chocolate	otros	postres	procesado
+167577	sorbete_naranja	Sorbete de naranja	sherbet	otros	postres	procesado
+173647	agua	Agua potable	agua;agua de la llave	bebidas	agua	procesado
+174842	agua_mineral_gas	Agua mineral con gas	agua con gas;soda	bebidas	agua	procesado
+171890	cafe	Café de grano preparado	cafe;cafe de grano;cafe pasado	bebidas	bebidas calientes	procesado
+174130	cafe_instantaneo	Café instantáneo preparado con agua	nescafe;cafe en polvo	bebidas	bebidas calientes	procesado
+171891	cafe_espresso	Café espresso	espresso;expreso	bebidas	bebidas calientes	procesado
+173227	te	Té negro preparado	te;te negro	bebidas	bebidas calientes	procesado
+171917	te_verde	Té verde preparado	te verde	bebidas	bebidas calientes	procesado
+173232	agua_hierbas	Agua de hierbas	infusion;agüita;te de hierbas	bebidas	bebidas calientes	procesado
+174852	bebida_cola	Bebida cola	bebida;gaseosa;cola;coca	bebidas	bebidas azucaradas	procesado
+173205	bebida_lima_limon	Bebida lima limón	gaseosa de limon	bebidas	bebidas azucaradas	procesado
+173204	bebida_light	Bebida sin azúcar (light/zero)	bebida zero;bebida light;gaseosa dietetica	bebidas	bebidas azucaradas	procesado
+171869	agua_tonica	Agua tónica	tonica	bebidas	bebidas azucaradas	procesado
+173660	bebida_isotonica	Bebida isotónica	isotonica;bebida deportiva	bebidas	bebidas deportivas	procesado
+173933	jugo_manzana	Jugo de manzana sin azúcar añadida	jugo de manzana	bebidas	jugos	procesado
+173042	jugo_uva	Jugo de uva sin azúcar añadida	jugo de uva	bebidas	jugos	procesado
+168185	nectar_durazno	Néctar de durazno	nectar de durazno	bebidas	jugos	procesado
+171704	nectar_damasco	Néctar de damasco	nectar de damasco	bebidas	jugos	procesado
+167785	nectar_mango	Néctar de mango	nectar de mango	bebidas	jugos	procesado
+169940	nectar_pera	Néctar de pera	nectar de pera	bebidas	jugos	procesado
+170545	jugo_tomate	Jugo de tomate sin sal	jugo de tomate	bebidas	jugos	procesado
+174832	bebida_almendra	Bebida de almendra sin azúcar	leche de almendra;bebida de almendras	bebidas	bebidas vegetales	procesado
+171942	bebida_arroz	Bebida de arroz sin azúcar	leche de arroz	bebidas	bebidas vegetales	procesado
+168746	cerveza	Cerveza	cerveza rubia;chela	bebidas	alcoholicas	procesado
+168749	cerveza_light	Cerveza light	cerveza baja en calorias	bebidas	alcoholicas	procesado
+173190	vino_tinto	Vino tinto	vino;tinto;cabernet;carmenere	bebidas	alcoholicas	procesado
+174837	vino_blanco	Vino blanco	blanco;sauvignon blanc;chardonnay	bebidas	alcoholicas	procesado
+171908	vino_rosado	Vino rosado	rose	bebidas	alcoholicas	procesado
+174815	destilado_40	Destilado 40 % alcohol (pisco, ron, vodka, whisky)	pisco;ron;vodka;whisky;gin	bebidas	alcoholicas	procesado
+168556	ketchup	Ketchup	salsa de tomate dulce;catsup	condimentos	salsas	procesado
+174523	salsa_bbq	Salsa barbacoa	bbq;salsa bbq	condimentos	salsas	procesado
+171579	pesto	Salsa pesto	pesto	condimentos	salsas	procesado
+174527	salsa_picante	Salsa picante	aji picante;salsa de aji	condimentos	salsas	procesado
+174524	salsa_mexicana	Salsa tipo mexicana lista	salsa fresca	condimentos	salsas	procesado
+172884	caldo_pollo	Caldo de pollo casero	caldo de ave;fondo de pollo	condimentos	caldos	cocido
+174536	caldo_pollo_listo	Caldo de pollo listo para servir	caldo en caja	condimentos	caldos	procesado
+172909	sopa_pollo_fideos	Sopa de pollo con fideos en conserva	sopa de sobre;sopa de pollo	preparaciones	sopas	procesado
+169677	papas_fritas_bolsa	Papas fritas de bolsa	chips;papas chips;papitas	otros	snacks	procesado
+167558	nachos	Nachos (chips de tortilla)	tortilla chips;doritos	otros	snacks	procesado
+170246	cabritas	Cabritas sin sal (aire)	palomitas;popcorn;cabritas	otros	snacks	procesado
+174785	cabritas_microondas	Cabritas de microondas con mantequilla	palomitas de microondas	otros	snacks	procesado
+167555	pretzels	Pretzels salados	galletas pretzel	otros	snacks	procesado
+170250	galletas_arroz	Galletas de arroz integral	tortitas de arroz;rice cakes	otros	snacks	procesado
+167542	barra_cereal	Barra de cereal	barrita de cereal;granola bar	otros	snacks	procesado
+167561	mix_snack	Mix de frutos secos con frutas secas	trail mix;mix de snack	otros	snacks	procesado
+170317	pizza_queso	Pizza de queso	pizza;pizza napolitana;pizza de queso	preparaciones	comida rapida	procesado
+170693	hamburguesa_rapida	Hamburguesa simple de comida rápida	hamburguesa de local;burger	preparaciones	comida rapida	procesado
+170690	hamburguesa_queso_rapida	Hamburguesa con queso de comida rápida	cheeseburger	preparaciones	comida rapida	procesado
+170698	papas_fritas	Papas fritas de comida rápida	papas fritas;papas a la francesa	preparaciones	comida rapida	procesado
+170756	pollo_frito_apanado	Pechuga de pollo frita apanada	pollo apanado;pollo frito con piel	preparaciones	comida rapida	procesado
+173321	nuggets_pollo	Tiras de pollo apanadas	nuggets;chicken tenders;tiritas de pollo	preparaciones	comida rapida	procesado
+169719	trigo	Trigo en grano crudo	trigo;trigo mote;mote de trigo crudo	cereales	granos	crudo

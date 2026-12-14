@@ -5,6 +5,7 @@
 //    citadas como {clave}: el sistema pone los valores del motor y rechaza claves o números inventados.
 // 4. Si algo falla: 1 reintento; si no, respuesta de respaldo escrita por el motor, marcada como tal.
 import type { CommunicationProfile } from "@/core/personality";
+import { changeButton, claimsChange, confirmIntent, notChangedYet, planIntent, savedMeal } from "./plan-intents";
 import {
   fillFigures,
   hasArithmetic,
@@ -12,7 +13,7 @@ import {
   withoutTokens,
 } from "./figures";
 import {
-  RISK_REPLY,
+  riskReply,
   allowedNumbers,
   unverifiedNutritionNumbers,
   enforceVocabulary,
@@ -25,7 +26,7 @@ import {
   memoryForPrompt,
   type MemoryInput,
 } from "./memory";
-import { mockProvider, pickTools, previousSlot } from "./mock-provider";
+import { mockProvider, pickTools, previousSlot, wantsMealSwap } from "./mock-provider";
 import { estimateTokens, getProvider } from "./providers";
 import { systemPrompt } from "./prompt";
 import {
@@ -99,6 +100,16 @@ export const PHOTO_NEEDS_AI =
   "Para leer fotos necesito la IA en la nube y ahora no está disponible. Cuéntame qué comiste, por ejemplo «arroz con pollo y ensalada», y lo calculo.";
 type Env = Record<string, string | undefined>;
 
+/**
+ * Modo de datos efectivo (SEG-04). «ficticios» (sin permiso de la persona) solo existe en desarrollo y pruebas:
+ * en producción SIEMPRE se trata como «reales», aunque la variable falte o diga otra cosa, para que nunca se
+ * envíen datos reales a la nube sin el consentimiento guardado en la base.
+ */
+export function aiDataMode(env: Env): "ficticios" | "reales" {
+  if (env.NODE_ENV === "production") return "reales";
+  return env.AI_DATA_MODE === "reales" ? "reales" : "ficticios";
+}
+
 /** ¿Se puede mandar esta conversación a un proveedor externo? (D17, requisito 10 de Chelo) */
 export function externalAllowed(
   provider: ChatProvider,
@@ -106,8 +117,14 @@ export function externalAllowed(
   env: Env,
 ): { ok: boolean; reason?: string } {
   if (!provider.external) return { ok: true };
-  const mode = env.AI_DATA_MODE ?? "ficticios";
-  if (mode === "ficticios") return { ok: true };
+  if (aiDataMode(env) === "ficticios") return { ok: true };
+  // A6 (decisión de Chelo 13/12): la IA en la nube queda APAGADA para el público hasta completar las validaciones
+  // nutricional y legal. Se enciende solo con E4F_AI_PUBLIC=1 (además de AI_VERIFIED_PROVIDERS y el consentimiento).
+  if (env.E4F_AI_PUBLIC !== "1")
+    return {
+      ok: false,
+      reason: "La IA en la nube todavía no está habilitada en eat4fun (faltan revisiones profesionales).",
+    };
   const verified = (env.AI_VERIFIED_PROVIDERS ?? "")
     .split(",")
     .map((s) => s.trim())
@@ -176,7 +193,14 @@ export async function respond(
   }
   // Riesgo: no pasa por la IA ni lleva humor.
   if (isRisk(userText)) {
-    const r = sys(RISK_REPLY);
+    const r = sys(riskReply(userText));
+    return { reply: r, stats: statsOf(r), memory };
+  }
+
+  // Pedidos sobre la minuta guardada: se resuelven sin IA (0 tokens) y solo proponen abrir la pantalla que confirma.
+  const pi = planIntent(userText, input.snapshot) ?? confirmIntent(userText, previousSlot(input.messages), input.snapshot, userWishes(input.messages));
+  if (pi && !input.image) {
+    const r: AssistantReply = { ...sys(pi.text), actions: pi.actions, suggestions: pi.suggestions, tools: [pi.intent] };
     return { reply: r, stats: statsOf(r), memory };
   }
 
@@ -200,6 +224,16 @@ export async function respond(
       ...(notice ? { notice } : {}),
     };
     return { reply: r, stats: statsOf(r, { model: provider.model }), memory };
+  }
+
+  // Cierre A5: porciones estándar del catálogo completo para estimar preparaciones chilenas (solo en el servidor).
+  if (!input.snapshot.catalogPortion && typeof window === "undefined") {
+    try {
+      const { catalogPortionLookup } = await import("@/server/catalog");
+      input = { ...input, snapshot: { ...input.snapshot, catalogPortion: await catalogPortionLookup() } };
+    } catch {
+      // Sin catálogo completo: lo reconocido queda «por confirmar porción», como antes.
+    }
   }
 
   const counters: Counters = { calls: 0, promptTokens: 0, completionTokens: 0 };
@@ -304,8 +338,23 @@ async function run(
   fallback?: FallbackReason;
 }> {
   const s = input.snapshot;
-  const context = dayContext(s);
+  const lastUserText = [...input.messages].reverse().find((m) => m.role === "user")?.content ?? "";
+  const context: Record<string, unknown> = { ...dayContext(s) };
   const figures: Record<string, string> = { ...contextFigures(s) };
+  // A5: la explicación técnica del tipo de día solo va cuando la persona pregunta por qué o por los carbohidratos;
+  // si no, el modelo la pegaba en cualquier respuesta y sonaba a contador de calorías.
+  if (!asksWhyDayType(lastUserText)) {
+    delete context.por_que_este_tipo_de_dia;
+    delete figures.razon_tipo_dia;
+    delete figures.comparacion_carbohidratos;
+  }
+  // A5: proponer_cambio_comida solo se ofrece si la persona pidió cambiar una comida.
+  // 14/12: un «sí, no quiero cazuela» terminó en «Agregar pesas de 60 min»: proponer un entrenamiento solo si la
+  // persona habla de entrenar.
+  const talksTraining = /entren|pesas|corr[oei]|trot|bici|pedal|nad[oa]|natacion|futbol|gym|gimnasio|deporte|ejercicio|cardio|yoga|pilates|crossfit|partido/.test(norm(lastUserText));
+  const offered = TOOL_SPECS.filter(
+    (t) => (t.name !== "proponer_cambio_comida" || wantsMealSwap(lastUserText)) && (t.name !== "proponer_entrenamiento" || talksTraining),
+  );
   const recent = input.messages.slice(-HISTORY);
   const history = recent.map<ChatMessage>((m, i) => {
     const last = i === recent.length - 1;
@@ -337,7 +386,7 @@ async function run(
   const actions: AssistantAction[] = [];
   const used: string[] = [];
   const toRemember: MemoryInput[] = [];
-  const chat = async (tools = [...TOOL_SPECS, RESPOND_SPEC]) => {
+  const chat = async (tools = [...offered, RESPOND_SPEC]) => {
     // Tope duro de llamadas al modelo por solicitud: nunca hay reintentos ilimitados.
     if (counters.calls >= maxCalls)
       throw new ProviderError(
@@ -416,7 +465,7 @@ async function run(
     [...input.messages].reverse().find((m) => m.role === "user")?.content ?? "";
   // Con foto el sistema no adivina qué hay en el plato: primero la mira el modelo.
   const pre = (
-    input.image ? [] : pickTools(userText, previousSlot(input.messages))
+    input.image ? [] : pickTools(userText, previousSlot(input.messages), { strict: true })
   ).map((t, i) => ({
     ...t,
     id: `pre_${i}`,
@@ -441,12 +490,12 @@ async function run(
             [
               RESPOND_SPEC,
               RECORDAR,
-              ...TOOL_SPECS.filter(
+              ...offered.filter(
                 (t) =>
                   t.name !== "recordar" && pre.some((x) => x.name === t.name),
               ),
             ]
-          : [...TOOL_SPECS, RESPOND_SPEC];
+          : [...offered, RESPOND_SPEC];
     let reply: ProviderReply;
     try {
       reply = await chat(tools);
@@ -455,21 +504,21 @@ async function run(
       if (
         e instanceof ProviderError &&
         e.kind === "bad_response" &&
-        tools.length < TOOL_SPECS.length + 1
+        tools.length < offered.length + 1
       )
-        reply = await chat([...TOOL_SPECS, RESPOND_SPEC]);
+        reply = await chat([...offered, RESPOND_SPEC]);
       else throw e;
     }
     if (!reply.toolCalls.length) {
       plain = reply.content.trim();
       // Respuesta vacía (por ejemplo, el razonamiento se comió el tope de salida): un reintento pidiendo solo `responder`.
-      if (!plain && !emptyRetried && round < MAX_ROUNDS - 1) {
+      if ((!plain || isStall(plain)) && !emptyRetried && round < MAX_ROUNDS - 1) {
         emptyRetried = true;
         retried = true;
         msgs.push({
           role: "user",
           content:
-            "(Sistema) Tu respuesta llegó vacía. Responde ahora con la herramienta `responder`, usando los datos que ya tienes.",
+            "(Sistema) Tu respuesta llegó vacía o solo pedía tiempo. Responde ahora con la herramienta `responder`, usando los datos que ya tienes.",
         });
         continue;
       }
@@ -527,7 +576,7 @@ async function run(
     structured = true;
     text = fillFigures(final.mensaje, figures).text;
     verified = !retried;
-  } else if (plain) {
+  } else if (plain && !isStall(plain)) {
     // Respuesta sin estructura: se acepta solo si sus cifras se resuelven y vienen del sistema.
     const filled = fillFigures(plain, figures);
     const allowed = allowedNumbers([...sources, ...Object.values(figures)]);
@@ -559,6 +608,21 @@ async function run(
     if (key && !norm(text).includes(key))
       text = `${prop.summary} ${text}`.trim();
     text ||= prop.summary;
+  }
+  // El chat no cambia la minuta ni registra comidas (eso pasa con un botón que el servidor valida). Si la IA dice que
+  // ya lo hizo, la respuesta se reemplaza por lo que de verdad pasó y se ofrece el botón real.
+  if (claimsChange(text, used.includes("recordar"))) {
+    const slot = SLOT_FROM_TEXT(lastUserText) ?? previousSlot(input.messages);
+    const meal = savedMeal(s, slot);
+    text = meal
+      ? notChangedYet(meal)
+      : prop
+        ? `${(prop as { summary: string }).summary} Para aplicarlo, toca el botón: hasta entonces no cambia nada.`
+        : "Todavía no cambié ni registré nada: los cambios se confirman con un botón. Puedes cambiar una comida desde Plan con «Cambiar».";
+    // Solo el botón que corresponde: otras acciones que la IA haya sumado (un entrenamiento, por ejemplo) confunden aquí.
+    if (meal) actions.splice(0, actions.length, changeButton(meal, userWishes(input.messages)));
+    else if (!prop) actions.push({ kind: "open", label: "Ver mi minuta", href: "/plan" });
+    verified = false;
   }
   const vocab = enforceVocabulary(text, input.profile);
   if (vocab.changed) verified = false;
@@ -599,6 +663,17 @@ async function run(
   };
 }
 
+/** Lo que la persona pidió en sus últimos mensajes («con pollo», «no quiero cazuela»), para preparar la opción. */
+const userWishes = (messages: { role: string; content: string }[]) =>
+  messages
+    .filter((m) => m.role === "user")
+    .slice(-3)
+    .map((m) => m.content)
+    .join(" ")
+    .slice(0, 200);
+
+const SLOT_FROM_TEXT = (t: string) => previousSlot([{ role: "user", content: t }, { role: "user", content: "" }]);
+
 /** Por qué una respuesta de la IA no se usó (para métricas y para mejorar el prompt). */
 export type FallbackReason =
   | "validacion"
@@ -612,6 +687,20 @@ const FALLBACK_NOTICE: Record<FallbackReason, string> = {
   sin_respuesta: "La IA no terminó su respuesta.",
 };
 
+/** La persona pregunta por qué el día es de este tipo o por sus carbohidratos. */
+export function asksWhyDayType(text: string): boolean {
+  const t = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return /por ?que|carbo|tipo de dia|dia de (descanso|fuerza|aerobico)|si entreno|cambia algo/.test(t);
+}
+
+/** A5 (Gemini real): «dame un segundo», «déjame revisar»… sin respuesta. No sirve: el turno termina ahí. */
+export function isStall(text: string): boolean {
+  const t = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[!¡.…,]/g, " ").replace(/\s+/g, " ").trim();
+  if (t.length > 90) return false;
+  return /^(ok |ya |listo |perfecto |claro |bueno |vale )?(dame|deja ?me|espera|un|un momento|un segundo|enseguida|altiro|al tiro|ahora|voy|estoy|permiteme)\b.*\b(segundo|momento|revis\w*|calcul\w*|busc\w*|mir\w*|ver(lo)?|chequ\w*|consult\w*)\b/.test(t)
+    && !/\d/.test(t);
+}
+
 /** Valida la respuesta estructurada: claves conocidas, sin números de nutrición escritos a mano. */
 export function validateFinal(
   args: Record<string, unknown>,
@@ -622,6 +711,8 @@ export function validateFinal(
   | { ok: false; error: string } {
   const mensaje = typeof args.mensaje === "string" ? args.mensaje.trim() : "";
   if (!mensaje) return { ok: false, error: "Falta «mensaje»." };
+  if (isStall(mensaje))
+    return { ok: false, error: "No pidas tiempo («dame un segundo»): ya tienes los datos. Da la respuesta completa ahora." };
   if (mensaje.length > 900)
     return { ok: false, error: "El mensaje es muy largo: máximo 4 frases." };
   const { unknown } = fillFigures(mensaje, figures);

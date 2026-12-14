@@ -3,6 +3,7 @@ import { accessMode, accessState, extendPaid, initialAccess, trialDays, type Acc
 import { db } from "./db";
 import { isAdmin, type CurrentUser } from "./auth";
 import { privateJson } from "./session";
+import { recordAdminAction, type AuditAction, type AuditActor } from "./admin-audit";
 
 type Row = AccessRow & { note: string | null; updated_at: Date };
 
@@ -49,55 +50,107 @@ export type AccountListItem = {
   allowed: boolean;
 };
 
-export async function listAccounts(): Promise<AccountListItem[]> {
-  const pool = db();
-  const users = await pool.query<{ id: string; name: string; email: string; createdAt: Date }>(
-    'select id, name, email, "createdAt" from "user" order by "createdAt" desc limit 500',
-  );
-  const out: AccountListItem[] = [];
-  for (const u of users.rows) {
-    const r = await ensureRow(u.id);
-    const s = accessState(r, { admin: isAdmin({ id: u.id, email: u.email, name: u.name }), mode: accessMode() });
-    out.push({
-      id: u.id,
-      name: u.name,
-      email: u.email,
-      createdAt: u.createdAt.toISOString(),
-      status: r.status,
-      trialEndsAt: r.trial_ends_at?.toISOString() ?? null,
-      paidUntil: r.paid_until?.toISOString() ?? null,
-      note: r.note,
-      state: s.kind,
-      allowed: s.allowed,
-    });
-  }
-  return out;
-}
+// La lista de cuentas para el panel está en server/admin.ts (paginación real en PostgreSQL, fase C4.3).
 
 export type AccessAction =
   | { type: "activate"; days: number | null }
+  | { type: "extend_trial"; days: number }
+  | { type: "refund"; days: number }
   | { type: "suspend" }
   | { type: "note"; note: string };
 
-export async function changeAccess(userId: string, action: AccessAction, by: string) {
-  const r = await ensureRow(userId);
-  const pool = db();
-  if (action.type === "activate") {
-    const paid = action.days == null ? null : extendPaid(r.status === "active" ? r.paid_until : null, action.days);
-    await pool.query(
-      "update app.account_access set status = 'active', paid_until = $2, updated_at = now(), updated_by = $3 where user_id = $1",
-      [userId, paid, by],
+const ACTION_NAME = (a: AccessAction): AuditAction =>
+  a.type === "extend_trial" ? "extender_prueba" : a.type === "refund" ? "descontar_reembolso" : a.type === "suspend" ? "pausar" : a.type === "note" ? "editar_nota" : a.days == null ? "habilitar_sin_vencimiento" : "habilitar_dias";
+
+/**
+ * Cambia la habilitación de una cuenta y deja registro en app.admin_audit (fase E) en la misma transacción.
+ * Si el cambio falla, se registra el intento con resultado «error». La nota libre nunca va al registro.
+ */
+export async function changeAccess(userId: string, action: AccessAction, by: AuditActor) {
+  const name = ACTION_NAME(action);
+  const days = action.type === "activate" || action.type === "extend_trial" || action.type === "refund" ? action.days : undefined;
+  let before: Row;
+  try {
+    before = await ensureRow(userId);
+  } catch (e) {
+    await recordAdminAction({ actor: by, action: name, target: userId, result: "error", detail: { motivo: "cuenta_no_encontrada", dias: days } }).catch(() => {});
+    throw e;
+  }
+  const c = await db().connect();
+  try {
+    await c.query("begin");
+    let after: { status: string; paid_until: Date | null; trial_ends_at?: Date | null } | undefined;
+    if (action.type === "refund") {
+      // Reembolso: se descuentan los días comprados del vencimiento pagado (nunca antes de hoy). Una cuenta «sin
+      // vencimiento» (habilitada a mano) no se toca: ese caso lo revisa la administración.
+      const now = Date.now();
+      const cur = before.paid_until ? before.paid_until.getTime() : null;
+      const until = cur == null ? null : new Date(Math.max(now, cur - action.days * 86_400_000));
+      after = (
+        await c.query(
+          "update app.account_access set paid_until = coalesce($2, paid_until), updated_at = now(), updated_by = $3 where user_id = $1 returning status, paid_until",
+          [userId, until, by.label],
+        )
+      ).rows[0];
+    } else if (action.type === "extend_trial") {
+      // Beta: extensión manual excepcional. Suma días desde el fin vigente de la prueba o desde hoy si ya terminó.
+      // Una cuenta pausada sigue pausada (la extensión no la reactiva).
+      const until = extendPaid(before.trial_ends_at, action.days);
+      after = (
+        await c.query(
+          "update app.account_access set trial_ends_at = $2, updated_at = now(), updated_by = $3 where user_id = $1 returning status, paid_until, trial_ends_at",
+          [userId, until, by.label],
+        )
+      ).rows[0];
+    } else if (action.type === "activate") {
+      const paid = action.days == null ? null : extendPaid(before.status === "active" ? before.paid_until : null, action.days);
+      after = (
+        await c.query(
+          "update app.account_access set status = 'active', paid_until = $2, updated_at = now(), updated_by = $3 where user_id = $1 returning status, paid_until",
+          [userId, paid, by.label],
+        )
+      ).rows[0];
+    } else if (action.type === "suspend") {
+      after = (
+        await c.query(
+          "update app.account_access set status = 'suspended', updated_at = now(), updated_by = $2 where user_id = $1 returning status, paid_until",
+          [userId, by.label],
+        )
+      ).rows[0];
+    } else {
+      after = (
+        await c.query("update app.account_access set note = $2, updated_at = now(), updated_by = $3 where user_id = $1 returning status, paid_until", [
+          userId,
+          action.note.slice(0, 200) || null,
+          by.label,
+        ])
+      ).rows[0];
+    }
+    await recordAdminAction(
+      {
+        actor: by,
+        action: name,
+        target: userId,
+        result: after ? "ok" : "error",
+        detail: {
+          estado_antes: before.status,
+          estado_despues: after?.status ?? null,
+          vence_antes: before.paid_until,
+          vence_despues: after?.paid_until ?? null,
+          prueba_antes: action.type === "extend_trial" ? before.trial_ends_at : undefined,
+          prueba_despues: action.type === "extend_trial" ? (after?.trial_ends_at ?? null) : undefined,
+          dias: days,
+          nota_cambiada: action.type === "note" ? true : undefined,
+        },
+      },
+      c,
     );
-  } else if (action.type === "suspend") {
-    await pool.query(
-      "update app.account_access set status = 'suspended', updated_at = now(), updated_by = $2 where user_id = $1",
-      [userId, by],
-    );
-  } else {
-    await pool.query("update app.account_access set note = $2, updated_at = now(), updated_by = $3 where user_id = $1", [
-      userId,
-      action.note.slice(0, 200) || null,
-      by,
-    ]);
+    await c.query("commit");
+  } catch (e) {
+    await c.query("rollback").catch(() => {});
+    await recordAdminAction({ actor: by, action: name, target: userId, result: "error", detail: { estado_antes: before.status, dias: days } }).catch(() => {});
+    throw e;
+  } finally {
+    c.release();
   }
 }

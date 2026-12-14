@@ -22,6 +22,9 @@ import { localParser } from "@/adapters/ai";
 import { food } from "@/mocks/catalog";
 import { daysBetween } from "@/mocks/plan";
 import { longDate } from "@/lib/format";
+import { PLAN_BLOCKED_TEXT } from "@/core/targets";
+import { slotForTime } from "@/core/meal-log";
+import { addDays, localTime } from "@/core/dates";
 import { SWAPS } from "./swaps";
 import type { AssistantAction, ToolSpec, UserSnapshot } from "./types";
 import { avoidedFoods, norm, type MemoryInput } from "./memory";
@@ -168,21 +171,67 @@ const m = (x: {
 const dateOf = (args: Record<string, unknown>, s: UserSnapshot) =>
   typeof args.fecha === "string" && /^\d{4}-\d{2}-\d{2}$/.test(args.fecha)
     ? args.fecha
-    : s.today;
+    : typeof args.fecha === "string" && /^ayer$/i.test(args.fecha.trim())
+      ? addDays(s.today, -1)
+      : s.today;
 const weightOf = (s: UserSnapshot) =>
   s.weightKg ?? s.bodyEvals[s.bodyEvals.length - 1]?.weightKg ?? 70;
+
+/**
+ * Consumo real del día. Con el diario del servidor (fase B) es la única fuente; una fecha fuera del contexto
+ * devuelve null (no se inventa). Sin diario (pruebas antiguas del motor), lo marcado en la minuta.
+ */
+export function consumedFor(s: UserSnapshot, date: string, day?: ReturnType<typeof buildDay>) {
+  if (s.diary) return s.diary[date]?.consumed ?? null;
+  return day ? dayConsumed(day) : null;
+}
+
+/** Día de la minuta guardada (lo que la persona ve en Hoy y Plan); null si no hay minuta para esa fecha. */
+export function savedDay(s: UserSnapshot, date: string) {
+  return s.plan?.days.find((d) => d.date === date) ?? null;
+}
+
+const slotKey = (t: string) => norm(t).replace(/^(el|la) /, "").replace(/[^a-z]/g, "");
+
+/** Herramientas que necesitan un plan calórico: con el plan bloqueado por salud responden con la derivación. */
+const NEEDS_PLAN = new Set(["estrategia_entrenamiento", "proponer_cambio_comida", "proponer_entrenamiento"]);
+
+function blockedDay(date: string, s: UserSnapshot): ToolResult {
+  const d = s.diary?.[date];
+  return {
+    data: {
+      fecha: date,
+      objetivo: null,
+      plan: "sin plan automático: lo define su profesional de salud",
+      consumido: d ? m(d.consumed) : null,
+      comidas_registradas: d?.meals ?? null,
+      agua_ml: d?.waterMl ?? null,
+    },
+    figures: d ? { ...figs("consumido", d.consumed), agua: `${formatNumber(d.waterMl)} ml` } : {},
+    summary: `${PLAN_BLOCKED_TEXT}${d ? ` ${date === s.today ? "Hoy llevas" : "Ese día registraste"} ${formatNumber(d.consumed.kcal)} kcal.` : ""}`,
+  };
+}
 
 export function runTool(
   name: string,
   args: Record<string, unknown>,
   s: UserSnapshot,
 ): ToolResult {
+  if (s.planBlocked && NEEDS_PLAN.has(name)) {
+    const r = blockedDay(dateOf(args, s), s);
+    return { ...r, data: { ...(r.data as object), herramienta: name } };
+  }
   switch (name) {
     case "resumen_del_dia": {
       const date = dateOf(args, s);
-      const day = buildDay(date, s.trainings, s.overrides, tg(s));
-      const consumed = dayConsumed(day);
-      const left = day.target.kcal - consumed.kcal;
+      if (s.planBlocked) return blockedDay(date, s);
+      const day = buildDay(date, s.trainings, s.overrides, tg(s), s.rules);
+      const saved = savedDay(s, date);
+      const real = consumedFor(s, date, day);
+      const consumed = real ?? { kcal: 0, protein: 0, carbs: 0, fat: 0 };
+      const diary = s.diary?.[date];
+      // Lo que queda sale del servidor cuando existe (misma cifra que Hoy y el diario, sin redondeos distintos).
+      const left = s.diary?.[date]?.remainingKcal ?? day.target.kcal - consumed.kcal;
       const pending = day.meals.filter((x) => x.status !== "registrada");
       return {
         data: {
@@ -190,9 +239,10 @@ export function runTool(
           tipo_de_dia: DAY_TYPE_LABEL[day.type],
           por_que: dayTypeReason(day, tg(s)).razon,
           objetivo: m(day.target),
-          minuta_planificada: m(dayPlanned(day)),
-          consumido: date === s.today ? m(consumed) : null,
-          restante_kcal: date === s.today ? left : null,
+          ...(saved ? {} : { minuta_planificada: m(dayPlanned(day)) }),
+          consumido: real ? m(real) : null,
+          restante_kcal: real ? left : null,
+          ...(diary ? { comidas_registradas: diary.meals, agua_ml: diary.waterMl } : {}),
           entrenamientos: day.trainings.map((t) => ({
             deporte: t.sport,
             hora: t.time,
@@ -200,42 +250,51 @@ export function runTool(
             esfuerzo: t.rpe ?? null,
             competencia: !!t.competition,
           })),
-          comidas: day.meals.map((x) => ({
-            momento: x.slot,
-            hora: x.time,
-            plato: x.title,
-            kcal: mealMacros(x).kcal,
-            estado: x.status ?? "planificada",
-            libre: !!x.free,
-          })),
+          // Con minuta guardada, las comidas son las de esa minuta (las que la persona ve), no las de ejemplo.
+          comidas: saved
+            ? saved.meals.map((x) => ({ momento: x.label, plato: x.title, kcal: x.kcal ?? null, estado: "planificada" }))
+            : day.meals.map((x) => ({
+                momento: x.slot,
+                hora: x.time,
+                plato: x.title,
+                kcal: mealMacros(x).kcal,
+                estado: x.status ?? "planificada",
+                libre: !!x.free,
+              })),
         },
         figures: {
           ...figs("objetivo", day.target),
-          ...(date === s.today
+          ...(real
             ? {
                 ...figs("consumido", consumed),
-                ...restantes(day.target, consumed),
+                ...restantes(day.target, consumed, s.diary?.[date]?.remainingKcal),
               }
             : {}),
           ...figs("descanso", tg(s).descanso),
           ...Object.fromEntries(
-            day.meals
-              .filter((x) => !x.free)
-              .map((x) => [
-                `${norm(x.slot).replace(/[^a-z]/g, "_")}_kcal`,
-                kcal(mealMacros(x).kcal),
-              ]),
+            saved
+              ? saved.meals
+                  .filter((x) => x.kcal != null)
+                  .map((x) => [`${norm(x.label).replace(/[^a-z]/g, "_")}_kcal`, kcal(x.kcal!)])
+              : day.meals
+                  .filter((x) => !x.free)
+                  .map((x) => [
+                    `${norm(x.slot).replace(/[^a-z]/g, "_")}_kcal`,
+                    kcal(mealMacros(x).kcal),
+                  ]),
           ),
         },
         summary:
-          date === s.today
+          real && date !== s.today
+            ? `El ${longDate(date)} registraste ${formatNumber(consumed.kcal)} kcal de ${formatNumber(day.target.kcal)}.${diary?.meals.length ? ` Comidas: ${diary.meals.map((x) => `${x.slot.toLowerCase()} (${x.foods.join(", ").toLowerCase()})`).join("; ")}.` : " No hay comidas registradas ese día."}`
+            : date === s.today
             ? `Hoy es día de ${DAY_TYPE_LABEL[day.type].toLowerCase()}: tu objetivo es ${formatNumber(day.target.kcal)} kcal y ${day.target.carbs} g de carbohidratos, porque ${dayTypeReason(day, tg(s)).porque}. Llevas ${formatNumber(consumed.kcal)} kcal y te quedan ${formatNumber(left)}.${pending[0] ? ` Lo que sigue: ${pending[0].slot.toLowerCase()}, ${pending[0].title.toLowerCase()}.` : ""}`
             : `El ${longDate(date)} es día de ${DAY_TYPE_LABEL[day.type].toLowerCase()}, con ${formatNumber(day.target.kcal)} kcal de objetivo.`,
       };
     }
     case "estrategia_entrenamiento": {
       const date = dateOf(args, s);
-      const day = buildDay(date, s.trainings, s.overrides, tg(s));
+      const day = buildDay(date, s.trainings, s.overrides, tg(s), s.rules);
       const w = weightOf(s);
       const plans = day.trainings
         .filter((t) => familyOf(t.sport) !== "bajo impacto")
@@ -325,7 +384,33 @@ export function runTool(
     }
     case "proponer_cambio_comida": {
       const date = dateOf(args, s);
-      const day = buildDay(date, s.trainings, s.overrides, tg(s));
+      // Con minuta guardada, el cambio se hace en la pantalla de la comida (muestra opciones y el efecto en el día, y
+      // el servidor guarda una versión nueva). El chat no cambia nada ni puede decir que lo cambió.
+      const saved = savedDay(s, date);
+      if (saved) {
+        const want = slotKey(String(args.momento ?? ""));
+        const sm =
+          saved.meals.find((x) => slotKey(x.label) === want || slotKey(x.slot) === want) ??
+          saved.meals.find((x) => want && (slotKey(x.label).startsWith(want.slice(0, 4)) || want.includes(slotKey(x.label))));
+        if (!sm)
+          return {
+            data: { error: "Ese momento no está en la minuta guardada de ese día." },
+            summary: "Ese momento del día no está en tu minuta guardada.",
+            figures: {},
+          };
+        const when = date === s.today ? "hoy" : `el ${longDate(date)}`;
+        return {
+          data: {
+            minuta_guardada: true,
+            actual: { momento: sm.label, plato: sm.title, kcal: sm.kcal ?? null },
+            como_cambiar: "La persona elige la alternativa en la pantalla de la comida y confirma ahí. Todavía no se cambió nada.",
+          },
+          figures: { plato_actual: sm.title.toLowerCase() },
+          summary: `En tu minuta, tu ${sm.label.toLowerCase()} de ${when} es ${sm.title.toLowerCase()}. Toca el botón para ver las opciones y el efecto en tu día; nada cambia hasta que lo confirmes ahí.`,
+          actions: [{ kind: "open", label: `Cambiar ${sm.label.toLowerCase()} de ${when}`, href: `/comida/${sm.ref}?cambiar=${encodeURIComponent(String(args.preferencia ?? ""))}` }],
+        };
+      }
+      const day = buildDay(date, s.trainings, s.overrides, tg(s), s.rules);
       const slot = norm(String(args.momento ?? "cena")).replace(
         /^(el|la) /,
         "",
@@ -348,7 +433,7 @@ export function runTool(
       const pref = norm(String(args.preferencia ?? ""));
       // Si la comida ya fue cambiada, la original del plan también es una opción.
       const original = meal.swapped
-        ? buildDay(date, s.trainings, {}, tg(s)).meals.find((x) => x.id === meal.id)
+        ? buildDay(date, s.trainings, {}, tg(s), s.rules).meals.find((x) => x.id === meal.id)
         : undefined;
       const options = [
         ...(original && !original.free
@@ -361,9 +446,12 @@ export function runTool(
           all.findIndex((x) => x.title === o.title) === i,
       );
       // Se evita lo que la persona pide sacar ahora («sin carne roja») y lo que la memoria dice que no le gusta.
+      // Las alergias y restricciones del perfil son duras: la IA ni la memoria pueden saltárselas (SEG-01).
       const banned = new Set([
         ...excludedFoods(pref),
         ...avoidedFoods(s.memory).flatMap((d) => excludedFoods(`sin ${d}`)),
+        ...Object.keys(s.rules?.blocked ?? {}),
+        ...Object.keys(s.rules?.avoided ?? {}),
       ]);
       const avoid = (o: (typeof options)[number]) =>
         o.items.some((it) => banned.has(it.foodId));
@@ -392,13 +480,16 @@ export function runTool(
           };
         })
         .sort((x, y) => x.dev - y.dev);
+      // Lo que la persona nombra: primero el título exacto; si no, la opción que comparte más palabras con su pedido
+      // (antes bastaba una palabra, y «Pollo con quinoa» podía elegir «Pollo al horno»).
+      const words = (t: string) => norm(t).split(/\s+/).filter((w) => w.length > 3);
+      const overlap = (t: string) => words(t).filter((w) => pref.includes(w)).length;
       const wanted = pref
-        ? fitted.find((f) =>
-            f.o.title
-              .toLowerCase()
-              .split(" ")
-              .some((w) => w.length > 3 && pref.includes(w)),
-          )
+        ? (fitted.find((f) => norm(f.o.title) === pref) ??
+          fitted
+            .map((f) => ({ f, n: overlap(f.o.title) }))
+            .filter((x) => x.n > 0)
+            .sort((a, b) => b.n - a.n)[0]?.f)
         : undefined;
       const pick = /\botra\b/.test(pref)
         ? (fitted[1] ?? fitted[0])
@@ -454,22 +545,75 @@ export function runTool(
       };
     }
     case "estimar_comida_texto": {
-      const items = localParser.parse(String(args.texto ?? ""));
+      // A5: el modelo a veces manda frases que no son comida («Estoy patio comidas mall», «Recién», «Individual»):
+      // esas piezas no son alimentos y no van a la propuesta de registro.
+      const items = localParser
+        .parse(String(args.texto ?? ""))
+        .filter((i) => i.foodId || i.match || isFoodLike(i.label));
       const known = items.filter((i) => i.foodId);
-      const unknown = items.filter((i) => !i.foodId).map((i) => i.label);
+      // Cierre A5: lo reconocido en el catálogo completo (sopaipilla, charquicán…) se suma con la PORCIÓN ESTÁNDAR del
+      // catálogo (o los gramos dichos), con sus valores por 100 g. Si el alimento no tiene macros completos, queda por
+      // confirmar: nada se inventa.
+      const fromCatalog = items
+        .filter((i) => !i.foodId && i.match)
+        .map((i) => ({ i, c: s.catalogPortion?.(i.match!) ?? null }))
+        .filter((x): x is { i: typeof x.i; c: NonNullable<typeof x.c> } => !!x.c)
+        .map(({ i, c }) => {
+          const grams = i.grams ?? Math.round((i.count ?? 1) * c.portion.g);
+          const f = grams / 100;
+          return {
+            item: i,
+            grams,
+            text: i.grams ? `${c.name} ${grams} g` : `${c.name}: ${i.count ?? 1} × ${c.portion.name} (${c.portion.g} g) = ${grams} g`,
+            macros: { kcal: c.per100.kcal * f, protein: c.per100.protein * f, carbs: c.per100.carbs * f, fat: c.per100.fat * f },
+          };
+        });
+      const fromCatalogIds = new Set(fromCatalog.map((x) => x.item));
+      // Reconocidos sin datos suficientes: se revisan con su porción antes de sumarlos (no se adivinan gramos).
+      const toConfirm = items.filter((i) => !i.foodId && i.match && !fromCatalogIds.has(i)).map((i) => i.label.toLowerCase());
+      const unknown = items.filter((i) => !i.foodId && !i.match).map((i) => i.label.toLowerCase());
       const total = roundMacros(
-        sumMacros(known.map((i) => macrosFor(food(i.foodId!), i.grams))),
+        sumMacros([
+          ...known.map((i) => macrosFor(food(i.foodId!), i.grams ?? 0)),
+          ...fromCatalog.map((x) => x.macros),
+        ]),
       );
+      const logItems = items.map((i) =>
+        i.foodId || i.match
+          ? {
+              ref: `catalog:${i.foodId ?? i.match}`,
+              label: i.label,
+              ...(i.grams ? { grams: i.grams } : fromCatalog.find((x) => x.item === i) ? { grams: fromCatalog.find((x) => x.item === i)!.grams } : {}),
+              ...(i.count ? { count: i.count } : {}),
+            }
+          : { label: i.label, ...(i.grams ? { grams: i.grams } : {}) },
+      );
+      // A5 (Gemini real): con alimentos sin sumar, la suma es PARCIAL. Se entrega con otro nombre para que el modelo no
+      // la presente como el total del plato (pasó con una foto de huevos: «14 kcal, 0 g de proteína»).
+      const partial = toConfirm.length + unknown.length > 0;
       return {
         data: {
-          reconocidos: known.map((i) => `${i.label} ${i.grams} g`),
+          reconocidos: [...known.map((i) => `${i.label} ${i.grams} g`), ...fromCatalog.map((x) => x.text)],
+          ...(fromCatalog.length ? { porciones: "estándar del catálogo eat4fun (valores aproximados); se ajustan al revisar" } : {}),
+          ...(toConfirm.length ? { por_confirmar_porcion: toConfirm } : {}),
           no_reconocidos: unknown,
-          total: m(total),
+          ...(partial
+            ? {
+                suma_parcial: m(total),
+                aviso: `NO es el total del plato: falta sumar ${[...toConfirm, ...unknown].join(", ")}. No des un total; di qué falta y que se completa al revisar.`,
+              }
+            : { total: m(total) }),
+          registro: "aún no registrado: la persona revisa y confirma con el botón",
         },
-        figures: known.length ? figs("estimado", total) : {},
-        summary: known.length
-          ? `Calculo ${formatNumber(total.kcal)} kcal: ${known.map((i) => `${i.label.toLowerCase()} ${i.grams} g`).join(", ")}.${unknown.length ? ` No tengo datos de ${unknown.join(", ")}, así que no lo sumé.` : ""} Puedes registrarlo desde el botón +.`
-          : "No reconocí alimentos en ese texto. Prueba con nombres simples, por ejemplo «arroz con pollo».",
+        figures: known.length || fromCatalog.length ? figs(partial ? "parcial" : "estimado", total) : {},
+        summary: known.length || fromCatalog.length
+          ? `${partial ? "Suma parcial (no es el total del plato):" : "Calculo"} ${formatNumber(total.kcal)} kcal: ${[...known.map((i) => `${i.label.toLowerCase()} ${i.grams} g`), ...fromCatalog.map((x) => x.text.toLowerCase())].join(", ")}${fromCatalog.length ? " (porción estándar del catálogo, valores aproximados)" : ""}.${toConfirm.length ? ` ${toConfirm.join(", ")}: confirma la porción al revisar y ahí se suma.` : ""}${unknown.length ? ` No tengo datos de ${unknown.join(", ")}, así que no lo sumé: complétalo al revisar.` : ""} Revisa y guarda en tu diario con el botón.`
+          : toConfirm.length
+            ? `Reconocí ${toConfirm.join(", ")}: confirma la porción al revisar y ahí se calcula.${unknown.length ? ` No tengo datos de ${unknown.join(", ")}.` : ""}`
+            : "No reconocí alimentos en ese texto. Prueba con nombres simples, por ejemplo «arroz con pollo».",
+        actions: known.length || toConfirm.length || fromCatalog.length
+          ? [{ kind: "logMeal", label: "Revisar y guardar en mi diario", date: s.today, slot: slotForTime(localTime()), origin: "asistente", items: logItems }]
+          : [],
       };
     }
     case "proponer_entrenamiento": {
@@ -497,7 +641,7 @@ export function runTool(
           ? args.hora.padStart(5, "0")
           : "18:00";
       const rpe = Math.max(1, Math.min(10, Number(args.esfuerzo) || 6));
-      const before = buildDay(date, s.trainings, s.overrides, tg(s));
+      const before = buildDay(date, s.trainings, s.overrides, tg(s), s.rules);
       const training = {
         date,
         sport,
@@ -512,6 +656,7 @@ export function runTool(
         [...s.trainings, { ...training, id: "propuesto" }],
         s.overrides,
         tg(s),
+        s.rules,
       );
       return {
         data: {
@@ -612,6 +757,13 @@ export function compareMeals(
   return { dKcal, dProtein, pct, text };
 }
 
+/** Texto que puede ser un alimento no reconocido (no una frase, una pregunta ni una palabra de porción). */
+export function isFoodLike(label: string): boolean {
+  const t = norm(label).replace(/[¿?¡!.,]/g, " ").replace(/\s+/g, " ").trim();
+  if (!t || t.length > 40 || t.split(" ").length > 4 || /[?]/.test(label)) return false;
+  return !/^(individual|aprox\w*|porcion\w*|normal|grande|chic\w*|median\w*|estandar|recien|ahora|hoy|ayer|nada|algo|eso|esto|un poco|harto|estoy\b.*|mis? \w+|que\b.*|como\b.*)$/.test(t);
+}
+
 /**
  * Por qué el día es de este tipo y qué significa para los carbohidratos. Lo explica el motor (ADR-005, ADR-007),
  * para que la IA responda el «por qué» y no solo el «cuánto».
@@ -654,12 +806,16 @@ function tg(s: UserSnapshot): typeof TARGETS {
 
 /** Cifras citables que van siempre en el contexto. */
 export function contextFigures(s: UserSnapshot): Record<string, string> {
-  const day = buildDay(s.today, s.trainings, s.overrides, tg(s));
-  const c = dayConsumed(day);
+  if (s.planBlocked) {
+    const d = s.diary?.[s.today];
+    return d ? figs("consumido", d.consumed) : {};
+  }
+  const day = buildDay(s.today, s.trainings, s.overrides, tg(s), s.rules);
+  const c = consumedFor(s, s.today, day) ?? { kcal: 0, protein: 0, carbs: 0, fat: 0 };
   return {
     ...figs("objetivo", day.target),
     ...figs("consumido", c),
-    ...restantes(day.target, c),
+    ...restantes(day.target, c, s.diary?.[s.today]?.remainingKcal),
     ...figs("descanso", tg(s).descanso),
     tipo_dia: DAY_TYPE_LABEL[day.type].toLowerCase(),
     // Solo la causa (sin "es día de X porque"): la IA escribe «Hoy es {tipo_dia} porque {razon_tipo_dia}».
@@ -672,9 +828,10 @@ export function contextFigures(s: UserSnapshot): Record<string, string> {
 function restantes(
   t: { kcal: number; protein: number; carbs: number; fat: number },
   c: { kcal: number; protein: number; carbs: number; fat: number },
+  serverLeftKcal?: number | null,
 ) {
   return {
-    restante_kcal: kcal(t.kcal - c.kcal),
+    restante_kcal: kcal(serverLeftKcal ?? t.kcal - c.kcal),
     restante_proteina: g(Math.round(t.protein - c.protein)),
     restante_carbohidratos: g(Math.round(t.carbs - c.carbs)),
     restante_grasas: g(Math.round(t.fat - c.fat)),
@@ -683,8 +840,15 @@ function restantes(
 
 /** Contexto mínimo que va siempre con la pregunta (sin nombre, correo ni anamnesis). */
 export function dayContext(s: UserSnapshot) {
-  const day = buildDay(s.today, s.trainings, s.overrides, tg(s));
-  const c = dayConsumed(day);
+  if (s.planBlocked)
+    return {
+      hoy: s.today,
+      plan: "sin objetivos automáticos: los define su profesional de salud; no des metas de kcal ni proteína",
+      consumido_kcal: s.diary?.[s.today]?.consumed.kcal ?? null,
+      ...(s.rules?.summary.length ? { restricciones_alimentarias: s.rules.summary } : {}),
+    };
+  const day = buildDay(s.today, s.trainings, s.overrides, tg(s), s.rules);
+  const c = consumedFor(s, s.today, day) ?? { kcal: 0, protein: 0, carbs: 0, fat: 0 };
   return {
     hoy: s.today,
     tipo_de_dia: DAY_TYPE_LABEL[day.type],
@@ -698,5 +862,10 @@ export function dayContext(s: UserSnapshot) {
     ),
     tipo_si_no_entrena: DAY_TYPE_LABEL[dayTypeFor([])],
     por_que_este_tipo_de_dia: dayTypeReason(day, tg(s)).razon,
+    // Lo que la persona ve hoy en su minuta (la guardada si existe). La IA no inventa otros platos.
+    comidas_de_hoy: (savedDay(s, s.today)?.meals.map((x) => `${x.label}: ${x.title}`) ??
+      day.meals.map((x) => `${x.slot}: ${x.title}`)),
+    // Sin diagnósticos: solo qué alimentos no recomendar.
+    ...(s.rules?.summary.length ? { restricciones_alimentarias: s.rules.summary } : {}),
   };
 }

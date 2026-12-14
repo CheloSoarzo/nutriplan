@@ -1,6 +1,6 @@
 {
   "name": "eat4fun",
-  "version": "0.6.0",
+  "version": "1.0.0-rc.11",
   "private": true,
   "description": "eat4fun — prototipo con cuentas (Better Auth), PostgreSQL con RLS y asistente de IA (datos ficticios)",
   "scripts": {
@@ -17,7 +17,10 @@
     "prebuild": "node scripts/copy-ocr-assets.mjs",
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose stop postgres",
-    "db:migrate": "node scripts/db-migrate.mjs"
+    "db:migrate": "node scripts/db-migrate.mjs",
+    "db:retencion": "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f db/ops/retencion.sql",
+    "catalog:build": "node scripts/catalog-build.mjs",
+    "catalog:import": "node scripts/catalog-import.mjs"
   },
   "engines": {
     "node": ">=20.9"
@@ -27,16 +30,21 @@
     "better-auth": "^1.7.30",
     "lucide-react": "^1.89.0",
     "next": "^16.5.1",
+    "pdfkit": "^0.21.0",
     "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tesseract.js": "7.0.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "1.63.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.11",
+    "@types/pdfkit": "^0.17.7",
     "@types/pg": "^8.23.1",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "postcss": "^8.5.34",
