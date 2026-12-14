@@ -103,11 +103,17 @@ function create() {
           before: async (user) => {
             if (!signupAllowed(user.email, env))
               throw new APIError("FORBIDDEN", { message: CLOSED_MESSAGE });
+            // Beta privada (A6): con ACCESS_INVITE_ONLY=1 solo crean cuenta los correos invitados o de administración.
+            const { invitedOrAdmin } = await import("./beta");
+            if (!(await invitedOrAdmin(user.email, env)))
+              throw new APIError("FORBIDDEN", { message: CLOSED_MESSAGE });
           },
           // Métrica comercial (fase C4): solo el evento y un identificador cifrado; nunca el correo.
           after: async (user) => {
             const { recordEvent } = await import("./events");
             void recordEvent("cuenta_creada", user.id);
+            const { activateInvite } = await import("./beta");
+            await activateInvite(user.id, user.email).catch(() => {});
           },
         },
       },
@@ -118,6 +124,9 @@ function create() {
         storeToken: "hashed",
         sendMagicLink: async ({ email, url }) => {
           if (!signupAllowed(email, env))
+            throw new APIError("FORBIDDEN", { message: CLOSED_MESSAGE });
+          const { mayRequestLink } = await import("./beta");
+          if (!(await mayRequestLink(email, env)))
             throw new APIError("FORBIDDEN", { message: CLOSED_MESSAGE });
           await sendMagicLinkMail(email, url);
         },

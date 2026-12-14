@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 1.0.0-rc.1 · beta privada (A6)
+
+- Acceso solo por invitación con `ACCESS_INVITE_ONLY=1`: cupo de invitaciones vigentes (`ACCESS_BETA_MAX`, por defecto 20) controlado con bloqueo en la base; quien ya tiene cuenta sigue entrando; la invitación se marca activada al crear la cuenta (la prueba de `ACCESS_TRIAL_DAYS`, 5 días, corre desde ahí).
+- Migración 026: `app.beta_invite`, `app.beta_feedback` y nuevas acciones de auditoría (invitar, retirar invitación, extender prueba). El registro de auditoría no guarda correos invitados.
+- Mi cuenta: días restantes, evaluación breve al terminar (o el último día), reporte de errores y sugerencias; con la prueba terminada se conserva exportar y eliminar datos.
+- Administración: «Prueba +3 días» en Cuentas y panel Ajustes → Cuentas → Beta (invitados, registrados, activos 7 días, días de uso, consumo de IA, funciones más usadas, errores, sugerencias y evaluaciones), sin datos de perfil ni salud. Eventos nuevos `dia_activo` (una vez al día) y `asistente_usado`.
+- Página pública `/beta` con las condiciones de participación (no indexada).
+
 ## 1.0.0-rc.1 (cierre de A2 y A5, preparación de A6) — 13/12/2026
 
 Sin funcionalidades nuevas; **no desplegado**. Cobros reales bloqueados y `salesEnabled=false`.

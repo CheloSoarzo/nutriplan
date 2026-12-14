@@ -29,6 +29,11 @@ async function act(form: FormData) {
   if (what === "suspend") await changeAccess(id, { type: "suspend" }, actor);
   else if (what === "note") await changeAccess(id, { type: "note", note: String(form.get("note") ?? "") }, actor);
   else if (what === "forever") await changeAccess(id, { type: "activate", days: null }, actor);
+  else if (what.startsWith("prueba+")) {
+    const days = Number(what.slice(7));
+    if (Number.isInteger(days) && days > 0 && days <= 30) await changeAccess(id, { type: "extend_trial", days }, actor);
+    else await recordAdminAction({ actor, action: "extender_prueba", target: id, result: "rechazado", detail: { motivo: "dias_fuera_de_rango" } });
+  }
   else {
     const days = Number(what);
     if (Number.isFinite(days) && days > 0 && days <= 400) await changeAccess(id, { type: "activate", days }, actor);
@@ -85,7 +90,12 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
 
   return (
     <div>
-      <PageHeader title="Cuentas" subtitle="Administración" back="/ajustes" right={<Link href="/ajustes/cuentas/comercial" className="rounded-xl bg-surface-2 px-3 py-2 text-[13px] font-semibold">Modalidades</Link>} />
+      <PageHeader title="Cuentas" subtitle="Administración" back="/ajustes" right={
+          <div className="flex gap-2">
+            <Link href="/ajustes/cuentas/beta" className="rounded-xl bg-surface-2 px-3 py-2 text-[13px] font-semibold">Beta</Link>
+            <Link href="/ajustes/cuentas/comercial" className="rounded-xl bg-surface-2 px-3 py-2 text-[13px] font-semibold">Modalidades</Link>
+          </div>
+        } />
       <div className="grid grid-cols-3 gap-2 text-center" data-testid="admin-totales">
         {[
           [totals.accounts.total, "cuentas"],
@@ -149,6 +159,9 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
               </p>
               {a.state !== "admin" && (
                 <div className="flex flex-wrap gap-2">
+                  {(a.state === "trial" || a.state === "trial_over") && (
+                    <Btn id={a.id} what="prueba+3">Prueba +3 días</Btn>
+                  )}
                   <Btn id={a.id} what="30">+30 días</Btn>
                   <Btn id={a.id} what="90">+90 días</Btn>
                   <Btn id={a.id} what="forever">Sin vencimiento</Btn>
@@ -223,6 +236,9 @@ const AUDIT_LABEL: Record<string, string> = {
   pausar: "Pausar cuenta",
   editar_nota: "Editar nota",
   config_comercial: "Configuración comercial",
+  invitar_beta: "Invitar a la beta",
+  revocar_invitacion: "Retirar invitación",
+  extender_prueba: "Extender prueba",
 };
 
 const EVENT_LABEL: Record<string, string> = {

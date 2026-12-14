@@ -5,6 +5,8 @@ import { currentUser, enabledProviders } from "@/server/auth";
 import { devMailPageAllowed, mailMode } from "@/server/mail";
 import { SignInForm } from "./sign-in-form";
 import { CaptureInvite } from "@/components/pending-invite";
+import Link from "next/link";
+import { inviteOnly } from "@/server/beta";
 
 // Inicio de sesión (Etapa B): Google y enlace por correo. Apple aparece preparado, pero apagado.
 export default async function Entrar({
@@ -25,8 +27,8 @@ export default async function Entrar({
       </p>
       {error && (
         <p className="mt-4 rounded-3xl bg-surface-2 p-4 text-[14px] text-ink-2" role="alert">
-          No pudimos abrir tu cuenta. eat4fun está en prueba cerrada: si este
-          correo no tiene acceso todavía, pide que te agreguen.
+          No pudimos abrir tu cuenta. eat4fun está en beta privada: si este
+          correo no tiene invitación todavía, pide que te agreguen.
         </p>
       )}
       <SignInForm
@@ -34,6 +36,14 @@ export default async function Entrar({
         apple={on.apple}
         devMail={devMailPageAllowed() && mailMode() === "local"}
       />
+      {inviteOnly() && (
+        <p className="mt-6 text-center text-[13px] text-ink-3">
+          Beta privada solo por invitación.{" "}
+          <Link href="/beta" className="font-semibold text-accent-strong">
+            Condiciones de participación
+          </Link>
+        </p>
+      )}
     </main>
   );
 }

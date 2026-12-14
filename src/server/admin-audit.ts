@@ -5,7 +5,7 @@ import type { PoolClient } from "pg";
 import { db } from "./db";
 
 export type AuditActor = { id: string | null; label: string };
-export type AuditAction = "habilitar_dias" | "habilitar_sin_vencimiento" | "pausar" | "editar_nota" | "config_comercial";
+export type AuditAction = "habilitar_dias" | "habilitar_sin_vencimiento" | "pausar" | "editar_nota" | "config_comercial" | "invitar_beta" | "revocar_invitacion" | "extender_prueba";
 export type AuditResult = "ok" | "error" | "rechazado";
 type Scalar = string | number | boolean | null;
 
@@ -19,7 +19,7 @@ export function systemActor(name: string): AuditActor {
   return { id: null, label: `sistema:${name}` };
 }
 
-const DETAIL_KEYS = new Set(["estado_antes", "estado_despues", "vence_antes", "vence_despues", "dias", "version", "motivo", "nota_cambiada"]);
+const DETAIL_KEYS = new Set(["estado_antes", "estado_despues", "vence_antes", "vence_despues", "dias", "version", "motivo", "nota_cambiada", "prueba_antes", "prueba_despues", "vigentes", "cupo"]);
 
 /** Detalle acotado: solo claves conocidas y valores simples cortos. Lo demás se descarta. */
 export function auditDetail(input: Record<string, unknown>): Record<string, Scalar> {

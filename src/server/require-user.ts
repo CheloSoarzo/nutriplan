@@ -11,6 +11,7 @@ export async function requireUserPage(opts: { onboarding?: boolean } = {}) {
   if (!user) redirect("/entrar");
   const access = await getAccess(user);
   if (!access.allowed) redirect("/cuenta");
+  void import("./events").then((m) => m.recordActiveDay(user.id));
   if (opts.onboarding) {
     const ob = await getOnboarding(user.id);
     if (ob.next) redirect(ob.next);

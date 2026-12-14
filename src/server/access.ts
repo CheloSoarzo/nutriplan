@@ -54,11 +54,12 @@ export type AccountListItem = {
 
 export type AccessAction =
   | { type: "activate"; days: number | null }
+  | { type: "extend_trial"; days: number }
   | { type: "suspend" }
   | { type: "note"; note: string };
 
 const ACTION_NAME = (a: AccessAction): AuditAction =>
-  a.type === "suspend" ? "pausar" : a.type === "note" ? "editar_nota" : a.days == null ? "habilitar_sin_vencimiento" : "habilitar_dias";
+  a.type === "extend_trial" ? "extender_prueba" : a.type === "suspend" ? "pausar" : a.type === "note" ? "editar_nota" : a.days == null ? "habilitar_sin_vencimiento" : "habilitar_dias";
 
 /**
  * Cambia la habilitación de una cuenta y deja registro en app.admin_audit (fase E) en la misma transacción.
@@ -66,7 +67,7 @@ const ACTION_NAME = (a: AccessAction): AuditAction =>
  */
 export async function changeAccess(userId: string, action: AccessAction, by: AuditActor) {
   const name = ACTION_NAME(action);
-  const days = action.type === "activate" ? action.days : undefined;
+  const days = action.type === "activate" || action.type === "extend_trial" ? action.days : undefined;
   let before: Row;
   try {
     before = await ensureRow(userId);
@@ -77,8 +78,18 @@ export async function changeAccess(userId: string, action: AccessAction, by: Aud
   const c = await db().connect();
   try {
     await c.query("begin");
-    let after: { status: string; paid_until: Date | null } | undefined;
-    if (action.type === "activate") {
+    let after: { status: string; paid_until: Date | null; trial_ends_at?: Date | null } | undefined;
+    if (action.type === "extend_trial") {
+      // Beta: extensión manual excepcional. Suma días desde el fin vigente de la prueba o desde hoy si ya terminó.
+      // Una cuenta pausada sigue pausada (la extensión no la reactiva).
+      const until = extendPaid(before.trial_ends_at, action.days);
+      after = (
+        await c.query(
+          "update app.account_access set trial_ends_at = $2, updated_at = now(), updated_by = $3 where user_id = $1 returning status, paid_until, trial_ends_at",
+          [userId, until, by.label],
+        )
+      ).rows[0];
+    } else if (action.type === "activate") {
       const paid = action.days == null ? null : extendPaid(before.status === "active" ? before.paid_until : null, action.days);
       after = (
         await c.query(
@@ -113,6 +124,8 @@ export async function changeAccess(userId: string, action: AccessAction, by: Aud
           estado_despues: after?.status ?? null,
           vence_antes: before.paid_until,
           vence_despues: after?.paid_until ?? null,
+          prueba_antes: action.type === "extend_trial" ? before.trial_ends_at : undefined,
+          prueba_despues: action.type === "extend_trial" ? (after?.trial_ends_at ?? null) : undefined,
           dias: days,
           nota_cambiada: action.type === "note" ? true : undefined,
         },

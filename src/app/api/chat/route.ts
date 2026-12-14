@@ -52,6 +52,7 @@ export async function POST(request: Request) {
   const denied = await accessDenied(user);
   if (denied) return denied;
   const userId = user.id;
+  void import("@/server/events").then((m) => m.recordEvent("asistente_usado", userId));
   const fileStore = await userStore();
   let body: Body;
   try {

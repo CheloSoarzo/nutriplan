@@ -107,7 +107,7 @@ export function SignInForm({
           </Button>
           {state === "closed" && (
             <p className="text-[13px] text-ink-2" role="alert">
-              eat4fun está en prueba cerrada y este correo aún no tiene acceso.
+              eat4fun está en beta privada y este correo aún no tiene invitación. Si te invitaron, usa el mismo correo de la invitación.
             </p>
           )}
           {state === "error" && (
