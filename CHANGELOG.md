@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 1.0.0-rc.11 · Hoy y Plan simples
+
+- Hoy: un solo número a la vista (kcal que quedan) con una barra; lo comido y los macros, al tocar.
+- Hoy: las comidas justo debajo, cada una con un check que la registra de un toque; «Comí otra cosa» para lo demás.
+- Hoy: sin botones repetidos («Registrar comida», «Ver diario»); el asistente va después de las comidas.
+- Plan: los días y los platos (nombre y kcal); ingredientes, preparación y «Cambiar» al abrir el plato.
+- Plan: descargar, nueva minuta, compras, meal prep, juntos y «¿Cambió tu día?» en una fila al final.
+
 ## 1.0.0-rc.10 · sin cajas amarillas
 
 - Hoy y Plan ya no muestran «Hoy queda distinto a tu referencia…» (era información sin acción).

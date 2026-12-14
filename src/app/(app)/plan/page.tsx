@@ -6,10 +6,10 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { usePrototype } from "@/components/prototype-provider";
 import { AddTraining } from "@/components/add-training";
-import { ChefHat, ChevronLeft, ChevronRight, Download, Dumbbell, Lock, Moon, Plus, ShoppingCart, Sparkles, Users } from "lucide-react";
+import { ChefHat, ChevronLeft, ChevronRight, Download, Dumbbell, LifeBuoy, Lock, Moon, Plus, ShoppingCart, Sparkles, Users } from "lucide-react";
 import { Card, PageHeader, Segmented, cx } from "@/components/ui";
 import { ProfileNotice } from "@/components/profile-notice";
-import { MealCard } from "@/components/meal-card";
+import { MealRow } from "@/components/meal-card";
 import { FuelSteps } from "@/components/fuel-steps";
 import { fuelPlan } from "@/core/sport-fuel";
 import { DAY_TYPE_LABEL, formatNumber } from "@/core/nutrition";
@@ -20,7 +20,6 @@ import { shortDate } from "@/lib/format";
 import { addDays } from "@/core/dates";
 import { currentWeight } from "@/lib/body-now";
 import { getPlan, toPlanDay } from "@/components/plan-client";
-import { RealLifeEntry } from "@/components/real-life-entry";
 
 // Pantalla 5 — Minuta semanal
 export default function Plan() {
@@ -60,7 +59,7 @@ function Minuta() {
 
   return (
     <div>
-      <PageHeader title="Plan" subtitle={`Semana del ${shortDate(week[0].date)} al ${shortDate(week[6].date)}`} />
+      <PageHeader title="Plan" />
       <Segmented
         active="/plan"
         items={[
@@ -76,47 +75,22 @@ function Minuta() {
       <>
       <ProfileNotice />
       {qr && <p className="mt-3 rounded-2xl bg-surface-2 p-3 text-[13px] text-ink-2" data-testid="qr-aviso">{qr.text}</p>}
-      <RealLifeEntry />
 
-      {day.persisted ? (
-        // «Plan simple» (14/12): la minuta guardada en una línea y sus acciones como enlaces, sin tarjetas extra.
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
-          <p className="mr-auto text-ink-3">
-            Tu minuta guardada · <span>Versión {day.persisted.version}</span>
-            {day.persisted.status === "aviso" ? " · revisa este día" : ""}
-          </p>
-          <Link href={`/plan/descargar?minuta=${day.persisted.planId}`} className="inline-flex h-10 items-center gap-1 font-semibold text-accent-strong">
-            <Download className="size-4" /> Descargar
-          </Link>
-          <Link href="/plan/generar" className="inline-flex h-10 items-center font-semibold text-accent-strong">Nueva minuta</Link>
-          <Link href="/plan/minutas" className="inline-flex h-10 items-center text-ink-2">Mis minutas</Link>
-        </div>
-      ) : (
-        plansReady && (
-          <Link href="/plan/generar" className="mt-3 flex h-12 items-center justify-center gap-2 rounded-2xl bg-accent text-[15px] font-semibold text-accent-ink">
-            <Sparkles className="size-4" /> Generar mi minuta
-          </Link>
-        )
+      {!day.persisted && plansReady && (
+        <Link href="/plan/generar" className="mt-3 flex h-12 items-center justify-center gap-2 rounded-2xl bg-accent text-[15px] font-semibold text-accent-ink">
+          <Sparkles className="size-4" /> Generar mi minuta
+        </Link>
       )}
 
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        <Link href="/compras" className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-surface-2 px-2 text-[13px] font-semibold">
-          <ShoppingCart className="size-4 shrink-0" /> Compras
+      <div className="mt-4 flex items-center justify-between text-[13px]">
+        <Link href={`/plan?dia=${addDays(week[0].date, -7)}`} className="grid size-10 place-items-center rounded-full text-ink-2" aria-label="Semana anterior">
+          <ChevronLeft className="size-5" />
         </Link>
-        <Link href="/meal-prep" className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-surface-2 px-2 text-[13px] font-semibold">
-          <ChefHat className="size-4 shrink-0" /> Meal prep
-        </Link>
-        <Link href="/juntos" data-testid="enlace-juntos" aria-label="Comamos juntos (pareja o familia)" className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-surface-2 px-2 text-[13px] font-semibold">
-          <Users className="size-4 shrink-0" /> Juntos
-        </Link>
-      </div>
-
-      <div className="mt-4 flex items-center justify-between text-[13px] font-semibold">
-        <Link href={`/plan?dia=${addDays(week[0].date, -7)}`} className="flex h-10 items-center gap-1 text-ink-2" aria-label="Semana anterior">
-          <ChevronLeft className="size-4" /> Semana anterior
-        </Link>
-        <Link href={`/plan?dia=${addDays(week[0].date, 7)}`} className="flex h-10 items-center gap-1 text-ink-2" aria-label="Semana siguiente">
-          Semana siguiente <ChevronRight className="size-4" />
+        <p className="font-semibold text-ink-2">
+          {shortDate(week[0].date)} – {shortDate(week[6].date)}
+        </p>
+        <Link href={`/plan?dia=${addDays(week[0].date, 7)}`} className="grid size-10 place-items-center rounded-full text-ink-2" aria-label="Semana siguiente">
+          <ChevronRight className="size-5" />
         </Link>
       </div>
       <div className="no-scrollbar relative -mx-5 mt-1 flex gap-2 overflow-x-auto px-5">
@@ -185,16 +159,52 @@ function Minuta() {
         </p>
       )}
 
-      <div className="mt-3 space-y-2">
+      {/* «Plan simple»: cada plato en una fila (nombre y kcal); al tocarlo se abren ingredientes, preparación y «Cambiar». */}
+      <Card className="mt-2 divide-y divide-line p-0">
         {day.meals.map((m) => (
-          <MealCard key={m.id} meal={m} showSwap />
+          <MealRow key={m.id} meal={{ ...m, status: undefined }} />
         ))}
-      </div>
+      </Card>
       {day.meals.some((m) => m.persisted?.locked) && (
         <p className="mt-2 flex items-center gap-1 px-1 text-[12px] text-ink-3">
           <Lock className="size-3" /> Las comidas bloqueadas se mantienen al regenerar.
         </p>
       )}
+
+      {/* Lo secundario, al final: la minuta guardada y una fila con lo demás (descargar, compras, juntos, días que cambian). */}
+      {day.persisted && (
+        <p className="mt-5 px-1 text-[12px] text-ink-3">
+          Tu minuta guardada · <span>Versión {day.persisted.version}</span>
+          {day.persisted.status === "aviso" ? " · revisa este día" : ""}
+        </p>
+      )}
+      <div className="no-scrollbar -mx-5 mt-2 flex gap-2 overflow-x-auto px-5 pb-1">
+        {day.persisted && (
+          <>
+            <Link href={`/plan/descargar?minuta=${day.persisted.planId}`} className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-3.5 text-[13px] font-semibold">
+              <Download className="size-4" /> Descargar
+            </Link>
+            <Link href="/plan/generar" className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-3.5 text-[13px] font-semibold">
+              <Sparkles className="size-4" /> Nueva minuta
+            </Link>
+            <Link href="/plan/minutas" className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-3.5 text-[13px] font-semibold">
+              Mis minutas
+            </Link>
+          </>
+        )}
+        <Link href="/compras" className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-3.5 text-[13px] font-semibold">
+          <ShoppingCart className="size-4" /> Compras
+        </Link>
+        <Link href="/meal-prep" className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-3.5 text-[13px] font-semibold">
+          <ChefHat className="size-4" /> Meal prep
+        </Link>
+        <Link href="/juntos" data-testid="enlace-juntos" aria-label="Comamos juntos (pareja o familia)" className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-3.5 text-[13px] font-semibold">
+          <Users className="size-4" /> Juntos
+        </Link>
+        <Link href="/vida-real" data-testid="entrada-vida-real" className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-3.5 text-[13px] font-semibold">
+          <LifeBuoy className="size-4" /> ¿Cambió tu día?
+        </Link>
+      </div>
       </>
       )}
     </div>

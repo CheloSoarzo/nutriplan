@@ -117,19 +117,20 @@ export function DayBar({ day, loading, error }: { day: DaySummary | null; loadin
               <b className="tabular text-[22px] font-semibold">{formatNumber(Math.round(consumed.kcal))}</b> <span className="text-ink-2">kcal registradas</span>
             </p>
           )}
-          <p className="tabular shrink-0 text-[12px] text-ink-3" data-testid="consumido">
-            {formatNumber(Math.round(consumed.kcal))}
-            {target ? ` de ${formatNumber(target.kcal)} kcal` : " kcal"}
-          </p>
         </div>
         {target && (
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden>
             <div className={cx("h-full rounded-full", exceeded ? "bg-fat" : "bg-accent")} style={{ width: `${pct}%` }} />
           </div>
         )}
-        <span className="mt-1.5 block text-[12px] text-ink-3">{open ? "Ocultar detalle" : "Ver proteína, carbohidratos y grasas"}</span>
+        <span className="mt-1.5 block text-[12px] text-ink-3">{open ? "Ocultar detalle" : "Ver detalle"}</span>
       </button>
-      {open && <div className="mt-3">{target ? <MacroBars value={consumed} target={target} /> : <MacroInline m={consumed} />}</div>}
+      {/* Un solo número a la vista (lo que queda); lo comido y los macros, al tocar. */}
+      <p className={cx("tabular text-[13px] text-ink-2", open ? "mt-3" : "sr-only")} data-testid="consumido">
+        Comiste {formatNumber(Math.round(consumed.kcal))}
+        {target ? ` de ${formatNumber(target.kcal)} kcal` : " kcal"}
+      </p>
+      {open && <div className="mt-2">{target ? <MacroBars value={consumed} target={target} /> : <MacroInline m={consumed} />}</div>}
       {loading && <Loader2 className="mt-1 size-4 animate-spin text-ink-3" aria-label="Actualizando" />}
     </Card>
   );

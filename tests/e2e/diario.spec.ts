@@ -25,7 +25,7 @@ test("registro manual: buscar, ajustar, guardar; Hoy y el diario lo descuentan a
   expect(before.balance.consumed.kcal).toBe(0);
   await page.goto("/hoy");
   await expect(page.getByTestId("consumido")).toContainText("0");
-  await expect(page.getByTestId("consumido")).toContainText(/^0 de /);
+  await expect(page.getByTestId("consumido")).toContainText(/Comiste 0 de /);
   await expect(page.getByText(/El diario de comidas llega/)).toHaveCount(0);
   await page.goto("/registro");
   await page.getByRole("link", { name: "Buscar alimentos y registrar a mano" }).click();
@@ -116,7 +116,7 @@ test("Hoy: un toque en el check registra la comida del plan, una sola vez", asyn
   expect(d.meals[0].plannedMealId).toBeTruthy();
   await expect(page.getByTestId("consumido")).toContainText(String(Math.round(d.meals[0].totals.kcal)).replace(/\B(?=(\d{3})+(?!\d))/g, "."));
   // El detalle de macros está a un toque, no a la vista.
-  await expect(page.getByText("Ver proteína, carbohidratos y grasas")).toBeVisible();
+  await expect(page.getByText("Ver detalle", { exact: true })).toBeVisible();
   await page.getByTestId("balance").getByRole("button").first().click();
   await expect(page.getByText("Ocultar detalle")).toBeVisible();
 });

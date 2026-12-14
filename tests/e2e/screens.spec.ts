@@ -229,15 +229,14 @@ test("flujo: el asistente está en el dashboard, después de las comidas, y resp
   await expect(page.getByRole("link", { name: "Abrir asistente" })).toBeVisible();
 });
 
-test("flujo: ingredientes se expanden y contraen sin salir de la pantalla", async ({ page }) => {
+test("flujo: en Plan cada plato es una fila; al tocarlo se ven sus ingredientes", async ({ page }) => {
+  // «Plan simple» (14/12): la lista no despliega ingredientes ni macros; el detalle del plato los muestra.
   await page.goto("/plan");
   await page.waitForLoadState("networkidle");
-  const toggle = page.getByRole("button", { name: /Ingredientes \(/ }).first();
-  await toggle.click();
-  await expect(page.getByRole("button", { name: "Ocultar ingredientes" })).toHaveAttribute("aria-expanded", "true");
-  await expect(page).toHaveURL(/\/plan$/);
-  await page.getByRole("button", { name: "Ocultar ingredientes" }).click();
-  await expect(page.getByRole("button", { name: "Ocultar ingredientes" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Ingredientes \(/ })).toHaveCount(0);
+  await page.locator('a[href^="/comida/"]').first().click();
+  await expect(page).toHaveURL(/\/comida\//);
+  await expect(page.getByText(/ingredientes/i).first()).toBeVisible();
 });
 
 test("flujo: una tirada larga cambia el objetivo, la minuta y la alimentación durante", async ({ page }) => {
