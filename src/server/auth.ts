@@ -153,7 +153,10 @@ function create() {
           }
           const { checkLinkRequest } = await import("./signup-guard");
           const g = await checkLinkRequest(email, ctxHeaders(ctx), env);
-          if (!g.ok) throw new APIError("TOO_MANY_REQUESTS", { message: LIMIT_MESSAGE });
+          if (!g.ok)
+            throw g.reason === "desechable"
+              ? new APIError("FORBIDDEN", { message: DISPOSABLE_MESSAGE })
+              : new APIError("TOO_MANY_REQUESTS", { message: LIMIT_MESSAGE });
           await sendMagicLinkMail(email, url);
         },
       }),

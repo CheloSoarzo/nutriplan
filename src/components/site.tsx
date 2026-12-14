@@ -18,7 +18,7 @@ export function SiteHeader() {
         Saltar al contenido
       </a>
       <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-6 px-5 md:px-8">
-        <Link href="/" aria-label="eat4fun, inicio" className="shrink-0">
+        <Link href="/" aria-label="eat4fun beta, inicio" className="shrink-0">
           <Logo size={28} />
         </Link>
         <nav aria-label="Sitio" className="hidden flex-1 items-center justify-center gap-1 lg:flex">

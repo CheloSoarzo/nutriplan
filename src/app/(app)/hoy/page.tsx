@@ -1,5 +1,6 @@
 "use client";
 
+import { BetaBadge } from "@/components/logo";
 import { useToday } from "@/components/use-today";
 import Link from "next/link";
 import { useState } from "react";
@@ -53,6 +54,7 @@ export default function Hoy() {
       <div className="min-w-0">
       <div className="flex items-center justify-between">
         <p className="text-[13px] font-medium text-ink-3">{weekdayDate(TODAY)}</p>
+        <BetaBadge />
       </div>
       <h1 className="mt-0.5 text-[22px] font-semibold leading-tight tracking-tight">{render("saludo", profile, {}, { variant: Number(TODAY.slice(8)) })}</h1>
 

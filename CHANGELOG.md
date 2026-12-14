@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 1.0.0-rc.3 · marca beta
+
+- eat4fun se identifica como versión beta: insignia «Beta» junto al logo (sitio, barra lateral, Mi cuenta) y en Hoy.
+- Los correos desechables se rechazan ya al pedir el enlace (antes, solo al crear la cuenta), sin gastar envíos.
+- Pruebas: los topes antiabuso diarios no aplican en la suite (vitest y Playwright crean muchas cuentas desde la misma máquina).
+
 ## 1.0.0-rc.2 · apertura pública
 
 - Registro abierto (con `ACCESS_INVITE_ONLY` vacío): 5 días gratis desde la creación de la cuenta y una sola prueba por persona. Se guarda una huella HMAC del correo normalizado (Gmail sin puntos ni «+etiqueta»), que se conserva aunque se elimine la cuenta. Migración 027 (`trial_ledger`, `signup_attempt`).

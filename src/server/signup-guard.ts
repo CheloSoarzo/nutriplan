@@ -107,6 +107,11 @@ export type GuardResult = { ok: true } | { ok: false; reason: Exclude<SignupOutc
 export async function checkLinkRequest(email: string, headers: Hdrs, env: Env = process.env): Promise<GuardResult> {
   if (!hasDatabase()) return { ok: true };
   const ip = clientIp(headers);
+  // Correo desechable: se rechaza ya al pedir el enlace (no se gasta un envío de correo).
+  if (isDisposable(email, env)) {
+    await recordAttempt("desechable", { ip, email });
+    return { ok: false, reason: "desechable" };
+  }
   const lim = signupLimits(env);
   const eh = emailHash(email);
   const ih = ipHash(ip);

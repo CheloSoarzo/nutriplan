@@ -47,6 +47,7 @@ suite("registro público contra la base", () => {
     expect(await checkLinkRequest(`l1_${T}@ejemplo.cl`, hdr(`10.8.${T % 200}.2`), env)).toEqual({ ok: false, reason: "limite_correo" });
     expect((await checkLinkRequest(`l2_${T}@ejemplo.cl`, hdr(ip), env)).ok).toBe(true);
     expect(await checkLinkRequest(`l3_${T}@ejemplo.cl`, hdr(ip), env)).toEqual({ ok: false, reason: "limite_ip" });
+    expect(await checkLinkRequest("x@yopmail.com", hdr(`10.4.${T % 200}.9`), env)).toEqual({ ok: false, reason: "desechable" });
     const rows = await db().query("select ip_hash, email_hash from app.signup_attempt order by id desc limit 5");
     expect(JSON.stringify(rows.rows)).not.toContain(ip);
     expect(JSON.stringify(rows.rows)).not.toContain("@ejemplo.cl");

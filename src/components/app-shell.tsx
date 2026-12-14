@@ -117,7 +117,7 @@ function Sidebar({ path }: { path: string }) {
       className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-surface lg:flex"
     >
       <div className="flex h-[var(--topbar-h)] items-center px-4 xl:px-5">
-        <Link href="/hoy" aria-label="eat4fun, ir al resumen" className="hidden xl:inline-flex">
+        <Link href="/hoy" aria-label="eat4fun beta, ir al resumen" className="hidden xl:inline-flex">
           <Logo size={26} />
         </Link>
         <Link href="/hoy" aria-label="eat4fun, ir al resumen" className="mx-auto grid size-10 place-items-center rounded-control bg-ink text-[15px] font-bold text-accent xl:hidden">
