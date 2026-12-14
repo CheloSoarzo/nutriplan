@@ -283,6 +283,7 @@ test("flujo: cerrar sesión limpia el teléfono; la cuenta conserva su memoria",
   await expect(page.getByText(/Lo recordaré: palta/)).toBeVisible();
   const email = await page.evaluate(async () => (await (await fetch("/api/auth/get-session")).json())?.user?.email as string);
   await page.goto("/ajustes");
+  await page.waitForLoadState("networkidle"); // WebKit: un toque antes de hidratar se pierde (COMPATIBILIDAD_NAVEGADORES.md)
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page).toHaveURL(/\/entrar$/);
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("np-")).length)).toBe(0);
