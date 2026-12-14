@@ -446,7 +446,18 @@ export function recipeCost(r: Recipe, foods: Catalog, prices: Record<string, num
 
 type DayState = { proteins: Set<string>; foods: Set<string> };
 
-function score(r: Recipe, slot: SlotKey, ctx: Context, used: Map<string, number>, dayIdx: number, today: DayState, rand: () => number, week: Set<string>) {
+/** Tipo de plato para la variedad: la primera palabra del nombre («Cazuela», «Lentejas», «Charquicán»). */
+export function familyKey(r: Pick<Recipe, "nombre">): string {
+  const w = r.nombre.trim().split(/\s+/)[0] ?? "";
+  return "fam:" + w.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+/** Sopas y caldos (cazuela, carbonada, crema…): como mucho dos por semana mientras haya alternativas. */
+export function isSoup(r: Pick<Recipe, "nombre">): boolean {
+  return /^(cazuela|carbonada|sopa|crema|caldo|ajiaco|valdiviano|chupe|consom)/.test(familyKey(r).slice(4));
+}
+
+function score(r: Recipe, slot: SlotKey, ctx: Context, used: Map<string, number>, dayIdx: number, today: DayState, rand: () => number, week: Set<string>, soupDays: number[] = []) {
   let s = rand() * 1.2;
   const pantry = new Set(ctx.options.pantry ?? []);
   for (const i of r.ingredientes) {
@@ -465,9 +476,19 @@ function score(r: Recipe, slot: SlotKey, ctx: Context, used: Map<string, number>
   if (budget === "medio" && r.costo === "alto") s -= 0.5;
   const cost = budget === "bajo" ? recipeCost(r, ctx.foods, ctx.options.prices) : null;
   if (cost != null) s -= cost / 1500;
-  const window = ctx.options.variety === "poca" ? 1 : ctx.options.variety === "media" ? 3 : 7;
+  // Variedad entre días: el mismo plato no vuelve dentro de la ventana (media: una semana) y el mismo tipo de plato
+  // («Cazuela de ave» y «Cazuela de vacuno») tampoco se acerca demasiado. Con variedad baja sí se repite (cocinar en lote).
+  const window = ctx.options.variety === "poca" ? 1 : ctx.options.variety === "media" ? 7 : 14;
   const last = used.get(r.id);
-  if (last !== undefined && dayIdx - last < window) s -= 4;
+  if (last !== undefined && dayIdx - last < window) s -= 4 + (window - (dayIdx - last)) * 0.3;
+  const famWindow = ctx.options.variety === "poca" ? 0 : ctx.options.variety === "media" ? 3 : 5;
+  const famLast = used.get(familyKey(r));
+  if (famLast !== undefined && dayIdx - famLast < famWindow) s -= famLast === dayIdx ? 3 : 2.5;
+  if (ctx.options.variety !== "poca" && isSoup(r)) {
+    const recent = soupDays.filter((d) => dayIdx - d < 7).length;
+    if (recent >= 2) s -= 3.5;
+    else if (recent === 1 && soupDays.includes(dayIdx)) s -= 3;
+  }
   if (ctx.options.variety === "poca" && last !== undefined && dayIdx - last === 1 && r.lotes) s += 1; // cocinar una vez, comer dos
   if (today.proteins.has(r.proteina) && r.proteina !== "ninguna") s -= 1.5;
   const shifts = ctx.lifestyle.shifts;
@@ -637,7 +658,17 @@ export function generatePlan(input: GenerateInput, book: RecipeBook, foods: Cata
 
   const used = new Map<string, number>();
   const weekFoods = new Set<string>();
-  (input.history ?? []).forEach((day, i) => day.forEach((id) => used.set(id, i - (input.history?.length ?? 0))));
+  const byId = new Map(book.recetas.map((r) => [r.id, r]));
+  const soupDays: number[] = [];
+  (input.history ?? []).forEach((day, i) =>
+    day.forEach((id) => {
+      const at = i - (input.history?.length ?? 0);
+      used.set(id, at);
+      const r = byId.get(id);
+      if (r) used.set(familyKey(r), at);
+      if (r && isSoup(r)) soupDays.push(at);
+    }),
+  );
   const days: PlanDayOut[] = [];
   input.dates.forEach((date, dayIdx) => {
     const ofDay = input.trainings.filter((t) => t.date === date).sort((a, b) => a.time.localeCompare(b.time));
@@ -665,7 +696,7 @@ export function generatePlan(input: GenerateInput, book: RecipeBook, foods: Cata
         }
         const moment: Moment = s.slot === "post" ? "colacion" : s.slot;
         const list = candidatesFor(moment, ctx).filter((r) => !todayIds.has(r.id));
-        const ranked = list.map((r) => ({ r, s: score(r, s.slot, ctx, used, dayIdx, today, rand, weekFoods) })).sort((a, b) => b.s - a.s);
+        const ranked = list.map((r) => ({ r, s: score(r, s.slot, ctx, used, dayIdx, today, rand, weekFoods, soupDays) })).sort((a, b) => b.s - a.s);
         if (!ranked.length) return;
         const r = ranked[0].r;
         today.proteins.add(r.proteina);
@@ -682,7 +713,13 @@ export function generatePlan(input: GenerateInput, book: RecipeBook, foods: Cata
       if (err < 0.12) break;
     }
     const meals = best!.meals.map((m, i) => ({ ...m, idx: i }));
-    for (const m of meals) if (m.recipeId) used.set(m.recipeId, dayIdx);
+    for (const m of meals)
+      if (m.recipeId) {
+        used.set(m.recipeId, dayIdx);
+        const r = byId.get(m.recipeId);
+        if (r) used.set(familyKey(r), dayIdx);
+        if (r && isSoup(r)) soupDays.push(dayIdx);
+      }
     for (const m of meals) for (const i of m.items) weekFoods.add(i.foodId);
     const totals = totalsOf(meals.flatMap((m) => m.items));
     const issues = dayProblems(totals, target);

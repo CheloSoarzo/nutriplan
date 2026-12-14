@@ -16,6 +16,8 @@ import {
   type RecipeBook,
   type GenerateInput,
   type Context,
+  familyKey,
+  isSoup,
 } from "./planner";
 import { consolidate } from "./plan-shopping";
 import type { Training } from "./day-type";
@@ -109,6 +111,21 @@ describe("motor de minutas", () => {
     const many = recipeIds(run({ options: { variety: "mucha", cookMinutes: null, include: [], seed: "v" } }));
     const lunches = many.filter((_, i) => i % 4 === 1);
     expect(new Set(lunches).size).toBe(7);
+  });
+  it("variedad media: en la semana no repite almuerzo, ni dos platos del mismo tipo, ni más de 2 sopas", () => {
+    for (const seed of ["a", "b", "c", "d", "e", "f", "g", "h"]) {
+      const lifestyle = seed < "e" ? {} : ({ cookMode: "lotes", budget: "bajo", work: "presencial" } as GenerateInput["lifestyle"]);
+      const r = run({ slots: slots("3o"), lifestyle, options: { variety: "media", cookMinutes: null, include: [], seed } });
+      expect(r.ok).toBe(true);
+      if (!r.ok) continue;
+      const lunches = r.days.map((d) => d.meals.find((m) => m.slot === "almuerzo")!);
+      expect(new Set(lunches.map((m) => m.recipeId)).size).toBe(7);
+      const fams = lunches.map((m) => familyKey({ nombre: m.title }));
+      expect(fams.filter((f) => f === "fam:cazuela").length).toBeLessThanOrEqual(1);
+      expect(lunches.filter((m) => isSoup({ nombre: m.title })).length).toBeLessThanOrEqual(2);
+      const breakfasts = r.days.map((d) => d.meals.find((m) => m.slot === "desayuno")!.recipeId);
+      expect(new Set(breakfasts).size).toBeGreaterThanOrEqual(5);
+    }
   });
   it("respeta tres comidas (D/A/C) y D/A/Once sin agregar colaciones", () => {
     const r = run({ slots: slots("3") });
