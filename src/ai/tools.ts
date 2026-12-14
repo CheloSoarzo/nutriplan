@@ -439,13 +439,16 @@ export function runTool(
           };
         })
         .sort((x, y) => x.dev - y.dev);
+      // Lo que la persona nombra: primero el título exacto; si no, la opción que comparte más palabras con su pedido
+      // (antes bastaba una palabra, y «Pollo con quinoa» podía elegir «Pollo al horno»).
+      const words = (t: string) => norm(t).split(/\s+/).filter((w) => w.length > 3);
+      const overlap = (t: string) => words(t).filter((w) => pref.includes(w)).length;
       const wanted = pref
-        ? fitted.find((f) =>
-            f.o.title
-              .toLowerCase()
-              .split(" ")
-              .some((w) => w.length > 3 && pref.includes(w)),
-          )
+        ? (fitted.find((f) => norm(f.o.title) === pref) ??
+          fitted
+            .map((f) => ({ f, n: overlap(f.o.title) }))
+            .filter((x) => x.n > 0)
+            .sort((a, b) => b.n - a.n)[0]?.f)
         : undefined;
       const pick = /\botra\b/.test(pref)
         ? (fitted[1] ?? fitted[0])

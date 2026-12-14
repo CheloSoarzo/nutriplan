@@ -18,6 +18,7 @@ import { hasDatabase } from "@/server/db";
 import { buildSnapshot } from "@/server/snapshot";
 import { consentDenied } from "@/server/api-guard";
 import { localDate } from "@/core/dates";
+import { todaysConversation } from "@/server/conversation-day";
 
 type Body = {
   message: string;
@@ -150,7 +151,7 @@ async function answer(
   const fileStore = await userStore();
   const [memory, conversation] = await Promise.all([
     fileStore.getMemory(userId),
-    fileStore.getConversation(userId),
+    todaysConversation(fileStore, userId),
   ]);
   // En el historial queda solo el texto; la foto nunca se guarda (D28).
   const stored = image ? `📷 ${message}` : message;
@@ -238,7 +239,7 @@ export async function GET(request: Request) {
   const userId = user.id;
   const fileStore = await userStore();
   const p = await getProvider();
-  const turns = await fileStore.getConversation(userId);
+  const turns = await todaysConversation(fileStore, userId);
   const env = process.env;
   return privateJson(
     {

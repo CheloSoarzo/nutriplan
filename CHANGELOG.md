@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 1.0.0-rc.4 · la app se renueva al volver
+
+- La conversación con el asistente es del día: si el último mensaje es de un día anterior (hora de Chile), al abrir la app o al escribir se empieza una nueva. La memoria del asistente se conserva.
+- Al volver a abrir eat4fun (sobre todo instalada, que el teléfono deja suspendida), si cambió el día o pasaron más de 4 horas, la app se recarga para mostrar el día de hoy.
+- Cambio de comida: cuando la persona nombra un plato, se elige el título exacto o el de más palabras en común (antes bastaba una palabra).
+
 ## 1.0.0-rc.3 · marca beta
 
 - eat4fun se identifica como versión beta: insignia «Beta» junto al logo (sitio, barra lateral, Mi cuenta) y en Hoy.
