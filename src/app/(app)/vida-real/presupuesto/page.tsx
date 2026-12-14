@@ -2,7 +2,7 @@
 
 // «Ando corto de plata» (C3): presupuesto en CLP, precios que la persona ingresa (nunca inventados) y una minuta
 // más económica con vista previa. Las alergias y restricciones no se sacrifican por precio.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Trash2 } from "lucide-react";
 import { Card, PageHeader, SectionTitle } from "@/components/ui";
@@ -36,8 +36,12 @@ export default function Presupuesto() {
   const [store, setStore] = useState("");
   const [regen, setRegen] = useState(false);
 
+  // Solo aplica la última carga: una respuesta vieja (p. ej. la inicial, antes de guardar el presupuesto) no pisa la nueva.
+  const seq = useRef(0);
   const load = useCallback(async () => {
+    const n = ++seq.current;
     const r = await getPrices();
+    if (n !== seq.current) return;
     if (r.ok) {
       setBudget(r.budget);
       setPrices(r.prices);
@@ -47,6 +51,7 @@ export default function Presupuesto() {
       }
     }
     const s = await getShopping();
+    if (n !== seq.current) return;
     if (s.ok) setCheck(s.cost?.check ?? null);
   }, []);
   useEffect(() => void load(), [load]);
