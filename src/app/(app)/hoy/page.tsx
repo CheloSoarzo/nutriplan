@@ -4,23 +4,22 @@ import { BetaBadge } from "@/components/logo";
 import { useToday } from "@/components/use-today";
 import Link from "next/link";
 import { useState } from "react";
-import { Camera, Clock, Droplets, Dumbbell, Flag, Mic, Moon, Plus, Trash2, Type } from "lucide-react";
+import { Camera, Dumbbell, Flag, Moon, Plus, Trash2 } from "lucide-react";
 import { usePrototype, useDay } from "@/components/prototype-provider";
 import { AddTraining } from "@/components/add-training";
-import { Card, Chip, MacroBars, Ring, SectionTitle, cx } from "@/components/ui";
+import { Card, SectionTitle } from "@/components/ui";
 import { ProfileNotice } from "@/components/profile-notice";
 import { PendingInviteBanner } from "@/components/pending-invite";
 import { MealRow } from "@/components/meal-card";
 import { FuelSteps } from "@/components/fuel-steps";
 import { AssistantCard } from "@/components/assistant-card";
-import { RealLifeEntry } from "@/components/real-life-entry";
 import { competitionPrep, fuelPlan } from "@/core/sport-fuel";
 import { DAY_TYPE_LABEL, formatNumber } from "@/core/nutrition";
 import { render } from "@/core/personality";
 import { daysBetween } from "@/mocks/plan";
 import { slotFromPlan } from "@/core/meal-log";
-import { useDaySummary } from "@/components/diary-client";
-import { DayBalanceCard, PlanBlockedCard, WaterCard } from "@/components/diary-ui";
+import { saveMeal, useDaySummary } from "@/components/diary-client";
+import { DayBar, PlanBlockedCard, WaterCard } from "@/components/diary-ui";
 import { longDate, weekdayDate } from "@/lib/format";
 import { currentWeight } from "@/lib/body-now";
 import { DesktopAside } from "@/components/dashboard-aside";
@@ -33,7 +32,16 @@ export default function Hoy() {
   // Balance real del día desde el servidor (diario en PostgreSQL): única fuente de verdad.
   const { day: summary, error: summaryError, loading } = useDaySummary(TODAY);
   const [adding, setAdding] = useState(false);
-  const left = summary?.balance.remaining?.kcal ?? null;
+  const [saving, setSaving] = useState<string | null>(null);
+  const [ateError, setAteError] = useState<string | null>(null);
+  // «Me la comí»: un toque registra la comida del plan (el servidor arma los ingredientes; la clave evita duplicados).
+  const quickAte = async (m: (typeof day.meals)[number]) => {
+    setSaving(m.id);
+    setAteError(null);
+    const r = await saveMeal({ date: TODAY, origin: "plan", plannedMealId: m.id, slot: slotFromPlan(m.slot), idempotencyKey: `plan:${m.id}` });
+    setSaving(null);
+    if (!r.ok) setAteError(r.error);
+  };
   const extraCarbs = targets ? day.target.carbs - targets.descanso.carbs : 0;
   const logged = new Set(summary?.meals.map((m) => m.plannedMealId).filter(Boolean));
   // Lo registrado en el diario que no fue la comida del plan, por momento: Hoy muestra lo que de verdad comiste.
@@ -48,11 +56,10 @@ export default function Hoy() {
   const race = body?.competition && daysBetween(TODAY, body.competition.date) >= 0 ? body.competition : null;
   const daysToRace = race ? daysBetween(TODAY, race.date) : 0;
   const racePrep = race ? competitionPrep(race.expectedMin, weight) : [];
-  const lunchPending = false;
   const main = day.trainings[0];
   const suggestions = [
     main ? `¿Qué como antes de ${main.sport.toLowerCase()}?` : "¿Por qué menos carbohidratos hoy?",
-    lunchPending ? "Voy a almorzar fuera" : planBlocked ? "¿Qué comí hoy?" : "¿Cuántas calorías me quedan?",
+    planBlocked ? "¿Qué comí hoy?" : "¿Cuántas calorías me quedan?",
     planBlocked ? "¿Qué comí ayer?" : "Cámbiame la cena",
   ];
 
@@ -70,6 +77,34 @@ export default function Hoy() {
       <PendingInviteBanner />
       <ProfileNotice />
 
+      {planBlocked && <PlanBlockedCard />}
+
+      {/* «Hoy simple» (14/12): lo que queda del día en una línea; el detalle de macros al tocar. */}
+      <DayBar day={summary} loading={loading} error={summaryError} />
+
+      {!planBlocked && (
+        <>
+          <SectionTitle action={<Link href="/diario" className="text-[13px] font-semibold text-accent-strong">Diario{summary?.meals.length ? ` (${summary.meals.length})` : ""}</Link>}>
+            Comidas de hoy
+          </SectionTitle>
+          <Card className="divide-y divide-line p-0">
+            {day.meals.map((m) => (
+              <MealRow
+                key={m.id}
+                meal={logged.has(m.id) ? { ...m, status: "registrada" } : m}
+                ate={logged.has(m.id) ? undefined : ateBySlot.get(slotFromPlan(m.slot))}
+                onAte={!m.free && summary ? () => void quickAte(m) : undefined}
+                busy={saving === m.id}
+              />
+            ))}
+            <Link href="/registro" className="flex h-12 items-center justify-center gap-2 text-[14px] font-semibold text-accent-strong">
+              <Camera className="size-4" /> Comí otra cosa
+            </Link>
+          </Card>
+          {ateError && <p className="mt-2 text-[13px] text-danger" role="alert">{ateError}</p>}
+        </>
+      )}
+
       {/* En escritorio el asistente se abre en el panel lateral (barra superior). */}
       <div className="lg:hidden">
       <AssistantCard
@@ -81,42 +116,6 @@ export default function Hoy() {
         suggestions={suggestions}
       />
       </div>
-
-      {planBlocked && <PlanBlockedCard />}
-
-      <DayBalanceCard day={summary} loading={loading} error={summaryError} />
-      <div className="mt-2 flex gap-2">
-        <Link href="/registro" className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent text-[13px] font-semibold text-accent-ink">
-          <Plus className="size-4" /> Registrar comida
-        </Link>
-        <Link href="/diario" className="inline-flex h-11 flex-1 items-center justify-center rounded-xl bg-surface-2 text-[13px] font-semibold">
-          Ver diario{summary?.meals.length ? ` (${summary.meals.length})` : ""}
-        </Link>
-      </div>
-
-      {!planBlocked && <RealLifeEntry />}
-
-      {lunchPending && (
-      <Card className="mt-3 flex items-start gap-3 border-accent/60">
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-accent-ink">
-          <Clock className="size-4" />
-        </span>
-        <div className="flex-1">
-          <p className="text-[15px] leading-snug">{render("almuerzo_pendiente", profile, {})}</p>
-          <div className="mt-3 flex gap-2">
-            <Link href="/registro?modo=camara" className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-accent px-3 text-[13px] font-semibold text-accent-ink">
-              <Camera className="size-4" /> Foto
-            </Link>
-            <Link href="/registro?modo=voz" className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-surface-2 px-3 text-[13px] font-semibold">
-              <Mic className="size-4" /> Voz
-            </Link>
-            <Link href="/registro?modo=texto" className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-surface-2 px-3 text-[13px] font-semibold">
-              <Type className="size-4" /> Texto
-            </Link>
-          </div>
-        </div>
-      </Card>
-      )}
 
       {(adding || day.trainings.length > 0) && (
       <SectionTitle
@@ -132,7 +131,7 @@ export default function Hoy() {
       </SectionTitle>
       )}
       {adding && <AddTraining date={TODAY} onClose={() => setAdding(false)} />}
-      {!adding && day.trainings.length === 0 && (
+      {!adding && day.trainings.length === 0 && !!body?.sports.length && (
         <div className="mt-3 flex h-11 items-center gap-2 rounded-2xl bg-surface-2 pl-3 text-[13px]">
           <Moon className="size-4 shrink-0 text-ink-3" aria-hidden />
           <p className="min-w-0 flex-1 truncate">
@@ -171,19 +170,6 @@ export default function Hoy() {
             {extraCarbs > 0 ? `Tu día suma ${extraCarbs} g de carbohidratos frente a un día de descanso. ` : ""}Las kcal del reloj no se suman al plan.
           </p>
         </Card>
-      )}
-
-      {!planBlocked && (
-        <>
-          <SectionTitle action={<Link href="/plan" className="text-[13px] font-semibold text-accent-strong">Ver semana</Link>}>
-            Comidas de hoy (plan)
-          </SectionTitle>
-          <Card className="divide-y divide-line p-0">
-            {day.meals.map((m) => (
-              <MealRow key={m.id} meal={logged.has(m.id) ? { ...m, status: "registrada" } : m} ate={logged.has(m.id) ? undefined : ateBySlot.get(slotFromPlan(m.slot))} />
-            ))}
-          </Card>
-        </>
       )}
 
       </div>

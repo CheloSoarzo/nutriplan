@@ -85,6 +85,56 @@ export function DayBalanceCard({ day, loading, error }: { day: DaySummary | null
   );
 }
 
+/**
+ * Resumen del día en una línea para Hoy (14/12, «Hoy simple»): cuánto queda y una barra. Los macros se ven al tocar.
+ * El diario mantiene la tarjeta completa (DayBalanceCard).
+ */
+export function DayBar({ day, loading, error }: { day: DaySummary | null; loading?: boolean; error?: string | null }) {
+  const [open, setOpen] = useState(false);
+  if (!day)
+    return (
+      <Card className="mt-3 py-3">
+        <p className="text-[14px] text-ink-3" role="status">
+          {error ?? (loading ? "Cargando tu día…" : "")}
+        </p>
+      </Card>
+    );
+  const { target, consumed, remaining, exceeded } = day.balance;
+  const pct = target?.kcal ? Math.min(100, Math.round((consumed.kcal / target.kcal) * 100)) : 0;
+  return (
+    <Card className="mt-3 py-3" data-testid="balance">
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className="block w-full text-left">
+        <div className="flex items-baseline justify-between gap-3">
+          {target && remaining ? (
+            <p className="text-[15px]">
+              <b className="tabular text-[22px] font-semibold" data-testid="restante">
+                {formatNumber(Math.abs(remaining.kcal))}
+              </b>{" "}
+              <span className="text-ink-2">{exceeded ? "kcal sobre el objetivo" : "kcal restantes"}</span>
+            </p>
+          ) : (
+            <p className="text-[15px]">
+              <b className="tabular text-[22px] font-semibold">{formatNumber(Math.round(consumed.kcal))}</b> <span className="text-ink-2">kcal registradas</span>
+            </p>
+          )}
+          <p className="tabular shrink-0 text-[12px] text-ink-3" data-testid="consumido">
+            {formatNumber(Math.round(consumed.kcal))}
+            {target ? ` de ${formatNumber(target.kcal)} kcal` : " kcal"}
+          </p>
+        </div>
+        {target && (
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+            <div className={cx("h-full rounded-full", exceeded ? "bg-fat" : "bg-accent")} style={{ width: `${pct}%` }} />
+          </div>
+        )}
+        <span className="mt-1.5 block text-[12px] text-ink-3">{open ? "Ocultar detalle" : "Ver proteína, carbohidratos y grasas"}</span>
+      </button>
+      {open && <div className="mt-3">{target ? <MacroBars value={consumed} target={target} /> : <MacroInline m={consumed} />}</div>}
+      {loading && <Loader2 className="mt-1 size-4 animate-spin text-ink-3" aria-label="Actualizando" />}
+    </Card>
+  );
+}
+
 /** Una comida registrada: ítems, cantidades, kcal y macros; editar, cambiar de fecha o borrar. */
 export function LoggedMeal({ meal, onError }: { meal: MealView; onError?: (msg: string) => void }) {
   const [open, setOpen] = useState(false);

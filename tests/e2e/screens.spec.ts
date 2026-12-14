@@ -204,14 +204,14 @@ test("flujo: medidas antropométricas en el perfil", async ({ page }) => {
   await expect(page.getByTestId("measure-history").locator("tbody tr")).toHaveCount(3);
 });
 
-test("flujo: el asistente está en el dashboard después del saludo y responde ahí mismo", async ({ page }) => {
+test("flujo: el asistente está en el dashboard, después de las comidas, y responde ahí mismo", async ({ page }) => {
   await page.goto("/hoy");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("link", { name: "Abrir asistente" })).toHaveCount(0);
-  // Va justo después del saludo, antes del anillo de kcal.
+  // «Hoy simple» (14/12): primero lo que queda del día y las comidas; el asistente va después, en la misma pantalla.
   const assistant = page.getByRole("region", { name: "Asistente" });
   const ring = page.getByText("kcal restantes");
-  expect((await assistant.boundingBox())!.y).toBeLessThan((await ring.boundingBox())!.y);
+  expect((await assistant.boundingBox())!.y).toBeGreaterThan((await ring.boundingBox())!.y);
   await assistant.getByRole("button", { name: "¿Por qué menos carbohidratos hoy?" }).click();
   await expect(page).toHaveURL(/\/hoy$/);
   await expect(assistant.getByText(new RegExp(`día de descanso: tu objetivo es [\\d.]+ kcal y ${REST.carbs} g de carbohidratos`))).toBeVisible();
@@ -248,7 +248,7 @@ test("flujo: una tirada larga cambia el objetivo, la minuta y la alimentación d
   await page.getByLabel("Duración en minutos").fill("240");
   await page.getByRole("button", { name: "Agregar al día" }).click();
   await page.getByRole("button", { name: "Listo" }).click();
-  await expect(page.getByText("Día de prolongado", { exact: true })).toBeVisible();
+  await expect(page.getByText("Sábado · día de prolongado", { exact: true })).toBeVisible();
   // Fase D: el día en la tira semanal también lo anuncia a lectores de pantalla.
   await expect(page.getByRole("link", { name: "Sábado 12, día de prolongado" })).toBeVisible();
   await expect(page.getByText("75 g de carbohidratos por hora")).toBeVisible();

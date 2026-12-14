@@ -25,7 +25,7 @@ test("registro manual: buscar, ajustar, guardar; Hoy y el diario lo descuentan a
   expect(before.balance.consumed.kcal).toBe(0);
   await page.goto("/hoy");
   await expect(page.getByTestId("consumido")).toContainText("0");
-  await expect(page.getByText("0 registrado por ahora.")).toBeVisible();
+  await expect(page.getByTestId("consumido")).toContainText(/^0 de /);
   await expect(page.getByText(/El diario de comidas llega/)).toHaveCount(0);
   await page.goto("/registro");
   await page.getByRole("link", { name: "Buscar alimentos y registrar a mano" }).click();
@@ -101,6 +101,24 @@ test("plan: «Me la comí tal cual» guarda una sola vez aunque se toque dos vec
   expect((await day(page)).meals).toHaveLength(1);
   await page.goto("/hoy");
   await expect(page.getByTestId("consumido")).toContainText(String(Math.round(d.meals[0].totals.kcal)).replace(/\B(?=(\d{3})+(?!\d))/g, "."));
+});
+
+test("Hoy: un toque en el check registra la comida del plan, una sola vez", async ({ page }) => {
+  await page.goto("/hoy");
+  await page.waitForLoadState("networkidle");
+  const check = page.getByRole("button", { name: /^Me comí / }).first();
+  const label = (await check.getAttribute("aria-label"))!;
+  await check.dblclick();
+  // El check queda marcado (sin botón) y el resumen del día descuenta la comida.
+  await expect(page.getByRole("button", { name: label })).toHaveCount(0);
+  const d = await day(page);
+  expect(d.meals).toHaveLength(1);
+  expect(d.meals[0].plannedMealId).toBeTruthy();
+  await expect(page.getByTestId("consumido")).toContainText(String(Math.round(d.meals[0].totals.kcal)).replace(/\B(?=(\d{3})+(?!\d))/g, "."));
+  // El detalle de macros está a un toque, no a la vista.
+  await expect(page.getByText("Ver proteína, carbohidratos y grasas")).toBeVisible();
+  await page.getByTestId("balance").getByRole("button").first().click();
+  await expect(page.getByText("Ocultar detalle")).toBeVisible();
 });
 
 test("asistente: propone registrar, la persona revisa y confirma; nunca dice que quedó guardado antes", async ({ page }) => {
@@ -320,7 +338,7 @@ publicTest("plan bloqueado por salud (enfermedad renal): sin objetivos ni minuta
   await page.goto("/hoy");
   await expect(page.getByTestId("plan-bloqueado").first()).toBeVisible();
   await expect(page.getByText("kcal restantes")).toHaveCount(0);
-  await expect(page.getByText("Comidas de hoy (plan)")).toHaveCount(0);
+  await expect(page.getByText("Comidas de hoy")).toHaveCount(0);
   await shot(page, "06-plan-bloqueado");
   await page.goto("/plan");
   await expect(page.getByTestId("plan-bloqueado")).toBeVisible();

@@ -56,8 +56,8 @@ test("aceptación C3: minuta, despensa, compras, meal prep, vida real, pizza el 
   expect(log.status()).toBe(201);
   const diary0 = await (await page.request.get(`/api/meals?date=${TODAY}`)).json();
 
-  // 1. Hoy: una sola entrada clara al Modo vida real.
-  await page.goto("/hoy");
+  // 1. Plan: una sola entrada clara al Modo vida real (desde 14/12 Hoy queda solo con lo del día).
+  await page.goto("/plan");
   // Igual que el resto de la suite: esperar la carga inicial antes de tocar un enlace (next/link puede perder un toque
   // durante la hidratación en WebKit/Firefox; ver COMPATIBILIDAD_NAVEGADORES.md).
   await page.waitForLoadState("networkidle");

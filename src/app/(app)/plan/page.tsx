@@ -6,7 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { usePrototype } from "@/components/prototype-provider";
 import { AddTraining } from "@/components/add-training";
-import { ChefHat, ChevronLeft, ChevronRight, Download, Dumbbell, History, Lock, Moon, Plus, ShoppingCart, Sparkles, Users } from "lucide-react";
+import { ChefHat, ChevronLeft, ChevronRight, Download, Dumbbell, Lock, Moon, Plus, ShoppingCart, Sparkles, Users } from "lucide-react";
 import { Card, PageHeader, Segmented, cx } from "@/components/ui";
 import { ProfileNotice } from "@/components/profile-notice";
 import { MealCard } from "@/components/meal-card";
@@ -79,39 +79,23 @@ function Minuta() {
       <RealLifeEntry />
 
       {day.persisted ? (
-        <Card className="mt-3">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <p className="text-[13px] text-ink-3">Tu minuta guardada</p>
-              <p className="text-[15px] font-semibold">Versión {day.persisted.version}{day.persisted.status === "aviso" ? " · revisa este día" : ""}</p>
-            </div>
-            <div className="flex flex-col items-end gap-1">
-              <Link href="/plan/generar" className="text-[13px] font-semibold text-accent-strong">Nueva minuta</Link>
-              <Link href="/plan/minutas" className="text-[13px] text-ink-2">Mis minutas</Link>
-            </div>
-          </div>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <Link href={`/plan/descargar?minuta=${day.persisted.planId}`} className="flex items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2.5 text-[14px] font-semibold text-accent-ink">
-              <Download className="size-4" /> Descargar mi minuta
-            </Link>
-            <Link href={`/plan/minutas/${day.persisted.planId}`} className="flex items-center justify-center gap-2 rounded-xl border border-line px-3 py-2.5 text-[14px] font-semibold">
-              <History className="size-4" /> Versiones
-            </Link>
-          </div>
-        </Card>
+        // «Plan simple» (14/12): la minuta guardada en una línea y sus acciones como enlaces, sin tarjetas extra.
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
+          <p className="mr-auto text-ink-3">
+            Tu minuta guardada · <span>Versión {day.persisted.version}</span>
+            {day.persisted.status === "aviso" ? " · revisa este día" : ""}
+          </p>
+          <Link href={`/plan/descargar?minuta=${day.persisted.planId}`} className="inline-flex h-10 items-center gap-1 font-semibold text-accent-strong">
+            <Download className="size-4" /> Descargar
+          </Link>
+          <Link href="/plan/generar" className="inline-flex h-10 items-center font-semibold text-accent-strong">Nueva minuta</Link>
+          <Link href="/plan/minutas" className="inline-flex h-10 items-center text-ink-2">Mis minutas</Link>
+        </div>
       ) : (
         plansReady && (
-          <Card className="mt-3">
-            <p className="flex items-center gap-2 text-[15px] font-semibold">
-              <Sparkles className="size-4 text-accent-strong" /> Genera tu minuta personalizada
-            </p>
-            <p className="mt-1 text-[13px] text-ink-2">
-              Con tus gustos, horarios y tiempo para cocinar. Abajo ves una minuta de ejemplo.
-            </p>
-            <Link href="/plan/generar" className="mt-3 flex h-11 items-center justify-center rounded-xl bg-accent text-[14px] font-semibold text-accent-ink">
-              Generar mi minuta
-            </Link>
-          </Card>
+          <Link href="/plan/generar" className="mt-3 flex h-12 items-center justify-center gap-2 rounded-2xl bg-accent text-[15px] font-semibold text-accent-ink">
+            <Sparkles className="size-4" /> Generar mi minuta
+          </Link>
         )
       )}
 
@@ -161,36 +145,21 @@ function Minuta() {
         })}
       </div>
 
-      <Card className="mt-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-[13px] text-ink-3">{day.weekday}</p>
-            <p className="text-[18px] font-semibold">Día de {DAY_TYPE_LABEL[day.type].toLowerCase()}</p>
+      <Card className="mt-4 p-3.5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[15px] font-semibold">
+              {day.weekday} · día de {DAY_TYPE_LABEL[day.type].toLowerCase()}
+            </p>
             {day.trainings.map((t) => (
               <p key={t.id} className="text-[13px] text-ink-2">
                 {t.sport} · {t.time} · {t.durationMin} min
               </p>
             ))}
-            {day.trainings.length === 0 && <p className="text-[13px] text-ink-3">Sin entrenamiento</p>}
           </div>
-          <div className="text-right">
-            <p className="tabular text-[24px] font-semibold">{formatNumber(day.target.kcal)}</p>
-            <p className="text-[12px] text-ink-3">kcal objetivo</p>
-          </div>
-        </div>
-        <div className="tabular mt-3 grid grid-cols-4 gap-1 rounded-2xl bg-surface-2 p-2 text-center text-[12px]">
-          {([
-            ["kcal", planned.kcal, day.target.kcal],
-            ["Proteína", planned.protein, day.target.protein],
-            ["Carbos", planned.carbs, day.target.carbs],
-            ["Grasas", planned.fat, day.target.fat],
-          ] as const).map(([l, v, t]) => (
-            <div key={l}>
-              <p className="text-ink-3">{l}</p>
-              <p className="font-semibold">{formatNumber(v)}</p>
-              <p className="text-[11px] text-ink-3">de {formatNumber(t)}</p>
-            </div>
-          ))}
+          <p className="tabular shrink-0 text-right text-[13px] text-ink-3">
+            <span className="text-[17px] font-semibold text-ink">{formatNumber(planned.kcal)}</span> de {formatNumber(day.target.kcal)} kcal
+          </p>
         </div>
         {day.trainings.map((t) => (
           <FuelSteps key={t.id} steps={fuelPlan(t, day.trainings, weight).steps} className="mt-3 border-t border-line pt-3" />
@@ -204,7 +173,7 @@ function Minuta() {
       ) : (
         <button
           onClick={() => setAdding(true)}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line py-3 text-[14px] font-semibold text-ink-2"
+          className="mt-1 flex h-11 w-full items-center justify-center gap-2 text-[13px] font-semibold text-ink-3"
         >
           <Plus className="size-4" /> Agregar entrenamiento a este día
         </button>
