@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 1.0.0-rc.5 · pantallas más despejadas y minuta más variada
+
+- Hoy: las comidas del plan van en una lista compacta (hora, nombre, kcal; al tocar se ve la preparación con ingredientes y macros); el asistente sin cabecera ni rótulo de proveedor y con dos sugerencias; «Modo vida real» y «día de descanso» en una línea; agua compacta («Otra cantidad» se despliega); sin tarjeta de competencia vacía.
+- Plan: accesos a Compras, Meal prep y Juntos en una fila; texto de «Genera tu minuta» más corto.
+- Minuta (variedad media): no repite un plato en la semana mientras haya alternativas; dos platos del mismo tipo (por ejemplo, cazuela de ave y de vacuno) quedan a 3 días o más; como máximo 2 sopas o caldos por semana.
+
 ## 1.0.0-rc.4 · la app se renueva al volver
 
 - La conversación con el asistente es del día: si el último mensaje es de un día anterior (hora de Chile), al abrir la app o al escribir se empieza una nueva. La memoria del asistente se conserva.
