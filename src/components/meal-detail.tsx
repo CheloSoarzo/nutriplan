@@ -22,6 +22,8 @@ export function MealDetail({ refId: ref, embedded = false, onSaved }: { refId: s
   const date = ref.startsWith("pl-") ? (/-(\d{4}-\d{2}-\d{2})-\d+$/.exec(ref)?.[1] ?? TODAY) : ref.slice(0, 10);
   const params = useSearchParams();
   const saved = !embedded && params.get("guardado") === "1";
+  // Desde el asistente: abre «Otro plato» y, si la persona nombró algo («pollo»), deja lista la vista previa.
+  const swapWant = !embedded ? params.get("cambiar") : null;
   const day = useDay(date);
   const { setMealOverride } = usePrototype();
   const { plansReady } = usePrototype();
@@ -162,7 +164,7 @@ export function MealDetail({ refId: ref, embedded = false, onSaved }: { refId: s
         </>
       )}
 
-      {pm && <PlanMealEditor meal={meal} date={date} onSaved={onSaved} />}
+      {pm && <PlanMealEditor meal={meal} date={date} onSaved={onSaved} swap={swapWant} />}
 
       <div className="mt-5 grid gap-2">
         {!meal.free && <PlanMealLog mealId={meal.id} planSlot={meal.slot} date={date} today={TODAY} items={pm ? meal.items : undefined} />}

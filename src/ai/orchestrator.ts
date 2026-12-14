@@ -5,7 +5,7 @@
 //    citadas como {clave}: el sistema pone los valores del motor y rechaza claves o números inventados.
 // 4. Si algo falla: 1 reintento; si no, respuesta de respaldo escrita por el motor, marcada como tal.
 import type { CommunicationProfile } from "@/core/personality";
-import { claimsChange, confirmIntent, planIntent, savedMeal } from "./plan-intents";
+import { changeButton, claimsChange, confirmIntent, notChangedYet, planIntent, savedMeal } from "./plan-intents";
 import {
   fillFigures,
   hasArithmetic,
@@ -198,7 +198,7 @@ export async function respond(
   }
 
   // Pedidos sobre la minuta guardada: se resuelven sin IA (0 tokens) y solo proponen abrir la pantalla que confirma.
-  const pi = planIntent(userText, input.snapshot) ?? confirmIntent(userText, previousSlot(input.messages), input.snapshot);
+  const pi = planIntent(userText, input.snapshot) ?? confirmIntent(userText, previousSlot(input.messages), input.snapshot, userWishes(input.messages));
   if (pi && !input.image) {
     const r: AssistantReply = { ...sys(pi.text), actions: pi.actions, suggestions: pi.suggestions, tools: [pi.intent] };
     return { reply: r, stats: statsOf(r), memory };
@@ -349,7 +349,12 @@ async function run(
     delete figures.comparacion_carbohidratos;
   }
   // A5: proponer_cambio_comida solo se ofrece si la persona pidió cambiar una comida.
-  const offered = TOOL_SPECS.filter((t) => t.name !== "proponer_cambio_comida" || wantsMealSwap(lastUserText));
+  // 14/12: un «sí, no quiero cazuela» terminó en «Agregar pesas de 60 min»: proponer un entrenamiento solo si la
+  // persona habla de entrenar.
+  const talksTraining = /entren|pesas|corr[oei]|trot|bici|pedal|nad[oa]|natacion|futbol|gym|gimnasio|deporte|ejercicio|cardio|yoga|pilates|crossfit|partido/.test(norm(lastUserText));
+  const offered = TOOL_SPECS.filter(
+    (t) => (t.name !== "proponer_cambio_comida" || wantsMealSwap(lastUserText)) && (t.name !== "proponer_entrenamiento" || talksTraining),
+  );
   const recent = input.messages.slice(-HISTORY);
   const history = recent.map<ChatMessage>((m, i) => {
     const last = i === recent.length - 1;
@@ -610,11 +615,12 @@ async function run(
     const slot = SLOT_FROM_TEXT(lastUserText) ?? previousSlot(input.messages);
     const meal = savedMeal(s, slot);
     text = meal
-      ? `Todavía no cambié nada: tu ${meal.label.toLowerCase()} de hoy sigue siendo ${meal.title}. Toca el botón para elegir la opción y ver el efecto en tu día; el cambio se guarda cuando lo confirmas ahí.`
+      ? notChangedYet(meal)
       : prop
         ? `${(prop as { summary: string }).summary} Para aplicarlo, toca el botón: hasta entonces no cambia nada.`
         : "Todavía no cambié ni registré nada: los cambios se confirman con un botón. Puedes cambiar una comida desde Plan con «Cambiar».";
-    if (meal) actions.push({ kind: "open", label: `Cambiar ${meal.label.toLowerCase()} de hoy`, href: `/comida/${meal.ref}` });
+    // Solo el botón que corresponde: otras acciones que la IA haya sumado (un entrenamiento, por ejemplo) confunden aquí.
+    if (meal) actions.splice(0, actions.length, changeButton(meal, userWishes(input.messages)));
     else if (!prop) actions.push({ kind: "open", label: "Ver mi minuta", href: "/plan" });
     verified = false;
   }
@@ -656,6 +662,15 @@ async function run(
     fallback: isMock ? undefined : fallback,
   };
 }
+
+/** Lo que la persona pidió en sus últimos mensajes («con pollo», «no quiero cazuela»), para preparar la opción. */
+const userWishes = (messages: { role: string; content: string }[]) =>
+  messages
+    .filter((m) => m.role === "user")
+    .slice(-3)
+    .map((m) => m.content)
+    .join(" ")
+    .slice(0, 200);
 
 const SLOT_FROM_TEXT = (t: string) => previousSlot([{ role: "user", content: t }, { role: "user", content: "" }]);
 

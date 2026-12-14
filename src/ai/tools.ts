@@ -407,7 +407,7 @@ export function runTool(
           },
           figures: { plato_actual: sm.title.toLowerCase() },
           summary: `En tu minuta, tu ${sm.label.toLowerCase()} de ${when} es ${sm.title.toLowerCase()}. Toca el botón para ver las opciones y el efecto en tu día; nada cambia hasta que lo confirmes ahí.`,
-          actions: [{ kind: "open", label: `Cambiar ${sm.label.toLowerCase()} de ${when}`, href: `/comida/${sm.ref}` }],
+          actions: [{ kind: "open", label: `Cambiar ${sm.label.toLowerCase()} de ${when}`, href: `/comida/${sm.ref}?cambiar=${encodeURIComponent(String(args.preferencia ?? ""))}` }],
         };
       }
       const day = buildDay(date, s.trainings, s.overrides, tg(s), s.rules);

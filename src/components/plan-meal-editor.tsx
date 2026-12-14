@@ -3,7 +3,7 @@
 // Edición de una comida de una minuta guardada (fase C2): cambiar el plato, un ingrediente, la porción o la hora,
 // bloquearla y regenerar el día. Cada cambio muestra primero su efecto (vista previa del servidor) y se guarda solo
 // al confirmar. Lo bloqueado no se toca al regenerar. El diario nunca se modifica desde aquí.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TimeInput24 } from "@/components/time-input";
 import { useRouter } from "next/navigation";
 import { Clock, Loader2, Lock, LockOpen, Minus, Plus, RefreshCw, Timer, X } from "lucide-react";
@@ -18,7 +18,28 @@ type Pending = { label: string; body: Record<string, unknown> & { op: string }; 
 
 const refOf = (planId: string, version: number, date: string, idx: number) => `pl-${planId}-v${version}-${date}-${idx}`;
 
-export function PlanMealEditor({ meal, date, onSaved }: { meal: PlannedMeal; date: string; onSaved?: (ref: string) => void }) {
+const words = (t: string) =>
+  t
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .split(/[^a-z]+/)
+    .filter((w) => w.length > 3);
+const SKIP = new Set(["quiero", "cambia", "cambiame", "cambialo", "cambiar", "almuerzo", "desayuno", "colacion", "once", "cena", "comida", "plato", "otro", "otra", "algo", "porfa", "favor"]);
+
+/** Plato que mejor calza con lo pedido («con pollo») sin repetir palabras del plato actual («no quiero cazuela»). */
+export function bestOption<T extends { title: string }>(options: T[], want: string, current: string): T | null {
+  const now = new Set(words(current));
+  const asked = words(want).filter((w) => !SKIP.has(w) && !now.has(w));
+  if (!asked.length) return null;
+  const scored = options
+    .map((o) => ({ o, n: words(o.title).filter((w) => asked.some((a) => w.startsWith(a.slice(0, 5)))).length }))
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n);
+  return scored[0]?.o ?? null;
+}
+
+export function PlanMealEditor({ meal, date, onSaved, swap }: { meal: PlannedMeal; date: string; onSaved?: (ref: string) => void; swap?: string | null }) {
   const router = useRouter();
   const { reloadPlans } = usePrototype();
   const p = meal.persisted!;
@@ -37,6 +58,19 @@ export function PlanMealEditor({ meal, date, onSaved }: { meal: PlannedMeal; dat
       alive = false;
     };
   }, [meal.id]);
+
+  // Desde el asistente (?cambiar=…): se abren las opciones de plato y, si calza alguna con lo pedido, su vista previa.
+  const section = useRef<HTMLDivElement>(null);
+  const handled = useRef(false);
+  useEffect(() => {
+    if (swap == null || handled.current || !opts) return;
+    handled.current = true;
+    setPanel("plato");
+    section.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const best = bestOption(opts.meals, swap, meal.title);
+    if (best) void ask(`Cambiar por ${best.title}`, { op: "swap_meal", date, idx: p.idx, recipeId: best.recipeId });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [swap, opts]);
 
   const ask = async (label: string, body: Pending["body"]) => {
     setError(null);
@@ -75,6 +109,7 @@ export function PlanMealEditor({ meal, date, onSaved }: { meal: PlannedMeal; dat
 
   return (
     <>
+      <div ref={section} className="scroll-mt-24" />
       <SectionTitle>Ajustar esta comida</SectionTitle>
       <div className="grid grid-cols-2 gap-2">
         <Btn onClick={() => setPanel(panel === "plato" ? null : "plato")} active={panel === "plato"}>

@@ -1,6 +1,6 @@
 {
   "name": "eat4fun",
-  "version": "1.0.0-rc.6",
+  "version": "1.0.0-rc.7",
   "private": true,
   "description": "eat4fun — prototipo con cuentas (Better Auth), PostgreSQL con RLS y asistente de IA (datos ficticios)",
   "scripts": {

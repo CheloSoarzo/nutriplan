@@ -41,7 +41,8 @@ describe("pedidos sobre la minuta (sin IA)", () => {
   it("«Cambia el almuerzo del miércoles» lleva a esa comida guardada", () => {
     const r = planIntent("Cambia el almuerzo del miércoles", withPlan)!;
     expect(r.intent).toBe("cambiar_comida_minuta");
-    expect(r.actions[0]).toMatchObject({ kind: "open", href: "/comida/pl-x-v1-2026-12-16-1" });
+    expect(r.actions[0]).toMatchObject({ kind: "open" });
+    expect((r.actions[0] as { href: string }).href).toMatch(/^\/comida\/pl-x-v1-2026-12-16-1\?cambiar=/);
     expect(r.text).toContain("la bloqueaste");
     expect(r.text).toContain("nada cambia hasta que lo confirmes");
   });

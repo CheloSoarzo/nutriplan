@@ -1740,7 +1740,7 @@ describe("veracidad con la minuta guardada (14/12: «ya está listo el cambio» 
 
   it("proponer un cambio con minuta guardada abre la comida real y no ofrece un cambio local", () => {
     const r = runTool("proponer_cambio_comida", { momento: "almuerzo", preferencia: "pollo" }, withPlan);
-    expect(r.actions).toEqual([{ kind: "open", label: "Cambiar almuerzo de hoy", href: "/comida/p1:1:1" }]);
+    expect(r.actions).toEqual([{ kind: "open", label: "Cambiar almuerzo de hoy", href: "/comida/p1:1:1?cambiar=pollo" }]);
     expect(r.summary).toMatch(/nada cambia hasta que lo confirmes/);
   });
 
@@ -1749,7 +1749,9 @@ describe("veracidad con la minuta guardada (14/12: «ya está listo el cambio» 
     const r = await respond(convo("¿Qué almuerzo hoy con pollo?", "Podemos cambiar tu almuerzo por pollo con quinoa.", "Sí, cámbialo"), { provider: p });
     expect(p.calls).toHaveLength(0);
     expect(r.text).toMatch(/Todavía no cambié nada: tu almuerzo de hoy sigue siendo Cazuela de ave/);
-    expect(r.actions[0]).toMatchObject({ kind: "open", href: "/comida/p1:1:1" });
+    expect(r.actions[0]).toMatchObject({ kind: "open" });
+    // El botón lleva lo pedido («con pollo») para dejar la opción lista para confirmar.
+    expect((r.actions[0] as { href: string }).href).toMatch(/^\/comida\/p1:1:1\?cambiar=.*pollo/);
   });
 
   it("si la IA dice que ya cambió algo, la respuesta se corrige y no queda verificada", async () => {
@@ -1758,7 +1760,9 @@ describe("veracidad con la minuta guardada (14/12: «ya está listo el cambio» 
     expect(r.text).not.toMatch(/listo el cambio/);
     expect(r.text).toMatch(/Todavía no cambié nada/);
     expect(r.verified).toBe(false);
-    expect(r.actions.some((a) => a.kind === "open" && a.href === "/comida/p1:1:1")).toBe(true);
+    expect(r.actions).toHaveLength(1);
+    expect(r.actions[0]).toMatchObject({ kind: "open" });
+    expect((r.actions[0] as { href: string }).href).toMatch(/^\/comida\/p1:1:1\?cambiar=/);
   });
 
   it("claimsChange: detecta afirmaciones falsas y deja pasar las propuestas", () => {
@@ -1767,5 +1771,12 @@ describe("veracidad con la minuta guardada (14/12: «ya está listo el cambio» 
     expect(claimsChange("Ya registré tu almuerzo")).toBe(true);
     expect(claimsChange("Podemos cambiar tu almuerzo por pollo. ¿Te tinca?")).toBe(false);
     expect(claimsChange("Ya lo guardé en tu memoria", true)).toBe(false);
+  });
+});
+
+describe("cambio desde el chat (14/12, segunda vuelta)", () => {
+  it("la guardia atrapa el presente («te cambio…», «con este cambio…»)", () => {
+    expect(claimsChange("Bacán, te cambio la cazuela por Pollo con quinoa y brócoli.")).toBe(true);
+    expect(claimsChange("Con este cambio te quedan 1.995 kcal.")).toBe(true);
   });
 });

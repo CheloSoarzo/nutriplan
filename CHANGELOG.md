@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 1.0.0-rc.7 · cambiar un plato desde el chat
+
+- El botón del asistente («Cambiar almuerzo de hoy») abre la comida con «Otro plato» desplegado y, si la persona nombró algo («con pollo»), con esa opción ya en vista previa: un toque en «Confirmar cambio» y queda guardado en la minuta.
+- La guardia también atrapa afirmaciones en presente («te cambio la cazuela…», «con este cambio te quedan…») y deja solo el botón de la comida.
+- «Proponer entrenamiento» solo se ofrece a la IA cuando la persona habla de entrenar (antes, «sí, no quiero cazuela» terminó en «Agregar pesas de 60 min»).
+
 ## 1.0.0-rc.6 · el asistente no afirma cambios que no hizo
 
 - Con minuta guardada, el asistente ve las comidas de esa minuta (las mismas de Hoy y Plan) y no las de ejemplo.

@@ -185,7 +185,7 @@ function changeMeal(t: string, s: UserSnapshot, plan: PlanContext): PlanIntent |
   return {
     intent: "cambiar_comida_minuta",
     text: `${meal.label} de ${fmtDay(date, s.today)}: ${meal.title}${meal.locked ? " (la bloqueaste)" : ""}. Te dejo las opciones para cambiarla: verás el efecto en el día antes de confirmar, y nada cambia hasta que lo confirmes.`,
-    actions: [{ kind: "open", label: `Cambiar ${slot[2]} de ${fmtDay(date, s.today)}`, href: `/comida/${meal.ref}` }],
+    actions: [{ kind: "open", label: `Cambiar ${slot[2]} de ${fmtDay(date, s.today)}`, href: `/comida/${meal.ref}?cambiar=${encodeURIComponent(t)}` }],
     suggestions: ["Descarga mi minuta", "Muéstrame mi lista de supermercado"],
   };
 }
@@ -340,23 +340,34 @@ export function savedMeal(s: UserSnapshot, slot: string | undefined, date = s.to
  * «Sí», «cámbialo», «dale» después de hablar de una comida de la minuta guardada: el chat no cambia la minuta;
  * se ofrece el botón real de la comida (sin IA y sin decir que algo cambió).
  */
-export function confirmIntent(text: string, prevSlot: string | undefined, s: UserSnapshot): PlanIntent | null {
+export function confirmIntent(text: string, prevSlot: string | undefined, s: UserSnapshot, wanted = ""): PlanIntent | null {
   if (!YES.test(plain(text).trim())) return null;
   const meal = savedMeal(s, prevSlot);
   if (!meal) return null;
   return {
     intent: "cambiar_comida_minuta",
-    text: `Todavía no cambié nada: tu ${meal.label.toLowerCase()} de hoy sigue siendo ${meal.title}. Toca el botón para elegir la opción y ver el efecto en tu día; el cambio se guarda cuando lo confirmas ahí.`,
-    actions: [{ kind: "open", label: `Cambiar ${meal.label.toLowerCase()} de hoy`, href: `/comida/${meal.ref}` }],
+    text: notChangedYet(meal),
+    actions: [changeButton(meal, wanted)],
     suggestions: [],
   };
+}
+
+type SavedMeal = NonNullable<ReturnType<typeof savedMeal>>;
+
+/** Lo que de verdad pasó: nada cambió todavía; el botón abre la comida con la opción pedida lista para confirmar. */
+export function notChangedYet(meal: SavedMeal): string {
+  return `Todavía no cambié nada: tu ${meal.label.toLowerCase()} de hoy sigue siendo ${meal.title}. Toca el botón: te muestro la opción y el efecto en tu día, y queda cambiado cuando tocas «Confirmar cambio».`;
+}
+
+export function changeButton(meal: SavedMeal, wanted: string): AssistantAction {
+  return { kind: "open", label: `Cambiar ${meal.label.toLowerCase()} de hoy`, href: `/comida/${meal.ref}?cambiar=${encodeURIComponent(wanted)}` };
 }
 
 /** La IA afirma que cambió, reemplazó o registró algo. El chat nunca escribe en la minuta ni en el diario. */
 export function claimsChange(text: string, remembered = false): boolean {
   const t = plain(text);
   return (
-    /\b(listo el cambio|hice el cambio|ya hice|ya (te )?(lo |la )?(cambie|reemplace|actualice|registre|anote)|(cambie|reemplace|actualice|registre) (tu|el|la)\b|ya (esta|quedo) (listo|hecho|cambiad[oa]|registrad[oa]|actualizad[oa])|quedo (cambiad[oa]|registrad[oa]|actualizad[oa]))/.test(t) ||
+    /\b(listo el cambio|hice el cambio|ya hice|te (lo |la )?cambio|con este cambio|ya (te )?(lo |la )?(cambie|reemplace|actualice|registre|anote)|(cambie|reemplace|actualice|registre) (tu|el|la)\b|ya (esta|quedo) (listo|hecho|cambiad[oa]|registrad[oa]|actualizad[oa])|quedo (cambiad[oa]|registrad[oa]|actualizad[oa]))/.test(t) ||
     (!remembered && /\bya (lo |la )?guarde\b/.test(t))
   );
 }

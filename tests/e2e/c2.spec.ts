@@ -56,6 +56,18 @@ test("flujo de aceptación C2: preferencias, rutina, minuta semanal, cambios, PD
   expect(ids.some((i: string) => /mani|merluza|atun|jurel|salmon|tilapia|reineta/.test(i))).toBe(false);
   await shot(page, "02-minuta-semanal");
 
+  // 4b. Desde el asistente (?cambiar=…): se abre «Otro plato» con la opción pedida ya en vista previa; sin confirmar no cambia.
+  await page.goto(`/comida/${refOf(d0, "almuerzo")}`);
+  await page.getByRole("button", { name: "Otro plato" }).click();
+  const opts2 = page.getByTestId("opciones-plato").getByRole("button");
+  await expect(opts2.first()).toBeVisible();
+  const wantedTitle = (await opts2.first().locator("span").first().textContent())!.trim();
+  const word = wantedTitle.split(/\s+/).find((w) => w.length > 4)!;
+  await page.goto(`/comida/${refOf(d0, "almuerzo")}?cambiar=${encodeURIComponent(`quiero ${word}`)}`);
+  await expect(page.getByRole("dialog", { name: "Revisa el cambio" })).toContainText(new RegExp(`Cambiar por .*${word}`, "i"));
+  await page.getByRole("button", { name: "Cancelar" }).click();
+  expect((await days(page))[0].meals.find((m) => m.slot === "almuerzo")!.title).toBe(d0.meals.find((m) => m.slot === "almuerzo")!.title);
+
   // 5. Cambiar un plato (con vista previa del efecto antes de guardar).
   await page.goto(`/comida/${refOf(d0, "almuerzo")}`);
   await page.getByRole("button", { name: "Otro plato" }).click();
