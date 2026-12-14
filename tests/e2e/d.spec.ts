@@ -104,15 +104,18 @@ test.describe("escritorio 1440", () => {
     }
   });
 
-  test("teclado: saltar al contenido y foco visible en la barra lateral", async ({ page }) => {
+  test("teclado: saltar al contenido y foco visible en la barra lateral", async ({ page, browserName }) => {
+    // WebKit en macOS (como Safari) solo enfoca enlaces con Tab si está activo «resaltar cada elemento»; ahí la tecla
+    // equivalente es ⌥+Tab. En Linux (CI) es Tab.
+    const TAB = process.platform === "darwin" && browserName === "webkit" ? "Alt+Tab" : "Tab";
     await demoAccount(page);
     await page.goto("/hoy");
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(TAB);
     const skip = page.getByRole("link", { name: "Saltar al contenido" });
     await expect(skip).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/#contenido$/);
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(TAB);
     const focused = await page.evaluate(() => getComputedStyle(document.activeElement as Element).outlineStyle);
     expect(focused).not.toBe("none");
   });
