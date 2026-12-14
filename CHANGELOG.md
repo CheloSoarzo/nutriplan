@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## 1.0.0-rc.10 · sin cajas amarillas
+
+- Hoy y Plan ya no muestran «Hoy queda distinto a tu referencia…» (era información sin acción).
+- Los avisos de salud del perfil pasan de caja amarilla a una línea gris con ícono «i» y se pueden cerrar («Entendido»); no vuelven en ese teléfono. El aviso de una alergia que el catálogo no reconoce sigue visible y no se puede cerrar.
+
 ## 1.0.0-rc.9 · minuta de todos los días
 
 - Almuerzos y cenas parten de platos simples (pollo, carne, atún o huevo con arroz, fideos, papas, ensalada o verduras salteadas): suman los fáciles y rápidos, restan las preparaciones largas o de dificultad media.

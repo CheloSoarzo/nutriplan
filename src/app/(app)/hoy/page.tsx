@@ -68,7 +68,7 @@ export default function Hoy() {
       <h1 className="mt-0.5 text-[22px] font-semibold leading-tight tracking-tight">{render("saludo", profile, {}, { variant: Number(TODAY.slice(8)) })}</h1>
 
       <PendingInviteBanner />
-      <ProfileNotice extra={day.notices} />
+      <ProfileNotice />
 
       {/* En escritorio el asistente se abre en el panel lateral (barra superior). */}
       <div className="lg:hidden">

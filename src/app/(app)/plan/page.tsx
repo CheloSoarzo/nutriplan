@@ -74,7 +74,7 @@ function Minuta() {
         <PlanBlockedCard />
       ) : (
       <>
-      <ProfileNotice extra={day.notices} />
+      <ProfileNotice />
       {qr && <p className="mt-3 rounded-2xl bg-surface-2 p-3 text-[13px] text-ink-2" data-testid="qr-aviso">{qr.text}</p>}
       <RealLifeEntry />
 
