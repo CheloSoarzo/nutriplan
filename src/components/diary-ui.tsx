@@ -208,6 +208,7 @@ export function WaterCard({ day, className }: { day: DaySummary | null; classNam
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [custom, setCustom] = useState("");
+  const [other, setOther] = useState(false);
   const [draftUnits, setDraftUnits] = useState(units);
   const date = day?.date;
   const add = async (ml: number, label: string | null) => {
@@ -219,26 +220,32 @@ export function WaterCard({ day, className }: { day: DaySummary | null; classNam
   };
   const renal = body?.health.includes("Enfermedad renal");
   return (
-    <Card className={className} data-testid="agua">
+    <Card className={cx("py-3", className)} data-testid="agua">
       <div className="flex items-center justify-between">
-        <p className="flex items-center gap-1.5 text-[13px] text-ink-3">
-          <Droplets className="size-4 text-protein" /> Agua
+        <p className="flex items-baseline gap-1.5 text-[13px] text-ink-3">
+          <Droplets className="size-4 self-center text-protein" /> Agua
+          <span className="tabular text-[17px] font-semibold text-ink" data-testid="agua-total">
+            {formatNumber(day?.water.totalMl ?? 0)} <span className="text-[12px] font-normal text-ink-3">ml</span>
+          </span>
         </p>
         <button onClick={() => setEditing(!editing)} aria-label="Unidades de agua" className="-m-2 grid size-11 place-items-center text-ink-3">
           <Settings2 className="size-4" />
         </button>
       </div>
-      <p className="tabular mt-1 text-[22px] font-semibold" data-testid="agua-total">
-        {formatNumber(day?.water.totalMl ?? 0)} <span className="text-[13px] font-normal text-ink-3">ml</span>
-      </p>
       {renal && <p className="mt-1 text-[12px] leading-snug text-ink-3">Sigue la indicación de líquidos de tu equipo de salud.</p>}
       <div className="mt-2 flex flex-wrap gap-2">
         {units.map((u) => (
-          <button key={u.name + u.ml} disabled={busy || !date} onClick={() => add(u.ml, u.name)} className="inline-flex h-11 items-center gap-1 rounded-xl bg-surface-2 px-3 text-[13px] font-semibold disabled:opacity-40">
+          <button key={u.name + u.ml} disabled={busy || !date} onClick={() => add(u.ml, u.name)} className="inline-flex h-10 items-center gap-1 rounded-xl bg-surface-2 px-3 text-[13px] font-semibold disabled:opacity-40">
             <Plus className="size-3.5" /> {u.name} {u.ml} ml
           </button>
         ))}
+        {!other && (
+          <button onClick={() => setOther(true)} className="inline-flex h-10 items-center rounded-xl px-2 text-[13px] font-semibold text-ink-2">
+            Otra cantidad
+          </button>
+        )}
       </div>
+      {other && (
       <form
         className="mt-2 flex gap-2"
         onSubmit={(e) => {
@@ -247,11 +254,12 @@ export function WaterCard({ day, className }: { day: DaySummary | null; classNam
           if (ml > 0) void add(ml, null).then(() => setCustom(""));
         }}
       >
-        <input inputMode="numeric" value={custom} onChange={(e) => setCustom(e.target.value.replace(/\D/g, ""))} placeholder="Otra cantidad (ml)" aria-label="Otra cantidad en ml" className="h-11 min-w-0 flex-1 rounded-lg bg-surface-2 px-2 text-[14px]" />
+        <input autoFocus inputMode="numeric" value={custom} onChange={(e) => setCustom(e.target.value.replace(/\D/g, ""))} placeholder="Otra cantidad (ml)" aria-label="Otra cantidad en ml" className="h-11 min-w-0 flex-1 rounded-lg bg-surface-2 px-2 text-[14px]" />
         <button disabled={busy || !custom} className="h-11 rounded-xl bg-accent px-3 text-[13px] font-semibold text-accent-ink disabled:opacity-40">
           Agregar
         </button>
       </form>
+      )}
       {error && <p className="mt-2 text-[12px] text-danger" role="alert">{error}</p>}
       {!!day?.water.entries.length && (
         <ul className="mt-3 space-y-1">

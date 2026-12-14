@@ -164,6 +164,7 @@ test("agua: agregar con medidas habituales, borrar y persistir", async ({ page }
   const card = page.getByTestId("agua");
   await card.getByRole("button", { name: /Vaso 250 ml/ }).click();
   await expect(page.getByTestId("agua-total")).toContainText("250");
+  await card.getByRole("button", { name: "Otra cantidad" }).click();
   await card.getByLabel("Otra cantidad en ml").fill("330");
   await card.getByRole("button", { name: "Agregar", exact: true }).click();
   await expect(page.getByTestId("agua-total")).toContainText("580");

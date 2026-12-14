@@ -106,7 +106,7 @@ function Minuta() {
               <Sparkles className="size-4 text-accent-strong" /> Genera tu minuta personalizada
             </p>
             <p className="mt-1 text-[13px] text-ink-2">
-              Para un día, una semana, 15 días o un mes, con tus gustos, restricciones, horarios y tiempo para cocinar. Lo que ves abajo es una minuta de ejemplo.
+              Con tus gustos, horarios y tiempo para cocinar. Abajo ves una minuta de ejemplo.
             </p>
             <Link href="/plan/generar" className="mt-3 flex h-11 items-center justify-center rounded-xl bg-accent text-[14px] font-semibold text-accent-ink">
               Generar mi minuta
@@ -115,16 +115,15 @@ function Minuta() {
         )
       )}
 
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <Link href="/compras" className="flex items-center gap-2 rounded-2xl border border-line bg-surface px-3 py-3 text-[14px] font-semibold">
-          <ShoppingCart className="size-4" /> Lista de compras
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        <Link href="/compras" className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-surface-2 px-2 text-[13px] font-semibold">
+          <ShoppingCart className="size-4 shrink-0" /> Compras
         </Link>
-        <Link href="/meal-prep" className="flex items-center gap-2 rounded-2xl border border-line bg-surface px-3 py-3 text-[14px] font-semibold">
-          <ChefHat className="size-4" /> Meal prep
+        <Link href="/meal-prep" className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-surface-2 px-2 text-[13px] font-semibold">
+          <ChefHat className="size-4 shrink-0" /> Meal prep
         </Link>
-        <Link href="/juntos" data-testid="enlace-juntos" className="col-span-2 flex items-center gap-2 rounded-2xl border border-line bg-surface px-3 py-3 text-[14px] font-semibold">
-          <Users className="size-4" /> Comamos juntos
-          <span className="ml-auto text-[12px] font-normal text-ink-3">Pareja o familia</span>
+        <Link href="/juntos" data-testid="enlace-juntos" aria-label="Comamos juntos (pareja o familia)" className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-surface-2 px-2 text-[13px] font-semibold">
+          <Users className="size-4 shrink-0" /> Juntos
         </Link>
       </div>
 

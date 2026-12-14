@@ -10,7 +10,7 @@ import { AddTraining } from "@/components/add-training";
 import { Card, Chip, MacroBars, Ring, SectionTitle, cx } from "@/components/ui";
 import { ProfileNotice } from "@/components/profile-notice";
 import { PendingInviteBanner } from "@/components/pending-invite";
-import { MealCard } from "@/components/meal-card";
+import { MealRow } from "@/components/meal-card";
 import { FuelSteps } from "@/components/fuel-steps";
 import { AssistantCard } from "@/components/assistant-card";
 import { RealLifeEntry } from "@/components/real-life-entry";
@@ -109,6 +109,7 @@ export default function Hoy() {
       </Card>
       )}
 
+      {(adding || day.trainings.length > 0) && (
       <SectionTitle
         action={
           !adding && (
@@ -120,20 +121,19 @@ export default function Hoy() {
       >
         Entrenamiento
       </SectionTitle>
+      )}
       {adding && <AddTraining date={TODAY} onClose={() => setAdding(false)} />}
       {!adding && day.trainings.length === 0 && (
-        <Card className="flex items-center gap-3">
-          <span className="grid size-11 place-items-center rounded-2xl bg-surface-2">
-            <Moon className="size-5" />
-          </span>
-          <div className="flex-1">
-            <p className="text-[15px] font-semibold">Hoy es día de descanso</p>
-            <p className="text-[13px] text-ink-3">¿Entrenas hoy? Agrégalo y tu alimentación se ajusta.</p>
-          </div>
-          <button onClick={() => setAdding(true)} aria-label="Agregar entrenamiento" className="grid size-11 place-items-center rounded-full bg-accent text-accent-ink">
-            <Plus className="size-5" />
+        <div className="mt-3 flex h-11 items-center gap-2 rounded-2xl bg-surface-2 pl-3 text-[13px]">
+          <Moon className="size-4 shrink-0 text-ink-3" aria-hidden />
+          <p className="min-w-0 flex-1 truncate">
+            <span className="font-semibold">Hoy es día de descanso</span>
+            <span className="text-ink-3"> · ¿entrenas?</span>
+          </p>
+          <button onClick={() => setAdding(true)} aria-label="Agregar entrenamiento" className="inline-flex h-11 items-center gap-1 px-3 font-semibold text-accent-strong">
+            <Plus className="size-4" /> Agregar
           </button>
-        </Card>
+        </div>
       )}
       {!adding && day.trainings.length > 0 && (
         <Card>
@@ -169,11 +169,11 @@ export default function Hoy() {
           <SectionTitle action={<Link href="/plan" className="text-[13px] font-semibold text-accent-strong">Ver semana</Link>}>
             Comidas de hoy (plan)
           </SectionTitle>
-          <div className="space-y-2">
+          <Card className="divide-y divide-line p-0">
             {day.meals.map((m) => (
-              <MealCard key={m.id} meal={logged.has(m.id) ? { ...m, status: "registrada" } : m} showStatus />
+              <MealRow key={m.id} meal={logged.has(m.id) ? { ...m, status: "registrada" } : m} />
             ))}
-          </div>
+          </Card>
         </>
       )}
 
@@ -194,17 +194,7 @@ export default function Hoy() {
             </p>
             {racePrep[0] && <p className="mt-2 text-[12px] text-ink-3">{racePrep[0].title}.</p>}
           </Card>
-        ) : (
-          <Card>
-            <p className="flex items-center gap-1.5 text-[13px] text-ink-3">
-              <Flag className="size-4 text-fat" /> Competencia
-            </p>
-            <p className="mt-2 text-[13px] leading-snug text-ink-2">Sin competencia agendada.</p>
-            <Link href="/anamnesis" className="mt-2 inline-block text-[13px] font-semibold text-accent-strong">
-              Agregar en mi perfil
-            </Link>
-          </Card>
-        )}
+        ) : null}
       </div>
       <DesktopAside today={TODAY} />
       </aside>

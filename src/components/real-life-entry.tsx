@@ -1,22 +1,20 @@
-// Entrada única al Modo vida real (Hoy y Plan): una tarjeta, sin saturar la pantalla.
+// Entrada única al Modo vida real (Hoy y Plan): una línea, sin saturar la pantalla.
 import Link from "next/link";
-import { ArrowRight, LifeBuoy } from "lucide-react";
+import { ChevronRight, LifeBuoy } from "lucide-react";
 
 export function RealLifeEntry({ className = "" }: { className?: string }) {
   return (
     <Link
       href="/vida-real"
       data-testid="entrada-vida-real"
-      className={`mt-3 flex items-center gap-3 rounded-3xl border border-line bg-surface px-4 py-3 ${className}`}
+      className={`mt-3 flex h-11 items-center gap-2 rounded-2xl bg-surface-2 px-3 text-[13px] ${className}`}
     >
-      <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-accent text-accent-ink">
-        <LifeBuoy className="size-5" />
+      <LifeBuoy className="size-4 shrink-0 text-accent-strong" aria-hidden />
+      <span className="min-w-0 flex-1 truncate">
+        <span className="font-semibold">Modo vida real</span>
+        <span className="text-ink-3"> · ¿cambió tu día?</span>
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-semibold">Modo vida real</span>
-        <span className="block text-[13px] text-ink-3">¿Sin tiempo, comes afuera o cambió tu día? Adaptamos tu minuta.</span>
-      </span>
-      <ArrowRight className="size-4 shrink-0 text-ink-3" />
+      <ChevronRight className="size-4 shrink-0 text-ink-3" />
     </Link>
   );
 }

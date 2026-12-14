@@ -120,3 +120,40 @@ export function MealCard({ meal, showStatus, showSwap }: { meal: PlannedMeal; sh
     </Card>
   );
 }
+
+/**
+ * Fila compacta de comida para Hoy: hora (o check si ya está registrada), nombre y kcal. Tocarla abre la
+ * preparación, donde están los ingredientes y los macros; así el resumen del día no se recarga.
+ */
+export function MealRow({ meal }: { meal: PlannedMeal }) {
+  const mm = mealMacros(meal);
+  const done = meal.status === "registrada";
+  return (
+    <Link href={`/comida/${meal.id}`} className="flex min-h-14 items-center gap-3 px-3.5 py-2.5">
+      <span
+        className={cx(
+          "tabular grid h-8 w-12 shrink-0 place-items-center rounded-lg text-[12px] font-semibold",
+          done ? "bg-accent text-accent-ink" : "bg-surface-2 text-ink-2",
+        )}
+      >
+        {done ? <Check className="size-4" aria-label="Registrada" /> : meal.time}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[12px] text-ink-3">
+          {meal.slot}
+          {meal.status === "pendiente" && <span className="font-semibold text-accent-strong"> · ahora</span>}
+          {meal.free && " · comida libre"}
+        </span>
+        <span className="line-clamp-2 block text-[15px] font-semibold leading-snug">
+          {meal.title}
+          <span className="sr-only">. Ver preparación</span>
+        </span>
+      </span>
+      {!meal.free && (
+        <span className="tabular shrink-0 text-[14px] font-semibold">
+          {formatNumber(mm.kcal)} <span className="text-[11px] font-normal text-ink-3">kcal</span>
+        </span>
+      )}
+    </Link>
+  );
+}
