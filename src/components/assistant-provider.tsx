@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
@@ -44,6 +45,11 @@ type Ctx = {
   send: (text: string, image?: string) => Promise<void>;
   apply: (msgIndex: number, actionIndex: number) => void;
   clear: () => void;
+  /**
+   * Desde qué mensaje empieza «esta apertura» de la app. La tarjeta de Hoy muestra solo desde aquí (parte en blanco
+   * cada vez que se abre o se vuelve a la app); la conversación completa queda en /asistente.
+   */
+  sessionStart: number;
 };
 
 const AssistantContext = createContext<Ctx | null>(null);
@@ -55,6 +61,27 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState<ProviderInfo | null>(null);
+  const [sessionStart, setSessionStart] = useState(0);
+  const count = useRef(0);
+  count.current = msgs.length;
+
+  // Al volver a la app (después de al menos un minuto fuera), la tarjeta de Hoy vuelve a partir en blanco.
+  useEffect(() => {
+    let hiddenAt: number | null = null;
+    const onVis = () => {
+      if (document.visibilityState === "hidden") hiddenAt = Date.now();
+      else if (hiddenAt != null && Date.now() - hiddenAt >= 60_000) setSessionStart(count.current);
+    };
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setSessionStart(count.current);
+    };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("pageshow", onShow);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("pageshow", onShow);
+    };
+  }, []);
 
   // Estado del asistente y conversación guardada en el servidor para esta sesión.
   useEffect(() => {
@@ -70,7 +97,11 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
           vision: j.vision === true,
         });
         if (Array.isArray(j.history) && j.history.length)
+        {
+          // Lo guardado es de antes de abrir la app: va a la conversación completa, no a la tarjeta de Hoy.
+          if (!count.current) setSessionStart(j.history.length);
           setMsgs((m) => (m.length ? m : j.history));
+        }
       })
       .catch(() => {});
   }, []);
@@ -148,11 +179,12 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   };
   const clear = () => {
     setMsgs([]);
+    setSessionStart(0);
     void fetch("/api/chat", { method: "DELETE" }).catch(() => {});
   };
 
   return (
-    <AssistantContext.Provider value={{ msgs, busy, info, send, apply, clear }}>
+    <AssistantContext.Provider value={{ msgs, busy, info, send, apply, clear, sessionStart }}>
       {children}
     </AssistantContext.Provider>
   );

@@ -6,6 +6,7 @@
 - «Cámbiame el almuerzo» con minuta guardada abre la comida real, que muestra opciones y el efecto en el día; el chat no cambia nada.
 - «Sí», «cámbialo», «dale» después de hablar de una comida: sin IA, responde que todavía no cambió nada y ofrece el botón real.
 - Si la IA afirma que cambió o registró algo, la respuesta se corrige (el chat nunca escribe en la minuta ni en el diario) y no queda como verificada.
+- El asistente de Hoy parte en blanco cada vez que se abre la app (o se vuelve a ella después de un minuto); lo conversado queda en «Ver conversación completa».
 
 ## 1.0.0-rc.5 · pantallas más despejadas y minuta más variada
 

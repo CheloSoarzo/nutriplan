@@ -218,6 +218,13 @@ test("flujo: el asistente está en el dashboard después del saludo y responde a
   await assistant.getByRole("link", { name: /Ver conversación completa/ }).click();
   await expect(page).toHaveURL(/\/asistente/);
   await expect(page.getByText(new RegExp(`día de descanso: tu objetivo es [\\d.]+ kcal y ${REST.carbs} g`))).toBeVisible();
+  // Al volver a abrir la app, la tarjeta de Hoy parte en blanco; lo conversado sigue en la conversación completa.
+  await page.goto("/hoy");
+  await page.waitForLoadState("networkidle");
+  const fresh = page.getByRole("region", { name: "Asistente" });
+  await expect(fresh.getByRole("link", { name: /Ver conversación completa/ })).toBeVisible();
+  await expect(fresh.getByText(/tu objetivo es [\d.]+ kcal/)).toHaveCount(0);
+  await expect(fresh.getByRole("button", { name: "¿Por qué menos carbohidratos hoy?" })).toBeVisible();
   await page.goto("/plan");
   await expect(page.getByRole("link", { name: "Abrir asistente" })).toBeVisible();
 });

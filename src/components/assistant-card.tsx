@@ -20,14 +20,17 @@ export function AssistantCard({
   intro: string;
   suggestions: string[];
 }) {
-  const { msgs, busy, send } = useAssistant();
+  const { msgs: all, busy, send, sessionStart } = useAssistant();
+  // Solo lo de esta apertura de la app; lo anterior está en «Ver conversación completa».
+  const start = Math.min(sessionStart, all.length);
+  const msgs = all.slice(start);
   const [q, setQ] = useState("");
   // Últimos dos intercambios, para no alargar el dashboard.
   const lastUser = msgs
     .map((m, i) => (m.role === "user" ? i : -1))
     .filter((i) => i >= 0);
   const from = lastUser.length > 2 ? lastUser[lastUser.length - 2] : 0;
-  const recent = msgs.slice(from).map((m, k) => ({ m, i: from + k }));
+  const recent = msgs.slice(from).map((m, k) => ({ m, i: start + from + k }));
   const lastReply = [...msgs].reverse().find((m) => m.role === "assistant");
   const chips =
     !busy && lastReply?.reply?.suggestions?.length
@@ -124,7 +127,7 @@ export function AssistantCard({
           ))}
         </div>
 
-        {msgs.length > 0 && (
+        {all.length > 0 && (
           <Link
             href="/asistente"
             className={cx(
