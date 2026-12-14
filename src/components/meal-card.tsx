@@ -125,11 +125,14 @@ export function MealCard({ meal, showStatus, showSwap }: { meal: PlannedMeal; sh
  * Fila compacta de comida para Hoy: hora (o check si ya está registrada), nombre y kcal. Tocarla abre la
  * preparación, donde están los ingredientes y los macros; así el resumen del día no se recarga.
  */
-export function MealRow({ meal }: { meal: PlannedMeal }) {
+export function MealRow({ meal, ate }: { meal: PlannedMeal; ate?: { title: string; kcal: number }[] }) {
   const mm = mealMacros(meal);
-  const done = meal.status === "registrada";
+  // Lo que la persona registró en el diario para ese momento (si no fue la comida del plan): manda lo comido.
+  const eaten = ate?.length ? ate : null;
+  const done = meal.status === "registrada" || !!eaten;
+  const kcalShown = eaten ? eaten.reduce((a, x) => a + x.kcal, 0) : mm.kcal;
   return (
-    <Link href={`/comida/${meal.id}`} className="flex min-h-14 items-center gap-3 px-3.5 py-2.5">
+    <Link href={eaten ? "/diario" : `/comida/${meal.id}`} className="flex min-h-14 items-center gap-3 px-3.5 py-2.5" data-testid={eaten ? "comida-comida" : undefined}>
       <span
         className={cx(
           "tabular grid h-8 w-12 shrink-0 place-items-center rounded-lg text-[12px] font-semibold",
@@ -141,17 +144,19 @@ export function MealRow({ meal }: { meal: PlannedMeal }) {
       <span className="min-w-0 flex-1">
         <span className="block text-[12px] text-ink-3">
           {meal.slot}
-          {meal.status === "pendiente" && <span className="font-semibold text-accent-strong"> · ahora</span>}
-          {meal.free && " · comida libre"}
+          {!eaten && meal.status === "pendiente" && <span className="font-semibold text-accent-strong"> · ahora</span>}
+          {!eaten && meal.free && " · comida libre"}
+          {eaten && " · comiste"}
         </span>
         <span className="line-clamp-2 block text-[15px] font-semibold leading-snug">
-          {meal.title}
-          <span className="sr-only">. Ver preparación</span>
+          {eaten ? eaten.map((x) => x.title).join(" + ") : meal.title}
+          <span className="sr-only">{eaten ? ". Ver diario" : ". Ver preparación"}</span>
         </span>
+        {eaten && <span className="block truncate text-[12px] text-ink-3">En tu minuta: <span className="line-through">{meal.title}</span></span>}
       </span>
-      {!meal.free && (
+      {(!meal.free || eaten) && (
         <span className="tabular shrink-0 text-[14px] font-semibold">
-          {formatNumber(mm.kcal)} <span className="text-[11px] font-normal text-ink-3">kcal</span>
+          {formatNumber(kcalShown)} <span className="text-[11px] font-normal text-ink-3">kcal</span>
         </span>
       )}
     </Link>

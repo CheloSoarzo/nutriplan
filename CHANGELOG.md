@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 1.0.0-rc.8 · Hoy muestra lo que comiste
+
+- En «Comidas de hoy», si registraste algo en un momento (con el asistente, foto o a mano) que no fue la comida del plan, esa fila muestra lo que comiste y sus kcal, con check, y abajo «En tu minuta: ~~plato del plan~~». Tocarla abre el diario. La minuta guardada no cambia: es la propuesta; el diario es lo comido.
+
 ## 1.0.0-rc.7 · cambiar un plato desde el chat
 
 - El botón del asistente («Cambiar almuerzo de hoy») abre la comida con «Otro plato» desplegado y, si la persona nombró algo («con pollo»), con esa opción ya en vista previa: un toque en «Confirmar cambio» y queda guardado en la minuta.

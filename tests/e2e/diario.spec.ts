@@ -347,3 +347,14 @@ publicTest("/dev/correos no existe en producción", async ({ page }) => {
   await page.request.post("/api/auth/sign-in/magic-link", { data: { email, callbackURL: "/hoy" }, headers: { origin: "http://localhost:3000" } });
   expect(await magicLinkFor(email)).toMatch(/^http/);
 });
+
+test("Hoy: lo registrado en un momento reemplaza al plato del plan en la lista (14/12)", async ({ page }) => {
+  expect((await postMeal(page, { slot: "almuerzo" })).status()).toBe(201);
+  await page.goto("/hoy");
+  await page.waitForLoadState("networkidle");
+  const row = page.getByTestId("comida-comida");
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("Almuerzo · comiste");
+  await expect(row).toContainText("En tu minuta:");
+  await expect(row).toHaveAttribute("href", "/diario");
+});

@@ -18,6 +18,7 @@ import { competitionPrep, fuelPlan } from "@/core/sport-fuel";
 import { DAY_TYPE_LABEL, formatNumber } from "@/core/nutrition";
 import { render } from "@/core/personality";
 import { daysBetween } from "@/mocks/plan";
+import { slotFromPlan } from "@/core/meal-log";
 import { useDaySummary } from "@/components/diary-client";
 import { DayBalanceCard, PlanBlockedCard, WaterCard } from "@/components/diary-ui";
 import { longDate, weekdayDate } from "@/lib/format";
@@ -35,6 +36,14 @@ export default function Hoy() {
   const left = summary?.balance.remaining?.kcal ?? null;
   const extraCarbs = targets ? day.target.carbs - targets.descanso.carbs : 0;
   const logged = new Set(summary?.meals.map((m) => m.plannedMealId).filter(Boolean));
+  // Lo registrado en el diario que no fue la comida del plan, por momento: Hoy muestra lo que de verdad comiste.
+  const ateBySlot = new Map<string, { title: string; kcal: number }[]>();
+  for (const x of summary?.meals ?? []) {
+    if (x.plannedMealId && logged.has(x.plannedMealId) && day.meals.some((m) => m.id === x.plannedMealId)) continue;
+    const list = ateBySlot.get(x.slot) ?? [];
+    list.push({ title: x.title ?? x.items.map((i) => i.name).join(", "), kcal: Math.round(x.totals.kcal) });
+    ateBySlot.set(x.slot, list);
+  }
   const weight = currentWeight(body, bodyEvals, measurements) ?? 70;
   const race = body?.competition && daysBetween(TODAY, body.competition.date) >= 0 ? body.competition : null;
   const daysToRace = race ? daysBetween(TODAY, race.date) : 0;
@@ -171,7 +180,7 @@ export default function Hoy() {
           </SectionTitle>
           <Card className="divide-y divide-line p-0">
             {day.meals.map((m) => (
-              <MealRow key={m.id} meal={logged.has(m.id) ? { ...m, status: "registrada" } : m} />
+              <MealRow key={m.id} meal={logged.has(m.id) ? { ...m, status: "registrada" } : m} ate={logged.has(m.id) ? undefined : ateBySlot.get(slotFromPlan(m.slot))} />
             ))}
           </Card>
         </>
