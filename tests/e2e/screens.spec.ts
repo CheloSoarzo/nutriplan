@@ -449,6 +449,9 @@ test("exportar los datos y eliminar la cuenta", async ({ page }) => {
   // Sin confirmar no se borra nada.
   expect((await page.request.delete("/api/account", { data: {} })).status()).toBe(400);
   await page.goto("/ajustes");
+  // Igual que el resto de la suite: esperar la carga inicial antes de tocar (Firefox/WebKit pueden perder un toque
+  // durante la hidratación; ver COMPATIBILIDAD_NAVEGADORES.md).
+  await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: /Eliminar mi cuenta/ }).click();
   await expect(page.getByRole("button", { name: "Eliminar definitivamente" })).toBeDisabled();
   await page.getByLabel("Escribe ELIMINAR para confirmar").fill("ELIMINAR");
