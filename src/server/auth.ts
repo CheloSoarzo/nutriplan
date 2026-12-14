@@ -45,6 +45,14 @@ export function signupAllowed(email: string, env: Env = process.env) {
 }
 
 export const CLOSED_MESSAGE = "ACCESO_CERRADO";
+export const LIMIT_MESSAGE = "DEMASIADOS_INTENTOS";
+export const DISPOSABLE_MESSAGE = "CORREO_DESECHABLE";
+
+/** Encabezados de la solicitud que originó el hook (para la huella de IP). */
+function ctxHeaders(ctx: unknown): Headers | null {
+  const c = ctx as { headers?: Headers; request?: Request } | null | undefined;
+  return c?.headers ?? c?.request?.headers ?? null;
+}
 
 function create() {
   const env = process.env;
@@ -64,6 +72,8 @@ function create() {
     ],
     // Límite de intentos de Better Auth (enlace mágico: 5 por minuto). Solo las pruebas automáticas lo apagan.
     rateLimit: { enabled: env.AUTH_RATE_LIMIT !== "0" },
+    // Detrás de Cloudflare y Caddy: la IP real viene en cf-connecting-ip (para el límite de intentos por IP).
+    advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for"] } },
     session: {
       expiresIn: 60 * 60 * 24 * 30,
       updateAge: 60 * 60 * 24,
@@ -100,16 +110,26 @@ function create() {
       },
       user: {
         create: {
-          before: async (user) => {
+          before: async (user, ctx) => {
             if (!signupAllowed(user.email, env))
               throw new APIError("FORBIDDEN", { message: CLOSED_MESSAGE });
             // Beta privada (A6): con ACCESS_INVITE_ONLY=1 solo crean cuenta los correos invitados o de administración.
             const { invitedOrAdmin } = await import("./beta");
-            if (!(await invitedOrAdmin(user.email, env)))
+            if (!(await invitedOrAdmin(user.email, env))) {
+              const { recordAttempt } = await import("./signup-guard");
+              await recordAttempt("no_invitado", { ip: null, email: user.email });
               throw new APIError("FORBIDDEN", { message: CLOSED_MESSAGE });
+            }
+            // Apertura pública: correos desechables, límite por IP y tope diario de cuentas nuevas.
+            const { checkNewAccount } = await import("./signup-guard");
+            const g = await checkNewAccount(user.email, ctxHeaders(ctx), env);
+            if (!g.ok) throw new APIError("FORBIDDEN", { message: g.reason === "desechable" ? DISPOSABLE_MESSAGE : LIMIT_MESSAGE });
           },
           // Métrica comercial (fase C4): solo el evento y un identificador cifrado; nunca el correo.
-          after: async (user) => {
+          after: async (user, ctx) => {
+            // Una prueba gratis por persona: si este correo ya la usó, la cuenta nueva parte sin días.
+            const { claimTrial } = await import("./signup-guard");
+            await claimTrial(user.id, user.email, new Date(user.createdAt ?? Date.now()), ctxHeaders(ctx)).catch(() => true);
             const { recordEvent } = await import("./events");
             void recordEvent("cuenta_creada", user.id);
             const { activateInvite } = await import("./beta");
@@ -122,12 +142,18 @@ function create() {
       magicLink({
         expiresIn: 60 * 10,
         storeToken: "hashed",
-        sendMagicLink: async ({ email, url }) => {
+        sendMagicLink: async ({ email, url }, ctx) => {
           if (!signupAllowed(email, env))
             throw new APIError("FORBIDDEN", { message: CLOSED_MESSAGE });
           const { mayRequestLink } = await import("./beta");
-          if (!(await mayRequestLink(email, env)))
+          if (!(await mayRequestLink(email, env))) {
+            const { recordAttempt } = await import("./signup-guard");
+            await recordAttempt("no_invitado", { ip: null, email });
             throw new APIError("FORBIDDEN", { message: CLOSED_MESSAGE });
+          }
+          const { checkLinkRequest } = await import("./signup-guard");
+          const g = await checkLinkRequest(email, ctxHeaders(ctx), env);
+          if (!g.ok) throw new APIError("TOO_MANY_REQUESTS", { message: LIMIT_MESSAGE });
           await sendMagicLinkMail(email, url);
         },
       }),

@@ -250,3 +250,85 @@ export async function recentFeedback(limit = 50): Promise<FeedbackRow[]> {
   );
   return r.rows.map((x) => ({ at: x.at.toISOString(), kind: x.kind, rating: x.rating, body: x.body, name: x.name }));
 }
+
+export type AppOverview = {
+  registros: { d1: number; d7: number; d30: number; total: number };
+  activos: { d1: number; d7: number; d30: number };
+  pruebas: { vigentes: number; vencidas: number; sinPrueba: number; activas: number; pausadas: number };
+  ia: { mesLlamadas: number; mesUsd: number; totalUsd: number; topeUsd: number; errores7: number; respaldos7: number; fueraPresupuesto7: number };
+  errores: { reportados7: number; pantallas7: number };
+  abuso: { outcome: string; n: number }[];
+  funciones: { kind: string; n: number }[];
+};
+
+/**
+ * Resumen de toda la app para el panel (apertura pública). Solo conteos y totales: nada por persona salvo lo que ya
+ * muestra la lista de cuentas; ningún dato de perfil, salud, diario ni conversaciones.
+ */
+export async function appOverview(env: Env = process.env): Promise<AppOverview> {
+  const pool = db();
+  const month = "date_trunc('month', now() at time zone 'America/Santiago') at time zone 'America/Santiago'";
+  const [reg, act, acc, ia, fb, abuse, feats] = await Promise.all([
+    pool.query<{ d1: string; d7: string; d30: string; total: string }>(
+      `select count(*) filter (where "createdAt" > now() - interval '1 day') as d1,
+              count(*) filter (where "createdAt" > now() - interval '7 days') as d7,
+              count(*) filter (where "createdAt" > now() - interval '30 days') as d30,
+              count(*) as total from "user"`,
+    ),
+    pool.query<{ d1: string; d7: string; d30: string }>(
+      `select count(distinct user_hash) filter (where at > now() - interval '1 day') as d1,
+              count(distinct user_hash) filter (where at > now() - interval '7 days') as d7,
+              count(distinct user_hash) as d30
+         from app.product_event where kind = 'dia_activo' and at > now() - interval '30 days'`,
+    ),
+    pool.query<{ vigentes: string; vencidas: string; sin_prueba: string; activas: string; pausadas: string }>(
+      `select count(*) filter (where status = 'trial' and trial_ends_at > now()) as vigentes,
+              count(*) filter (where status = 'trial' and (trial_ends_at is null or trial_ends_at <= now()) and coalesce(note, '') not like 'Prueba gratis ya usada%') as vencidas,
+              count(*) filter (where status = 'trial' and coalesce(note, '') like 'Prueba gratis ya usada%' and (trial_ends_at is null or trial_ends_at <= now())) as sin_prueba,
+              count(*) filter (where status = 'active') as activas,
+              count(*) filter (where status = 'suspended') as pausadas
+         from app.account_access`,
+    ),
+    pool.query<{ mes_n: string; mes_usd: string | null; total_usd: string | null; err7: string; fb7: string; over7: string }>(
+      `select count(*) filter (where at >= ${month}) as mes_n,
+              sum(coalesce((line->>'costUsd')::numeric, 0)) filter (where at >= ${month}) as mes_usd,
+              sum(coalesce((line->>'costUsd')::numeric, 0)) as total_usd,
+              count(*) filter (where at > now() - interval '7 days' and line ? 'error') as err7,
+              count(*) filter (where at > now() - interval '7 days' and line ? 'fallback') as fb7,
+              count(*) filter (where at > now() - interval '7 days' and line ? 'overBudget') as over7
+         from app.ai_usage`,
+    ),
+    pool.query<{ n: string; app: string }>(
+      `select (select count(*) from app.beta_feedback where kind = 'error' and at > now() - interval '7 days') as n,
+              (select count(*) from app.product_event where kind = 'error_app' and at > now() - interval '7 days') as app`,
+    ),
+    pool.query<{ outcome: string; n: string }>(
+      `select outcome, count(*) as n from app.signup_attempt
+        where at > now() - interval '7 days' and outcome not in ('enlace', 'creada') group by outcome order by count(*) desc`,
+    ),
+    pool.query<{ kind: string; n: string }>(
+      `select kind, count(*) as n from app.product_event where at > now() - interval '30 days' and kind not in ('dia_activo', 'error_app')
+        group by kind order by count(*) desc limit 15`,
+    ),
+  ]);
+  const r = reg.rows[0], a = act.rows[0], c = acc.rows[0], i = ia.rows[0];
+  const n = (x: string | null | undefined) => Number(x ?? 0);
+  const tope = Number(env.AI_BUDGET_USD_MONTH);
+  return {
+    registros: { d1: n(r.d1), d7: n(r.d7), d30: n(r.d30), total: n(r.total) },
+    activos: { d1: n(a.d1), d7: n(a.d7), d30: n(a.d30) },
+    pruebas: { vigentes: n(c.vigentes), vencidas: n(c.vencidas), sinPrueba: n(c.sin_prueba), activas: n(c.activas), pausadas: n(c.pausadas) },
+    ia: {
+      mesLlamadas: n(i.mes_n),
+      mesUsd: Math.round(n(i.mes_usd) * 10000) / 10000,
+      totalUsd: Math.round(n(i.total_usd) * 10000) / 10000,
+      topeUsd: Number.isFinite(tope) && tope > 0 ? tope : 50,
+      errores7: n(i.err7),
+      respaldos7: n(i.fb7),
+      fueraPresupuesto7: n(i.over7),
+    },
+    errores: { reportados7: n(fb.rows[0]?.n), pantallas7: n(fb.rows[0]?.app) },
+    abuso: abuse.rows.map((x) => ({ outcome: x.outcome, n: n(x.n) })),
+    funciones: feats.rows.map((x) => ({ kind: x.kind, n: n(x.n) })),
+  };
+}

@@ -77,6 +77,7 @@ export default function Anamnesis() {
   const [resumed, setResumed] = useState(false);
   const [healthConsent, setHealthConsent] = useState(false);
   const [aiConsent, setAiConsent] = useState(false);
+  const [aiAvailable, setAiAvailable] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -88,6 +89,7 @@ export default function Anamnesis() {
         if (!j?.consents) return;
         setHealthConsent(!!j.consents.datos_salud?.current);
         setAiConsent(!!j.consents.ia_nube?.granted);
+        if (j.ia_disponible === false) setAiAvailable(false);
       })
       .catch(() => {});
   }, []);
@@ -197,7 +199,7 @@ export default function Anamnesis() {
     if (step === PRIVACY_STEP) {
       if (!healthConsent) return setError("Para calcular tu plan necesitamos tu autorización para tratar estos datos.");
       setSaving(true);
-      const ok = (await postConsent("datos_salud", true)) && (await postConsent("ia_nube", aiConsent));
+      const ok = (await postConsent("datos_salud", true)) && (await postConsent("ia_nube", aiAvailable && aiConsent));
       setSaving(false);
       if (!ok) return setError("No pudimos guardar tus autorizaciones. Revisa tu conexión e inténtalo de nuevo.");
       return setStep(step + 1);
@@ -252,7 +254,22 @@ export default function Anamnesis() {
 
         {step === 0 && (
           <>
-            <h1 className="mt-2 text-[28px] font-semibold leading-tight tracking-tight">¿Qué quieres lograr?</h1>
+            {!body && (
+              <div className="mt-3 rounded-3xl bg-ink p-5 text-bg" data-testid="bienvenida">
+                <p className="text-[18px] font-semibold">Bienvenido a eat4fun</p>
+                <p className="mt-1 text-[14px] opacity-80">
+                  En unos 2 minutos armamos tu plan. Luego tienes tu minuta con recetas chilenas, el registro de lo que comes, la lista de
+                  compras y un asistente que te ayuda en el día a día.
+                </p>
+                <ul className="mt-3 grid grid-cols-2 gap-2 text-[13px] font-semibold">
+                  <li className="rounded-2xl bg-accent px-3 py-2 text-accent-ink">Minutas y recetas</li>
+                  <li className="rounded-2xl bg-accent px-3 py-2 text-accent-ink">Diario de comidas</li>
+                  <li className="rounded-2xl bg-accent px-3 py-2 text-accent-ink">Compras y despensa</li>
+                  <li className="rounded-2xl bg-accent px-3 py-2 text-accent-ink">Asistente</li>
+                </ul>
+              </div>
+            )}
+            <h1 className="mt-6 text-[28px] font-semibold leading-tight tracking-tight">¿Qué quieres lograr?</h1>
             <div className="mt-6 grid gap-3">
               {GOALS.map((g) => (
                 <button
@@ -442,7 +459,7 @@ export default function Anamnesis() {
                 </span>
               </span>
             </button>
-            <button
+            {aiAvailable && <button
               onClick={() => setAiConsent(!aiConsent)}
               role="switch"
               aria-checked={aiConsent}
@@ -450,7 +467,7 @@ export default function Anamnesis() {
               className="mt-3 flex w-full items-start justify-between gap-3 rounded-3xl border border-line bg-surface p-4 text-left"
             >
               <span>
-                <span className="block text-[15px] font-semibold">Asistente con IA en la nube (opcional)</span>
+                <span className="block text-[15px] font-semibold">Asistente con IA en la nube (recomendado)</span>
                 <span className="mt-1 block text-[13px] leading-snug text-ink-2">
                   Para conversar, el asistente envía a Google Gemini tu mensaje (o la foto), la conversación reciente, el resumen del día (objetivo,
                   entrenamientos, comidas), lo que le pediste recordar, tu primer nombre y, si preguntas por tu progreso, tus mediciones. No envía tu
@@ -459,7 +476,7 @@ export default function Anamnesis() {
                 </span>
               </span>
               <Toggle on={aiConsent} />
-            </button>
+            </button>}
           </>
         )}
 

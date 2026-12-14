@@ -4,6 +4,7 @@ import "./globals.css";
 import { PrototypeProvider } from "@/components/prototype-provider";
 import { AssistantProvider } from "@/components/assistant-provider";
 import { PwaRegister } from "@/components/pwa";
+import { InstallPrompt } from "@/components/install-prompt";
 
 // Inter variable (OFL 1.1, subconjunto latino, ~48 KB), la misma familia de los PDF. Licencia en src/app/fonts.
 const inter = localFont({ src: "./fonts/inter-latin-wght.woff2", variable: "--font-inter", display: "swap", weight: "100 900" });
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <PrototypeProvider>
           <AssistantProvider>{children}</AssistantProvider>
           <PwaRegister />
+          <InstallPrompt />
         </PrototypeProvider>
       </body>
     </html>

@@ -20,6 +20,11 @@ export default defineConfig({
       AI_LIMIT_PER_MINUTE: "100",
       MAIL_MODE: "local",
       AUTH_RATE_LIMIT: "0",
+      // La suite crea cientos de cuentas desde la misma máquina: sin el tope diario de cuentas nuevas.
+      SIGNUP_MAX_PER_DAY: "1000000",
+      SIGNUP_LINKS_PER_EMAIL_HOUR: "1000",
+      SIGNUP_LINKS_PER_IP_HOUR: "1000000",
+      SIGNUP_MAX_PER_IP_DAY: "1000000",
       // Fase E: administración solo por correos completos (un dominio ya no da administración).
       ADMIN_EMAILS: ["panel", "org-light", "org-dark", "ia-light", "ia-dark", "ia-flujo"].map((t) => `e2e-admin-${t}@ejemplo.cl`).join(","),
       BETTER_AUTH_URL: "http://localhost:3000",

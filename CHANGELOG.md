@@ -1,5 +1,16 @@
 # Registro de cambios
 
+## 1.0.0-rc.2 · apertura pública
+
+- Registro abierto (con `ACCESS_INVITE_ONLY` vacío): 5 días gratis desde la creación de la cuenta y una sola prueba por persona. Se guarda una huella HMAC del correo normalizado (Gmail sin puntos ni «+etiqueta»), que se conserva aunque se elimine la cuenta. Migración 027 (`trial_ledger`, `signup_attempt`).
+- Antiabuso: correos desechables, cuentas nuevas por IP por día, tope global diario, enlaces por IP y por correo por hora (todo configurable con `SIGNUP_*`). Better Auth usa la IP real (`cf-connecting-ip`). Los intentos bloqueados se registran con huella de IP, nunca la IP.
+- Invitación a instalar la app en celulares («¡Lleva eat4fun contigo!»): instalador nativo en Android, pasos en iPhone/iPad, aviso para abrir en Safari desde apps como Instagram. Se muestra como máximo 2 veces, nunca si ya está instalada. «Instalar aplicación» en Ajustes. Solo informa la instalación cuando el navegador la confirma.
+- IA: el onboarding la presenta como recomendada; la foto y el permiso de IA se ocultan si la IA en la nube está apagada en el servidor.
+- Panel «Resumen y beta»: registros, activos, pruebas vigentes y vencidas, Gemini (mes, acumulado, % del tope), errores (pantallas, IA, reportados), uso de funciones e intentos bloqueados. Evento nuevo `error_app` (sin mensaje ni URL).
+- Ajustes: los accesos de administración solo los ve la administración.
+- Pagos (cobros siguen cerrados): un reembolso descuenta una vez los días de ese pago y queda auditado; conciliación global cada hora (`/api/ops/conciliar-pagos`, vigilancia) que no depende del webhook; mensaje claro al terminar la prueba.
+- Onboarding: bienvenida breve con lo que hace eat4fun.
+
 ## 1.0.0-rc.1 · beta privada (A6)
 
 - Acceso solo por invitación con `ACCESS_INVITE_ONLY=1`: cupo de invitaciones vigentes (`ACCESS_BETA_MAX`, por defecto 20) controlado con bloqueo en la base; quien ya tiene cuenta sigue entrando; la invitación se marca activada al crear la cuenta (la prueba de `ACCESS_TRIAL_DAYS`, 5 días, corre desde ahí).

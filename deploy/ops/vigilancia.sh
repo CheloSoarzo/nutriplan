@@ -42,5 +42,14 @@ if [ -n "${E4F_OPS_TOKEN:-}" ]; then
   for umbral in 50 75 90 100; do
     [ "${nivel:-0}" -ge "$umbral" ] && avisar_una_vez "ia-$umbral-$mes" "El gasto de IA de $mes llegó al $umbral % del presupuesto global (USD ${AI_BUDGET_USD_MONTH:-50}). El tope no se sube solo$( [ "$umbral" = 100 ] && echo '; la IA ya responde con el motor, sin IA' )."
   done
+  # 6. Conciliación de pagos con Mercado Pago (pendientes y reembolsos), una vez por hora. No depende del webhook.
+  hora=$(date +%Y%m%d%H)
+  if [ ! -f "$marca/conciliar-$hora" ]; then
+    : > "$marca/conciliar-$hora"
+    find "$marca" -name 'conciliar-*' -mmin +180 -delete 2>/dev/null || true
+    r=$(curl -s -m 60 -X POST -H "x-e4f-ops: $E4F_OPS_TOKEN" "$BASE/api/ops/conciliar-pagos")
+    reemb=$(echo "$r" | grep -oE '"reembolsadas":[0-9]+' | tr -dc 0-9)
+    [ "${reemb:-0}" -gt 0 ] && avisar "reembolso-$hora" "Conciliación de pagos: $reemb pago(s) reembolsado(s) en Mercado Pago; se descontaron sus días. Revisa el panel."
+  fi
 fi
 exit 0

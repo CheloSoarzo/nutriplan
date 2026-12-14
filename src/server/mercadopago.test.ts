@@ -156,14 +156,37 @@ suite("cobro y activación con PostgreSQL (Mercado Pago simulado)", () => {
     await expect(syncOrder("../../users/me", env, fakeFetch)).resolves.toBe("unknown");
   });
 
-  it("un reembolso queda registrado en el pago; el acceso ya otorgado no se quita solo (decisión pendiente)", async () => {
-    const { syncOrder } = await import("./mercadopago");
+  it("un reembolso descuenta una sola vez los días de ese pago y queda auditado (apertura pública)", async () => {
+    const { syncOrder, reconcileAllPayments } = await import("./mercadopago");
     const { getAccess } = await import("./access");
     const { db } = await import("./db");
+    const user = { id: U, email: `${U}@ejemplo.cl`, name: U };
+    const before = (await getAccess(user)).until!.getTime();
     orders.get("ORD1")!.status = "refunded";
     expect(await syncOrder("ORD1", env, fakeFetch)).toBe("refunded");
     expect((await db().query("select status from app.payment where provider_order_id = 'ORD1'")).rows[0].status).toBe("refunded");
-    expect((await getAccess({ id: U, email: `${U}@ejemplo.cl`, name: U })).allowed).toBe(true);
+    const after = (await getAccess(user)).until!.getTime();
+    expect(Math.round((before - after) / 86_400_000)).toBe(30);
+    // Avisos o conciliaciones repetidas no descuentan de nuevo.
+    expect(await syncOrder("ORD1", env, fakeFetch)).toBe("refunded");
+    await reconcileAllPayments(env, fakeFetch);
+    expect((await getAccess(user)).until!.getTime()).toBe(after);
+    expect((await getAccess(user)).allowed).toBe(true); // le quedan los días del otro pago
+    const log = await db().query("select result from app.admin_audit where target_user_id = $1 and action = 'descontar_reembolso'", [U]);
+    expect(log.rows).toEqual([{ result: "ok" }]);
+  });
+
+  it("la conciliación global activa un pago aprobado cuyo aviso no llegó (sin webhook)", async () => {
+    const { createCheckout, reconcileAllPayments } = await import("./mercadopago");
+    const { getAccess } = await import("./access");
+    const user = { id: U, email: `${U}@ejemplo.cl`, name: U };
+    const before = (await getAccess(user)).until!.getTime();
+    await createCheckout(user, env, fakeFetch);
+    orders.get(`ORD${orders.size}`)!.status = "processed";
+    const r = await reconcileAllPayments(env, fakeFetch);
+    expect(r.pagadas).toBe(1);
+    expect(r.errores).toBe(0);
+    expect(Math.round(((await getAccess(user)).until!.getTime() - before) / 86_400_000)).toBe(30);
   });
 
   it("no activa si el monto pagado no coincide", async () => {

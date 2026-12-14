@@ -20,6 +20,7 @@ export const EVENT_KINDS = [
   "pdf_grupo_descargado",
   "dia_activo",
   "asistente_usado",
+  "error_app",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 

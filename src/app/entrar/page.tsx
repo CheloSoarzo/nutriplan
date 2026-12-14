@@ -7,6 +7,7 @@ import { SignInForm } from "./sign-in-form";
 import { CaptureInvite } from "@/components/pending-invite";
 import Link from "next/link";
 import { inviteOnly } from "@/server/beta";
+import { trialDays } from "@/core/access";
 
 // Inicio de sesión (Etapa B): Google y enlace por correo. Apple aparece preparado, pero apagado.
 export default async function Entrar({
@@ -27,23 +28,23 @@ export default async function Entrar({
       </p>
       {error && (
         <p className="mt-4 rounded-3xl bg-surface-2 p-4 text-[14px] text-ink-2" role="alert">
-          No pudimos abrir tu cuenta. eat4fun está en beta privada: si este
-          correo no tiene invitación todavía, pide que te agreguen.
+          {inviteOnly()
+            ? "No pudimos abrir tu cuenta. eat4fun está en beta privada: si este correo no tiene invitación todavía, pide que te agreguen."
+            : "No pudimos abrir tu cuenta. Si usaste un correo temporal, usa uno personal; si hubo muchos registros desde tu red, inténtalo mañana o escríbenos a eat4funchile@gmail.com."}
         </p>
       )}
       <SignInForm
         google={on.google}
         apple={on.apple}
         devMail={devMailPageAllowed() && mailMode() === "local"}
+        inviteOnly={inviteOnly()}
       />
-      {inviteOnly() && (
-        <p className="mt-6 text-center text-[13px] text-ink-3">
-          Beta privada solo por invitación.{" "}
-          <Link href="/beta" className="font-semibold text-accent-strong">
-            Condiciones de participación
-          </Link>
-        </p>
-      )}
+      <p className="mt-6 text-center text-[13px] text-ink-3">
+        {inviteOnly() ? "Beta privada solo por invitación. " : `${trialDays()} días gratis, sin tarjeta. `}
+        <Link href="/beta" className="font-semibold text-accent-strong">
+          Condiciones
+        </Link>
+      </p>
     </main>
   );
 }

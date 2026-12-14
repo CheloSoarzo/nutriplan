@@ -88,7 +88,7 @@ export default function Privacidad() {
       <p>
         Mientras tengas tu cuenta. Las conversaciones con el asistente quedan hasta que empieces una nueva o elimines la
         cuenta. Al eliminarla se borran tus datos de inmediato; las copias de respaldo se eliminan al rotar
-        (hasta 14 días) y, si alguna vez hay que restaurar una copia, tu cuenta eliminada se vuelve a eliminar. Los registros de pago se conservan sin tu nombre por obligaciones tributarias.
+        (hasta 14 días) y, si alguna vez hay que restaurar una copia, tu cuenta eliminada se vuelve a eliminar. Los registros de pago se conservan sin tu nombre por obligaciones tributarias. Para que la prueba gratis sea una sola vez por persona, al crear la cuenta guardamos una huella cifrada de tu correo (no el correo) por 24 meses, aunque elimines la cuenta. Para frenar registros automáticos guardamos 30 días una huella de la dirección IP (no la IP) de cada intento de registro.
       </p>
 
       <h2>Tus derechos</h2>

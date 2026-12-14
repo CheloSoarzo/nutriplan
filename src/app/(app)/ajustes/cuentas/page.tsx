@@ -92,7 +92,7 @@ export default async function Cuentas({ searchParams }: { searchParams: Promise<
     <div>
       <PageHeader title="Cuentas" subtitle="Administración" back="/ajustes" right={
           <div className="flex gap-2">
-            <Link href="/ajustes/cuentas/beta" className="rounded-xl bg-surface-2 px-3 py-2 text-[13px] font-semibold">Beta</Link>
+            <Link href="/ajustes/cuentas/beta" className="rounded-xl bg-surface-2 px-3 py-2 text-[13px] font-semibold">Resumen</Link>
             <Link href="/ajustes/cuentas/comercial" className="rounded-xl bg-surface-2 px-3 py-2 text-[13px] font-semibold">Modalidades</Link>
           </div>
         } />

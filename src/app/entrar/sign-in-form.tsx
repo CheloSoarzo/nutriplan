@@ -10,13 +10,15 @@ export function SignInForm({
   google,
   apple,
   devMail,
+  inviteOnly = false,
 }: {
   google: boolean;
   apple: boolean;
   devMail: boolean;
+  inviteOnly?: boolean;
 }) {
   const [email, setEmail] = useState("");
-  const [state, setState] = useState<"idle" | "sending" | "sent" | "error" | "closed">(
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "error" | "closed" | "limit">(
     "idle",
   );
 
@@ -80,7 +82,7 @@ export function SignInForm({
               newUserCallbackURL: "/anamnesis",
             });
             setState(
-              !r.error ? "sent" : r.error.status === 403 ? "closed" : "error",
+              !r.error ? "sent" : r.error.status === 429 ? "limit" : r.error.status === 403 ? "closed" : "error",
             );
           }}
           className="space-y-3"
@@ -107,7 +109,14 @@ export function SignInForm({
           </Button>
           {state === "closed" && (
             <p className="text-[13px] text-ink-2" role="alert">
-              eat4fun está en beta privada y este correo aún no tiene invitación. Si te invitaron, usa el mismo correo de la invitación.
+              {inviteOnly
+                ? "eat4fun está en beta privada y este correo aún no tiene invitación. Si te invitaron, usa el mismo correo de la invitación."
+                : "No podemos crear una cuenta con este correo. Si es un correo temporal, usa uno personal."}
+            </p>
+          )}
+          {state === "limit" && (
+            <p className="text-[13px] text-ink-2" role="alert">
+              Pediste varios enlaces seguidos. Revisa tu bandeja (también spam) o espera una hora para pedir otro.
             </p>
           )}
           {state === "error" && (

@@ -23,10 +23,11 @@ const MODES: { id: Mode; label: string; icon: typeof Camera }[] = [
 
 // Pantalla 10 — Registro rápido. En producción: texto (cálculo real con el catálogo), búsqueda manual y la foto en
 // el asistente (IA real, con permiso), todo con confirmación editable antes de guardar en el diario. Voz, código de barras y los otros tipos de foto solo en demostración (P0-2).
-export function Capture({ demo }: { demo: boolean }) {
+export function Capture({ demo, photo = true }: { demo: boolean; photo?: boolean }) {
   const params = useSearchParams();
   const router = useRouter();
-  const modes = demo ? MODES : MODES.filter((m) => m.id === "texto" || m.id === "camara");
+  // La foto real la lee la IA en la nube: si está apagada en el servidor, no se ofrece.
+  const modes = demo ? MODES : MODES.filter((m) => m.id === "texto" || (photo && m.id === "camara"));
   const asked = params.get("modo") as Mode;
   const mode = modes.some((m) => m.id === asked) ? asked : demo ? "camara" : "texto";
   const kind = (params.get("tipo") as CamKind) || "plato";
@@ -43,7 +44,7 @@ export function Capture({ demo }: { demo: boolean }) {
         {demo ? <DemoBadge label="IA simulada" /> : <span className="w-9" />}
       </div>
 
-      <div className={cx("mt-4 grid rounded-2xl bg-surface-2 p-1", modes.length === 4 ? "grid-cols-4" : "grid-cols-2")}>
+      <div className={cx("mt-4 grid rounded-2xl bg-surface-2 p-1", modes.length === 4 ? "grid-cols-4" : modes.length === 1 ? "grid-cols-1" : "grid-cols-2")}>
         {modes.map((m) => (
           <button
             key={m.id}

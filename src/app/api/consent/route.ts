@@ -3,12 +3,13 @@
 // No exige cuenta habilitada: revocar un permiso es un derecho aunque la cuenta esté pausada.
 import { currentUser } from "@/server/auth";
 import { foreignOrigin, privateJson, unauthorized } from "@/server/session";
+import { aiCloudAvailable } from "@/server/features";
 import { CONSENT_VERSION, getConsents, isConsentKind, setConsent } from "@/server/consent";
 
 export async function GET(request: Request) {
   const user = await currentUser(request.headers);
   if (!user) return unauthorized();
-  return privateJson({ consents: await getConsents(user.id), versions: CONSENT_VERSION });
+  return privateJson({ consents: await getConsents(user.id), versions: CONSENT_VERSION, ia_disponible: aiCloudAvailable() });
 }
 
 export async function POST(request: Request) {

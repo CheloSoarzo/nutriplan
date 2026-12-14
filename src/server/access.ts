@@ -55,11 +55,12 @@ export type AccountListItem = {
 export type AccessAction =
   | { type: "activate"; days: number | null }
   | { type: "extend_trial"; days: number }
+  | { type: "refund"; days: number }
   | { type: "suspend" }
   | { type: "note"; note: string };
 
 const ACTION_NAME = (a: AccessAction): AuditAction =>
-  a.type === "extend_trial" ? "extender_prueba" : a.type === "suspend" ? "pausar" : a.type === "note" ? "editar_nota" : a.days == null ? "habilitar_sin_vencimiento" : "habilitar_dias";
+  a.type === "extend_trial" ? "extender_prueba" : a.type === "refund" ? "descontar_reembolso" : a.type === "suspend" ? "pausar" : a.type === "note" ? "editar_nota" : a.days == null ? "habilitar_sin_vencimiento" : "habilitar_dias";
 
 /**
  * Cambia la habilitación de una cuenta y deja registro en app.admin_audit (fase E) en la misma transacción.
@@ -67,7 +68,7 @@ const ACTION_NAME = (a: AccessAction): AuditAction =>
  */
 export async function changeAccess(userId: string, action: AccessAction, by: AuditActor) {
   const name = ACTION_NAME(action);
-  const days = action.type === "activate" || action.type === "extend_trial" ? action.days : undefined;
+  const days = action.type === "activate" || action.type === "extend_trial" || action.type === "refund" ? action.days : undefined;
   let before: Row;
   try {
     before = await ensureRow(userId);
@@ -79,7 +80,19 @@ export async function changeAccess(userId: string, action: AccessAction, by: Aud
   try {
     await c.query("begin");
     let after: { status: string; paid_until: Date | null; trial_ends_at?: Date | null } | undefined;
-    if (action.type === "extend_trial") {
+    if (action.type === "refund") {
+      // Reembolso: se descuentan los días comprados del vencimiento pagado (nunca antes de hoy). Una cuenta «sin
+      // vencimiento» (habilitada a mano) no se toca: ese caso lo revisa la administración.
+      const now = Date.now();
+      const cur = before.paid_until ? before.paid_until.getTime() : null;
+      const until = cur == null ? null : new Date(Math.max(now, cur - action.days * 86_400_000));
+      after = (
+        await c.query(
+          "update app.account_access set paid_until = coalesce($2, paid_until), updated_at = now(), updated_by = $3 where user_id = $1 returning status, paid_until",
+          [userId, until, by.label],
+        )
+      ).rows[0];
+    } else if (action.type === "extend_trial") {
       // Beta: extensión manual excepcional. Suma días desde el fin vigente de la prueba o desde hoy si ya terminó.
       // Una cuenta pausada sigue pausada (la extensión no la reactiva).
       const until = extendPaid(before.trial_ends_at, action.days);

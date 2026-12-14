@@ -5,7 +5,8 @@
 -- Plazos (decisión técnica preliminar, a confirmar por el propietario y la revisión legal):
 --   sesiones vencidas hace > 1 día; enlaces mágicos/verificaciones vencidos; intentos de invitación > 1 día;
 --   reservas de IA vencidas; invitaciones terminadas (vencidas, revocadas o aceptadas) hace > 30 días (guardan correo);
---   eventos de producto (seudónimos) > 400 días; líneas de uso de IA > 400 días.
+--   eventos de producto (seudónimos) > 400 días; líneas de uso de IA > 400 días; intentos de registro > 30 días;
+--   huellas de pruebas gratis usadas > 24 meses.
 begin;
 create temp table retencion_resultado (tabla text, borradas bigint) on commit drop;
 with d as (delete from public.session where "expiresAt" < now() - interval '1 day' returning 1)
@@ -30,5 +31,9 @@ with d as (delete from app.admin_audit where at < now() - interval '24 months' r
   insert into retencion_resultado select 'admin_audit', count(*) from d;
 with d as (delete from app.deletion_ledger where deleted_at < now() - interval '60 days' returning 1)
   insert into retencion_resultado select 'deletion_ledger', count(*) from d;
+with d as (delete from app.signup_attempt where at < now() - interval '30 days' returning 1)
+  insert into retencion_resultado select 'signup_attempt', count(*) from d;
+with d as (delete from app.trial_ledger where first_at < now() - interval '24 months' returning 1)
+  insert into retencion_resultado select 'trial_ledger', count(*) from d;
 select tabla, borradas from retencion_resultado order by tabla;
 commit;

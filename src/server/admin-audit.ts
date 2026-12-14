@@ -5,7 +5,7 @@ import type { PoolClient } from "pg";
 import { db } from "./db";
 
 export type AuditActor = { id: string | null; label: string };
-export type AuditAction = "habilitar_dias" | "habilitar_sin_vencimiento" | "pausar" | "editar_nota" | "config_comercial" | "invitar_beta" | "revocar_invitacion" | "extender_prueba";
+export type AuditAction = "habilitar_dias" | "habilitar_sin_vencimiento" | "pausar" | "editar_nota" | "config_comercial" | "invitar_beta" | "revocar_invitacion" | "extender_prueba" | "descontar_reembolso";
 export type AuditResult = "ok" | "error" | "rechazado";
 type Scalar = string | number | boolean | null;
 

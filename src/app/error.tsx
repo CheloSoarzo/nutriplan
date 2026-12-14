@@ -6,6 +6,10 @@ import { useEffect } from "react";
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const stale = /chunk|loading css|failed to fetch dynamically imported module/i.test(`${error.name} ${error.message}`);
   useEffect(() => {
+    // Cuenta el error para el panel (sin mensaje ni datos). Una vez por pantalla.
+    void fetch("/api/client-error", { method: "POST", keepalive: true }).catch(() => {});
+  }, []);
+  useEffect(() => {
     // Versión vieja en caché: recargar una sola vez trae la nueva.
     if (stale && !sessionStorage.getItem("e4f-reloaded")) {
       sessionStorage.setItem("e4f-reloaded", "1");

@@ -176,7 +176,24 @@ export async function syncOrder(
     return "paid";
   }
   const mapped = st === "refunded" ? "refunded" : ["failed", "canceled", "expired"].includes(st) ? "failed" : "created";
-  if (row.status !== "paid" || mapped === "refunded")
+  if (mapped === "refunded") {
+    // Reembolso: solo la primera vez que un pago «paid» pasa a «refunded» se descuentan sus días (idempotente).
+    const upd = await pool.query(
+      "update app.payment set status = 'refunded', provider_status = $2 where external_reference = $1 and status <> 'refunded' returning id",
+      [ref, st],
+    );
+    if (upd.rowCount && row.status === "paid" && row.user_id) {
+      try {
+        await changeAccess(row.user_id, { type: "refund", days: row.days }, systemActor("mercadopago"));
+      } catch (e) {
+        // Igual que al activar: si no se pudo descontar, el pago vuelve a «paid» para que el reintento lo haga.
+        await pool.query("update app.payment set status = 'paid' where external_reference = $1 and status = 'refunded'", [ref]);
+        throw e;
+      }
+    }
+    return "refunded";
+  }
+  if (row.status !== "paid")
     await pool.query("update app.payment set status = $2, provider_status = $3 where external_reference = $1", [ref, mapped, st]);
   return mapped;
 }
@@ -202,6 +219,36 @@ export async function reconcileUserPayments(userId: string, env: Env = process.e
     }
   }
   return paid;
+}
+
+/**
+ * Conciliación global (sin depender del aviso de Mercado Pago): revisa órdenes «created» de los últimos 7 días y
+ * pagos «paid» de los últimos 60 días (para detectar reembolsos). Máximo `limit` órdenes por corrida. La llama
+ * /api/ops/conciliar-pagos (vigilancia, una vez por hora). Devuelve conteos, sin datos personales.
+ */
+export async function reconcileAllPayments(env: Env = process.env, fetchImpl: Fetch = fetch, limit = 40) {
+  const out = { revisadas: 0, pagadas: 0, reembolsadas: 0, fallidas: 0, errores: 0 };
+  if (!env.MP_ACCESS_TOKEN) return out;
+  const r = await db().query<{ provider_order_id: string; status: string }>(
+    `(select provider_order_id, status from app.payment where status = 'created' and provider_order_id is not null
+       and created_at > now() - interval '7 days' order by created_at desc limit $1)
+     union all
+     (select provider_order_id, status from app.payment where status = 'paid' and provider_order_id is not null
+       and paid_at > now() - interval '60 days' order by paid_at desc limit $1)`,
+    [limit],
+  );
+  for (const p of r.rows) {
+    out.revisadas++;
+    try {
+      const st = await syncOrder(p.provider_order_id, env, fetchImpl);
+      if (st === "paid" && p.status !== "paid") out.pagadas++;
+      else if (st === "refunded") out.reembolsadas++;
+      else if (st === "failed") out.fallidas++;
+    } catch {
+      out.errores++;
+    }
+  }
+  return out;
 }
 
 /**

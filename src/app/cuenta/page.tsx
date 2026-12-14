@@ -35,7 +35,9 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
 
   const cfg = paymentConfig();
   // Beta privada: días restantes visibles y evaluación al final (o el último día).
-  const beta = inviteOnly();
+  // Beta (privada o pública): mientras los cobros estén cerrados, no se muestran precios ni pagos; se pide evaluación.
+  const cobros = await checkoutPermitted(ventas);
+  const beta = inviteOnly() || !cobros;
   const quedan = a.kind === "trial" && a.until ? Math.max(0, Math.ceil((new Date(a.until).getTime() - Date.now()) / 86_400_000)) : null;
   const pedirEvaluacion =
     beta && hasDatabase() && (a.kind === "trial_over" || (quedan != null && quedan <= 1)) && !(await hasEvaluation(user.id).catch(() => true));
@@ -50,12 +52,12 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
     paid: `Tu plan está pagado hasta el ${fecha(a.until)}.`,
     pending: "Tu cuenta está creada y espera activación.",
     trial_over: beta
-      ? `Tu prueba de la beta terminó el ${fecha(a.until)}. Tus datos siguen guardados: puedes exportarlos o eliminar tu cuenta aquí abajo.`
+      ? `Tu prueba gratis terminó el ${fecha(a.until)}. Tus datos siguen guardados: puedes exportarlos o eliminar tu cuenta aquí abajo.`
       : `Tu prueba gratis terminó el ${fecha(a.until)}.`,
     paid_over: `Tu plan venció el ${fecha(a.until)}.`,
     suspended: "Tu cuenta está pausada.",
   }[a.kind];
-  const puedePagar = (await checkoutPermitted(ventas)) && a.kind !== "admin" && a.kind !== "suspended" && a.kind !== "active";
+  const puedePagar = cobros && a.kind !== "admin" && a.kind !== "suspended" && a.kind !== "active";
   const nombre = user.name.trim().split(" ")[0];
 
   return (
@@ -119,7 +121,7 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
       )}
       {!a.allowed && beta && (
         <p className="mt-4 text-[14px] text-ink-2">
-          Si necesitas más días, escríbenos a{" "}
+          Los planes pagados se abrirán pronto y te avisaremos por correo; no se cobrará nada sin que lo pidas. Si necesitas más días, escríbenos a{" "}
           <a className="font-semibold text-accent-strong" href="mailto:eat4funchile@gmail.com">
             eat4funchile@gmail.com
           </a>
@@ -145,7 +147,7 @@ export default async function Cuenta({ searchParams }: { searchParams: Promise<{
       {beta && hasDatabase() && <BetaReport />}
       {beta && (
         <Link href="/beta" className="mt-3 text-center text-[13px] font-semibold text-accent-strong">
-          Condiciones de la beta privada
+          Condiciones de la prueba
         </Link>
       )}
 

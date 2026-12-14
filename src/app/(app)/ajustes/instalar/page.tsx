@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { Download, MonitorSmartphone } from "lucide-react";
 import { Card, PageHeader } from "@/components/ui";
+import { isStandalone } from "@/components/install-prompt";
 
 type Device = "ios" | "android" | "desktop-chromium" | "desktop-safari" | "firefox" | "otro";
 type BipEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
@@ -20,7 +21,7 @@ function detect(): Device {
 }
 
 const STEPS: Record<Device, { title: string; steps: string[] }> = {
-  ios: { title: "iPhone o iPad (Safari)", steps: ["Abre eat4fun.cl en Safari.", "Toca el botón Compartir (el cuadrado con la flecha).", "Elige «Agregar a inicio» y confirma con «Agregar»."] },
+  ios: { title: "iPhone o iPad", steps: ["Abre eat4fun.cl en Safari (si estás dentro de Instagram, Facebook u otra app, toca ··· y elige «Abrir en Safari»).", "Presiona Compartir (el cuadrado con la flecha).", "Selecciona Añadir a pantalla de inicio (en algunos iPhone dice «Agregar a inicio»).", "Presiona Añadir."] },
   android: { title: "Android (Chrome)", steps: ["Abre eat4fun.cl en Chrome.", "Toca el menú ⋮ y elige «Instalar app» o «Agregar a la pantalla principal».", "Confirma con «Instalar»."] },
   "desktop-chromium": { title: "Computador (Chrome o Edge)", steps: ["En la barra de direcciones, haz clic en el ícono de instalar (un monitor con una flecha).", "Confirma con «Instalar». eat4fun se abre en su propia ventana."] },
   "desktop-safari": { title: "Mac (Safari 17 o posterior)", steps: ["En el menú Archivo, elige «Agregar al Dock».", "Confirma con «Agregar»."] },
@@ -34,18 +35,24 @@ export default function Instalar() {
   const [installed, setInstalled] = useState(false);
   useEffect(() => {
     setDevice(detect());
-    setInstalled(window.matchMedia("(display-mode: standalone)").matches);
+    setInstalled(isStandalone());
     const on = (e: Event) => {
       e.preventDefault();
       setBip(e as BipEvent);
     };
+    // Solo se informa «instalada» cuando el navegador lo confirma (appinstalled), nunca por suposición.
+    const done = () => setInstalled(true);
     window.addEventListener("beforeinstallprompt", on);
-    return () => window.removeEventListener("beforeinstallprompt", on);
+    window.addEventListener("appinstalled", done);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", on);
+      window.removeEventListener("appinstalled", done);
+    };
   }, []);
   const s = STEPS[device];
   return (
     <div>
-      <PageHeader title="Instalar eat4fun" back="/ajustes" />
+      <PageHeader title="Instalar aplicación" back="/ajustes" />
       <Card>
         <p className="flex items-center gap-2 text-[15px] font-semibold">
           <MonitorSmartphone className="size-5" aria-hidden /> Una cuenta. Una suscripción. Todos tus dispositivos.
@@ -69,8 +76,7 @@ export default function Instalar() {
               type="button"
               onClick={async () => {
                 await bip.prompt();
-                const r = await bip.userChoice;
-                if (r.outcome === "accepted") setInstalled(true);
+                await bip.userChoice.catch(() => null);
                 setBip(null);
               }}
               className="mt-3 inline-flex h-12 items-center gap-2 rounded-control bg-accent px-5 text-[15px] font-semibold text-accent-ink"

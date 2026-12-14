@@ -123,9 +123,12 @@ export async function deleteAccount(userId: string): Promise<boolean> {
   const c = await db().connect();
   try {
     await c.query("begin");
+    const who = await c.query<{ email: string }>('select email from "user" where id = $1', [userId]);
     const r = await c.query('delete from "user" where id = $1', [userId]);
     if (r.rowCount) await c.query("insert into app.deletion_ledger (id_hash) values (app.account_id_hash($1)) on conflict do nothing", [userId]);
     await c.query("commit");
+    // Una prueba gratis por persona: el correo eliminado queda marcado como «prueba usada» (solo su huella).
+    if (who.rows[0]) await (await import("./signup-guard")).rememberTrialUsed(who.rows[0].email);
     return (r.rowCount ?? 0) > 0;
   } catch (e) {
     await c.query("rollback").catch(() => {});

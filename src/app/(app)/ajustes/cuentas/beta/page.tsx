@@ -5,7 +5,7 @@ import { Card, PageHeader, SectionTitle, cx } from "@/components/ui";
 import { trialDays } from "@/core/access";
 import { currentUser, isAdmin } from "@/server/auth";
 import { adminActor } from "@/server/admin-audit";
-import { betaOverview, inviteBeta, inviteOnly, recentFeedback, revokeInvite } from "@/server/beta";
+import { appOverview, betaOverview, inviteBeta, inviteOnly, recentFeedback, revokeInvite } from "@/server/beta";
 import { usdToClp } from "@/ai/pricing";
 
 export const dynamic = "force-dynamic";
@@ -43,7 +43,17 @@ const RESULT: Record<string, string> = {
   retirada: "Invitación retirada. Si la persona ya tenía cuenta, páusala en Cuentas.",
 };
 
+const ABUSO: Record<string, string> = {
+  limite_ip: "Muchos intentos desde una misma red",
+  limite_correo: "Muchos enlaces al mismo correo",
+  limite_global: "Tope diario de cuentas nuevas",
+  desechable: "Correo desechable",
+  prueba_repetida: "Prueba gratis repetida (sin días)",
+  no_invitado: "Correo sin invitación",
+};
+
 const FEATURE: Record<string, string> = {
+  dia_activo: "Días con uso",
   cuenta_creada: "Cuenta creada",
   onboarding_completo: "Perfil completo",
   minuta_generada: "Minutas generadas",
@@ -65,7 +75,8 @@ const FEATURE: Record<string, string> = {
 export default async function Beta({ searchParams }: { searchParams: Promise<{ r?: string }> }) {
   await admin();
   const { r } = await searchParams;
-  const [{ summary: s, participants }, feedback] = await Promise.all([betaOverview(), recentFeedback(50)]);
+  const [{ summary: s, participants }, feedback, o] = await Promise.all([betaOverview(), recentFeedback(50), appOverview()]);
+  const privada = inviteOnly();
   const rate = usdToClp();
   const stat = (label: string, value: string | number) => (
     <div className="rounded-2xl bg-surface-2 p-3">
@@ -75,12 +86,59 @@ export default async function Beta({ searchParams }: { searchParams: Promise<{ r
   );
   return (
     <div className="mx-auto max-w-3xl px-4 pb-24">
-      <PageHeader title="Beta privada" subtitle="Administración" back="/ajustes/cuentas" />
-      {!inviteOnly() && (
-        <p className="mb-4 rounded-2xl bg-danger/10 p-3 text-[14px]" role="alert">
-          El registro NO está limitado a invitaciones (falta ACCESS_INVITE_ONLY=1 en el servidor).
-        </p>
-      )}
+      <PageHeader title="Resumen y beta" subtitle="Administración" back="/ajustes/cuentas" />
+      <p className="mb-4 rounded-2xl bg-surface-2 p-3 text-[14px]" data-testid="modo-registro">
+        {privada ? "Registro solo por invitación (beta privada)." : "Registro abierto a cualquier persona adulta, con protección antiabuso y una prueba por persona."}
+      </p>
+
+      <SectionTitle>Toda la app</SectionTitle>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="resumen-app">
+        {stat("Registros (24 h · 7 d · 30 d)", `${o.registros.d1} · ${o.registros.d7} · ${o.registros.d30}`)}
+        {stat("Cuentas en total", o.registros.total)}
+        {stat("Activos (1 d · 7 d · 30 d)", `${o.activos.d1} · ${o.activos.d7} · ${o.activos.d30}`)}
+        {stat("Pruebas vigentes · vencidas", `${o.pruebas.vigentes} · ${o.pruebas.vencidas}`)}
+        {stat("Gemini este mes", `${o.ia.mesLlamadas} resp. · US$${o.ia.mesUsd.toLocaleString("es-CL")}`)}
+        {stat("Presupuesto usado", `${Math.round((o.ia.mesUsd / o.ia.topeUsd) * 1000) / 10}% de US$${o.ia.topeUsd}`)}
+        {stat("Costo IA acumulado", `US$${o.ia.totalUsd.toLocaleString("es-CL")}`)}
+        {stat("Errores (7 d)", `${o.errores.pantallas7} pantalla · ${o.ia.errores7} IA · ${o.errores.reportados7} report.`)}
+      </div>
+      <p className="mt-2 text-[12px] text-ink-3">
+        Respuestas sin IA por respaldo (7 d): {o.ia.respaldos7} · por tope de presupuesto: {o.ia.fueraPresupuesto7}. Cuentas activas sin vencimiento: {o.pruebas.activas} · pausadas: {o.pruebas.pausadas} · sin prueba por repetirla: {o.pruebas.sinPrueba}.
+      </p>
+
+      <SectionTitle>Intentos bloqueados (7 días)</SectionTitle>
+      <Card data-testid="intentos-abuso">
+        {o.abuso.length === 0 ? (
+          <p className="text-[14px] text-ink-3">Ninguno.</p>
+        ) : (
+          <ul className="text-[14px]">
+            {o.abuso.map((x) => (
+              <li key={x.outcome} className="flex justify-between border-b border-line py-1.5 last:border-0">
+                <span>{ABUSO[x.outcome] ?? x.outcome}</span>
+                <span className="font-semibold">{x.n}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <SectionTitle>Uso de funciones, toda la app (30 días)</SectionTitle>
+      <Card>
+        {o.funciones.length === 0 ? (
+          <p className="text-[14px] text-ink-3">Sin datos todavía.</p>
+        ) : (
+          <ul className="text-[14px]">
+            {o.funciones.map((f) => (
+              <li key={f.kind} className="flex justify-between border-b border-line py-1.5 last:border-0">
+                <span>{FEATURE[f.kind] ?? f.kind}</span>
+                <span className="font-semibold">{f.n}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <SectionTitle>Beta por invitación</SectionTitle>
       {r && RESULT[r] && (
         <p className={cx("mb-4 rounded-2xl p-3 text-[14px]", r === "ok" || r === "retirada" ? "bg-accent/30" : "bg-danger/10")} role="status">
           {RESULT[r]}
